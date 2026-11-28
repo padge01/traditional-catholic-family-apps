@@ -42,6 +42,26 @@ export interface MassDay {
 	masses: MassFormulary[];
 }
 
+/** A day's entry in static/missal/<year>.json: content-addressed file ids for Latin and English. */
+export interface MissalDayRef {
+	la?: string;
+	en?: string;
+}
+
+/** The deduplicated payload in static/missal/m/<dir>/<id>.json. */
+export interface StoredMass {
+	title: string;
+	masses: MassFormulary[];
+}
+
+export function missalYearPath(date: string): string {
+	return `/missal/${date.slice(0, 4)}.json`;
+}
+
+export function missalItemPath(id: string): string | null {
+	return /^[A-Za-z0-9_-]{6,16}$/.test(id) ? `/missal/m/${id.slice(0, 2).toLowerCase()}/${id}.json` : null;
+}
+
 export function massApiUrl(date: string, lang: OrdoLang): string {
 	const [y, m, d] = date.split('-').map(Number);
 	return `${ORDO_API}/calendar/${y}/${m}/${d}/texts?lang=${lang}&source=${ORDO_SOURCE}`;

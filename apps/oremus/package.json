@@ -18,6 +18,7 @@
 		"apk": "node ../../packages/android-shell/build.mjs .",
 		"test": "vitest run",
 		"sync:ordo": "node scripts/sync-ordo-api.mjs",
+		"sync:missal": "node scripts/sync-missal.mjs",
 		"sync:breviary": "node scripts/sync-breviary.mjs",
 		"test:e2e": "playwright test"
 	},

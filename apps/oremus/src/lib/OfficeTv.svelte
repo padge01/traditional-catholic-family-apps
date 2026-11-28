@@ -22,24 +22,28 @@
 		mode: OfficeMode;
 		vernacular: string;
 		vernacularName: string;
+		massNames: string[];
+		massIndex: number;
 		rows: OfficeRow[] | null;
 		loading: boolean;
 		emptyNote: string;
 		onView: (v: 'mass' | 'breviary') => void;
 		onHour: (h: HourId) => void;
+		onMassIndex: (i: number) => void;
 		onMode: (m: OfficeMode) => void;
 		onDate: (iso: string | null) => void;
 	}
-	let { day, shortDate, view, hour, mode, vernacular, vernacularName, rows, loading, emptyNote, onView, onHour, onMode, onDate }: Props = $props();
+	let { day, shortDate, view, hour, mode, vernacular, vernacularName, massNames, massIndex, rows, loading, emptyNote, onView, onHour, onMassIndex, onMode, onDate }: Props = $props();
 
 	let pg = $state(0);
 	let pages = $state(1);
 
-	// Reset to page 1 whenever the hour, view, language, or day changes.
+	// Reset to page 1 whenever the hour, view, language, Mass, or day changes.
 	$effect(() => {
 		void day.date;
 		void view;
 		void hour;
+		void massIndex;
 		void mode;
 		pg = 0;
 	});
@@ -134,7 +138,7 @@
 						<p class="m-0 max-w-[46ch]">{emptyNote}</p>
 					</div>
 				{:else}
-					{#key `${day.date}:${view}:${hour}:${mode}`}
+					{#key `${day.date}:${view}:${hour}:${massIndex}:${mode}`}
 						<Pages page={pg} bind:count={pages} class="flex-1">
 							<OfficeRows {rows} {mode} lang={view === 'breviary' ? 'en' : vernacular} langName={view === 'breviary' ? 'English' : vernacularName} tv />
 						</Pages>
@@ -166,6 +170,16 @@
 						{@attach tvItem({ id: 'hour' })}
 					>
 						<span class="text-soft">Hour</span><b class="font-[650]">{hourInfo.name}</b>
+					</button>
+				{:else if massNames.length > 1}
+					<button
+						type="button"
+						class={pill}
+						onclick={() => onMassIndex((massIndex + 1) % massNames.length)}
+						aria-label="Mass {massIndex + 1} of {massNames.length}: {massNames[massIndex] || `Mass ${massIndex + 1}`}. Switch Mass"
+						{@attach tvItem({ id: 'mass-which' })}
+					>
+						<b class="font-[650]">Mass {massIndex + 1}/{massNames.length}</b>
 					</button>
 				{/if}
 				<button

@@ -177,13 +177,16 @@
 		{mode}
 		{vernacular}
 		{vernacularName}
+		{massNames}
+		{massIndex}
 		rows={view === 'mass' ? (massNow ? massText : null) : (officeNow?.rows ?? null)}
 		loading={view === 'mass' ? !massNow : !officeNow}
 		emptyNote={view === 'mass'
-			? 'Mass readings come from the SSPX Ordo and need an internet connection. Switch to Breviary below for the full offline Office.'
+			? `The bundled Missal covers ${BUNDLED_YEARS[0]} to ${BUNDLED_YEARS.at(-1)} in Latin and English. Other years and languages come from the SSPX Ordo when online.`
 			: `The bundled Breviary covers ${BUNDLED_YEARS[0]} to ${BUNDLED_YEARS.at(-1)}.`}
 		onView={setView}
 		onHour={setHour}
+		onMassIndex={(i) => (massIndex = i)}
 		onMode={setMode}
 		onDate={setDate}
 	/>
@@ -256,7 +259,7 @@
 					<div class="flex flex-col gap-1">
 						<strong class="text-[16.5px] leading-tight text-ink">The Mass readings could not be reached</strong>
 						<p class="m-0 text-[15px] leading-snug text-soft">
-							They come from the SSPX Ordo and need {OFFLINE ? 'an internet connection' : 'the network'}. The Daily Breviary is kept in the app and is always here.
+							The bundled Missal covers {BUNDLED_YEARS[0]} to {BUNDLED_YEARS.at(-1)} in Latin and English; other years and languages come from the SSPX Ordo when {OFFLINE ? 'online' : 'the network is up'}.
 						</p>
 					</div>
 					<div class="flex flex-wrap gap-2">
@@ -308,7 +311,11 @@
 
 	{#if view === 'mass' && massText.length}
 		<OfficeRows rows={massText} {mode} lang={vernacular} langName={vernacularName} />
-		<p class={credit}>Propers and readings of the 1962 Roman Missal, from the SSPX Ordo (ordo.fsspx.org).</p>
+		<p class={credit}>
+			{vernacular === 'en' && BUNDLED_YEARS.includes(Number(day.date.slice(0, 4)))
+				? 'Propers and readings of the 1962 Roman Missal, from the Divinum Officium project (divinumofficium.com).'
+				: 'Propers and readings of the 1962 Roman Missal, from the SSPX Ordo (ordo.fsspx.org).'}
+		</p>
 	{:else if view === 'breviary' && officeNow?.rows}
 		<OfficeRows rows={officeNow.rows} {mode} lang="en" langName="English" />
 		<p class={credit}>The Roman Breviary under the rubrics of 1960, from the Divinum Officium project (divinumofficium.com).</p>

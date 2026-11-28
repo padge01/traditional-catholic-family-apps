@@ -1,5 +1,8 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { massApiUrl, massRows, parseItem, parseMass, validMass } from './missal.js';
+import { massApiUrl, massRows, missalItemPath, missalYearPath, parseItem, parseMass, validMass, type MissalDayRef } from './missal.js';
 import { lineText, validLine } from './office.js';
 
 // As the SSPX Ordo API sends them (St. Sylvester, 26 November; Christmas; Pentecost).
@@ -141,5 +144,31 @@ describe('The Mass from the Ordo API: plain lines only', () => {
 
 	it('asks the Ordo API for the US calendar', () => {
 		expect(massApiUrl('2026-11-06', 'es')).toBe('https://ordo.fsspx.org/api/v1/calendar/2026/11/6/texts?lang=es&source=civitates-foederatae');
+	});
+
+	it('maps bundled missal files with lowercase two-char subdirectories', () => {
+		expect(missalYearPath('2026-11-27')).toBe('/missal/2026.json');
+		expect(missalItemPath('AbCdEf1234')).toBe('/missal/m/ab/AbCdEf1234.json');
+		expect(missalItemPath('../escape')).toBeNull();
+	});
+
+	it('every bundled year resolves exact-case Latin and English Mass files', () => {
+		const root = join(dirname(fileURLToPath(import.meta.url)), '../../../static/missal');
+		if (!existsSync(join(root, 'index.json'))) return;
+		const index = JSON.parse(readFileSync(join(root, 'index.json'), 'utf8')) as { years: number[] };
+		const subdirs = new Set(readdirSync(join(root, 'm')));
+		for (const y of index.years) {
+			const table = JSON.parse(readFileSync(join(root, `${y}.json`), 'utf8')) as Record<string, MissalDayRef>;
+			expect(Object.keys(table).length).toBeGreaterThanOrEqual(365);
+			for (const ref of Object.values(table)) {
+				for (const id of [ref.la, ref.en]) {
+					if (!id) continue;
+					const rel = missalItemPath(id)!;
+					const dir = id.slice(0, 2).toLowerCase();
+					expect(subdirs.has(dir)).toBe(true);
+					expect(existsSync(join(root, rel.replace(/^\/missal\//, '')))).toBe(true);
+				}
+			}
+		}
 	});
 });

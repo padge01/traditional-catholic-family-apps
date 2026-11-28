@@ -3,20 +3,8 @@
 	"description": "Traditional Catholic family prayer, Saint of the Day, and 1962 Ordo",
 	"background": "#1a1612",
 	"bundle": {
-		"media": [
-			{
-				"env": "OREMUS_MEDIA",
-				"default": "~/.cache/family-tv-media/oremus",
-				"to": "media"
-			}
-		]
+		"media": [{ "env": "OREMUS_MEDIA", "default": "~/.cache/family-tv-media/oremus", "to": "media" }]
 	},
-	"android": {
-		"package": "home.oremus.tv",
-		"port": 18075
-	},
-	"desktop": {
-		"identifier": "org.padge01.oremus",
-		"releases": "padge01/traditional-catholic-family-apps"
-	}
+	"android": { "package": "home.oremus.tv", "port": 18075 },
+	"desktop": { "identifier": "org.padge01.oremus", "releases": "padge01/oremus" }
 }
