@@ -1,0 +1,11 @@
+{
+	"name": "Storybook",
+	"description": "Family picture-book library with narration and music",
+	"background": "#1c1814",
+	"bundle": {
+		"exclude": ["books"],
+		"media": [{ "env": "STORYBOOK_MEDIA", "default": "~/.cache/family-tv-media/storybook", "to": "media", "exclude": ["_tv"] }]
+	},
+	"android": { "package": "home.storybook.tv", "port": 18074 },
+	"desktop": { "identifier": "org.padge01.storybook", "releases": "padge01/storybook" }
+}

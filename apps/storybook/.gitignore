@@ -1,0 +1,44 @@
+node_modules
+
+# Output
+.output
+.vercel
+.netlify
+.wrangler
+.cloudflare
+/.svelte-kit
+/build
+/.data
+
+# Book media & video live outside git (configured via BOOKS env var)
+/static/books/
+/.media/
+
+# Android TV & Tauri build outputs
+/android/out/
+/src-tauri/target/
+/src-tauri/www/
+*.apk
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.*
+!.env.example
+!.env.test
+
+# Vite
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+
+# Python
+__pycache__/
+
+# Playwright
+/test-results
+/playwright-report
+/blob-report
+/build-offline

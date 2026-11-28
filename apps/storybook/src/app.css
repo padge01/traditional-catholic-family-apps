@@ -1,0 +1,159 @@
+/*
+ * Storybook's stylesheet: Tailwind CSS v4 and @family/ui, plus warm paper and brown ink as design tokens,
+ * like a well-made nursery book, so the old pictures carry it. Everything else is Tailwind utilities in
+ * the components. One face, Alegreya, with its small capitals for labels. Nothing relies on colour alone:
+ * focus is tv-kit's thick ink ring on the TV, the chosen thing a filled pill, the word being read a soft
+ * underline as well as a tint. Every text colour is at least 4.5:1 on the paper it sits on, day and evening.
+ */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@family/ui/styles.css';
+@source './';
+
+/* Day: warm paper. */
+:root {
+	--text: 'Alegreya Variable', Georgia, serif;
+	--sc: 'Alegreya SC', 'Alegreya Variable', Georgia, serif;
+	--page: #f3ecdf;
+	--surface: #fbf7ef;
+	--well: #ebe2d2;
+	--ink: #33291f;
+	--soft: #63554a;
+	--faint: #6f604f;
+	--gold: #b08236;
+	--rubric: #9e2a22;
+	--rule: rgba(51, 41, 31, 0.16);
+	--shadow: 0 14px 36px rgba(51, 41, 31, 0.14);
+
+	/* The reader's own sheet of paper, the leaf behind each picture, and the word being read. */
+	--paper: #f7f1e6;
+	--leaf: #f7f1e6;
+	--leaf-shadow: none;
+	--mark: rgba(196, 160, 96, 0.3);
+	--mark-line: rgba(51, 41, 31, 0.45);
+	--pic-filter: none;
+	--pic-blend: multiply;
+	/* Shelf covers are shown as printed: never multiplied into the paper. */
+	--cover-filter: none;
+	--cover-bg: var(--paper);
+	--lift: 0 1px 2px rgba(51, 41, 31, 0.12), 0 6px 18px -6px rgba(51, 41, 31, 0.25);
+	--lift-high: 0 2px 4px rgba(51, 41, 31, 0.14), 0 14px 30px -10px rgba(51, 41, 31, 0.35);
+
+	/* tv-kit's focus, selected and current states, in the same paper and ink. */
+	--tv-bg: var(--page);
+	--tv-ink: var(--ink);
+	--tv-raised: var(--surface);
+	--tv-soft: var(--soft);
+	--tv-font: var(--text);
+	color-scheme: light;
+}
+
+/* Evening: a dim room. The pictures sit on a darker leaf and lose a little brightness, so they don't glare. */
+:root[data-paper='evening'] {
+	--page: #1c1814;
+	--surface: #2b251f;
+	--well: #332c25;
+	--ink: #e6dccb;
+	--soft: #c2b49d;
+	--faint: #a89b86;
+	--gold: #d2aa58;
+	--rubric: #e07a68;
+	--rule: rgba(230, 220, 203, 0.16);
+	--shadow: 0 18px 46px rgba(0, 0, 0, 0.52);
+
+	--paper: #221d18;
+	--leaf: #b9ac93;
+	--leaf-shadow: var(--lift);
+	--mark: rgba(214, 190, 140, 0.2);
+	--mark-line: rgba(230, 220, 203, 0.5);
+	--pic-filter: saturate(0.9);
+	/* Covers: a little dimmer and calmer, but clean (never multiplied into the tan leaf, which made them muddy). */
+	--cover-filter: brightness(0.86) saturate(0.92);
+	--cover-bg: #2b251f;
+	--lift: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 20px -8px rgba(0, 0, 0, 0.6);
+	--lift-high: 0 2px 4px rgba(0, 0, 0, 0.45), 0 16px 32px -10px rgba(0, 0, 0, 0.7);
+	color-scheme: dark;
+}
+
+@theme inline {
+	--color-paper: var(--paper);
+	--color-leaf: var(--leaf);
+	--color-mark: var(--mark);
+	--color-mark-line: var(--mark-line);
+	--color-cover-bg: var(--cover-bg);
+	/* The film room and the Listen & Rest gallery are always dark, day or evening. */
+	--color-night: #14100c;
+	--color-night-ink: #f2e8d5;
+	--color-night-soft: #d9ccb4;
+	--shadow-lift: var(--lift);
+	--shadow-lift-high: var(--lift-high);
+	--shadow-leaf: var(--leaf-shadow);
+
+	--animate-toast: sb-toast 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+	--animate-breathe: sb-breathe 4.2s ease-in-out infinite;
+	--animate-slide-in: sb-slide-in 1.2s ease;
+
+	@keyframes sb-toast {
+		0%,
+		80% {
+			opacity: 1;
+		}
+		100% {
+			opacity: 0;
+		}
+	}
+	@keyframes sb-breathe {
+		0%,
+		100% {
+			transform: scale(1);
+			opacity: 0.88;
+		}
+		50% {
+			transform: scale(1.08);
+			opacity: 1;
+		}
+	}
+	@keyframes sb-slide-in {
+		from {
+			opacity: 0.2;
+		}
+	}
+}
+
+@layer base {
+	html,
+	body {
+		height: 100%;
+		background-color: var(--page);
+		color: var(--ink);
+		font-family: var(--text);
+		-webkit-font-smoothing: antialiased;
+		-webkit-tap-highlight-color: transparent;
+		text-rendering: optimizeLegibility;
+	}
+	/* Body text is 18px; the root stays 16px, so Tailwind's rem spacing matches every family app. */
+	body {
+		font-size: 18px;
+		line-height: 1.5;
+	}
+	/* Preflight zeroes every margin; a modal dialog (tv-kit's TvDialog) is centred by the browser's auto margin. */
+	dialog:modal {
+		margin: auto;
+	}
+	/* Anything tv-kit doesn't style still shows keyboard focus, in ink (zero specificity, so tv-kit's ring wins). */
+	:where(a, button, [tabindex], summary, select, input):focus-visible {
+		outline: 3px solid var(--ink);
+		outline-offset: 2px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition: none !important;
+		animation: none !important;
+	}
+}

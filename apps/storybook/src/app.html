@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="color-scheme" content="light dark" />
+		<meta name="theme-color" content="#f3ecdf" />
+		<link rel="icon" type="image/png" href="%sveltekit.assets%/icon-192.png?v=2" />
+		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png?v=2" />
+		<meta name="apple-mobile-web-app-title" content="Storybook" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<script>
+			// Day or evening before first paint: the family's choice, else the device's.
+			try {
+				const d = document.documentElement;
+				const saved = localStorage.getItem('storybook:paper');
+				d.dataset.paper = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'evening' : 'day');
+				if (d.dataset.paper === 'evening') document.querySelector('meta[name=theme-color]').content = '#1c1814';
+			} catch (e) {}
+		</script>
+		%sveltekit.head%
+	</head>
+	<body data-sveltekit-preload-data="hover">
+		<div style="display: contents">%sveltekit.body%</div>
+	</body>
+</html>

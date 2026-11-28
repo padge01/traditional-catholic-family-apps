@@ -1,0 +1,46 @@
+{
+	"name": "storybook",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"build:offline": "BOOKS=\"${BOOKS:-${STORYBOOK_MEDIA:-$HOME/.cache/family-tv-media/storybook}}\" OFFLINE=1 vite build",
+		"build:pages": "PAGES=1 vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"start": "node build",
+		"apk": "node ../../packages/android-shell/build.mjs .",
+		"roku": "node scripts/build-roku.mjs",
+		"test": "vitest run",
+		"test:e2e": "playwright test"
+	},
+	"devDependencies": {
+		"@family/android-shell": "*",
+		"@family/web-shell": "*",
+		"@sveltejs/kit": "^3.4.1",
+		"@sveltejs/vite-plugin-svelte": "^7.3.2",
+		"@types/node": "^24.19.4",
+		"puppeteer-core": "^25.19.0",
+		"svelte": "^5.59.2",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2",
+		"@playwright/test": "^1.65.1"
+	},
+	"dependencies": {
+		"@fontsource-variable/alegreya": "^5.3.0",
+		"@family/tv-kit": "*",
+		"@fontsource/alegreya-sc": "^5.3.0",
+		"@lucide/svelte": "^1.81.0",
+		"embla-carousel-svelte": "^8.6.0",
+		"media-chrome": "^4.19.5",
+		"@family/ui": "*"
+	}
+}

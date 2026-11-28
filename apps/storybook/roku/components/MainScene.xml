@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/source/StoryUtil.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+
+    <children>
+        <!-- Warm evening parchment background -->
+        <Rectangle width="1920" height="1080" color="0x1C1814FF" />
+        <Rectangle width="1920" height="5" color="0xD4A94BFF" />
+
+        <!-- Top Bar -->
+        <Group id="topBar" translation="[0, 5]">
+            <Rectangle width="1920" height="84" color="0x231E19FF" />
+            <Rectangle width="1920" height="2" translation="[0, 82]" color="0x3A3128FF" />
+            <Label translation="[64, 18]" width="320" height="48"
+                   text="STORYBOOK" font="font:LargeBoldSystemFont" color="0xD4A94BFF" />
+
+            <Group id="tab0" translation="[440, 16]">
+                <Rectangle id="tab0Bg" width="240" height="52" color="0xD4A94BFF" />
+                <Label id="tab0Lbl" width="240" height="52" horizAlign="center" vertAlign="center"
+                       text="Books" font="font:MediumBoldSystemFont" color="0x1C1814FF" />
+            </Group>
+            <Group id="tab1" translation="[704, 16]">
+                <Rectangle id="tab1Bg" width="280" height="52" color="0x2C251FFF" />
+                <Label id="tab1Lbl" width="280" height="52" horizAlign="center" vertAlign="center"
+                       text="Listen &amp; Rest" font="font:MediumBoldSystemFont" color="0xF3ECE0FF" />
+            </Group>
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 1. BOOKSHELF VIEW (COLLECTIONS + ILLUSTRATED POSTER GRID)     -->
+        <!-- ============================================================= -->
+        <Group id="shelfView" translation="[0, 92]" visible="true">
+            <!-- Collection Filter Pills (5 pills: All, Saints, Leslie Brooke, Beatrix Potter, Classics) -->
+            <Group id="colBar" translation="[64, 18]">
+                <Group id="col0" translation="[0, 0]">
+                    <Rectangle id="col0Bg" width="180" height="50" color="0xD4A94BFF" />
+                    <Label id="col0Lbl" width="180" height="50" horizAlign="center" vertAlign="center"
+                           text="All" font="font:SmallBoldSystemFont" color="0x1C1814FF" />
+                </Group>
+                <Group id="col1" translation="[196, 0]">
+                    <Rectangle id="col1Bg" width="320" height="50" color="0x2C251FFF" />
+                    <Label id="col1Lbl" width="320" height="50" horizAlign="center" vertAlign="center"
+                           text="Saints &amp; Bible" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="col2" translation="[532, 0]">
+                    <Rectangle id="col2Bg" width="330" height="50" color="0x2C251FFF" />
+                    <Label id="col2Lbl" width="330" height="50" horizAlign="center" vertAlign="center"
+                           text="L. Leslie Brooke" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="col3" translation="[878, 0]">
+                    <Rectangle id="col3Bg" width="320" height="50" color="0x2C251FFF" />
+                    <Label id="col3Lbl" width="320" height="50" horizAlign="center" vertAlign="center"
+                           text="Beatrix Potter" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="col4" translation="[1214, 0]">
+                    <Rectangle id="col4Bg" width="420" height="50" color="0x2C251FFF" />
+                    <Label id="col4Lbl" width="420" height="50" horizAlign="center" vertAlign="center"
+                           text="Fables &amp; Classics" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+            </Group>
+
+            <!-- Selected Book Meta Strip -->
+            <Label id="shelfSelectedTitle" translation="[64, 84]" width="1200" height="40"
+                   font="font:MediumBoldSystemFont" color="0xF3ECE0FF" />
+            <Label id="shelfSelectedMeta" translation="[1280, 88]" width="576" height="36" horizAlign="right"
+                   font="font:SmallSystemFont" color="0xC2B6A3FF" />
+
+            <!-- Illustrated Cover Grid -->
+            <PosterGrid id="bookGrid" translation="[64, 138]"
+                        basePosterSize="[280, 340]"
+                        itemSpacing="[34, 42]"
+                        numColumns="5"
+                        numRows="2"
+                        caption1NumLines="2"
+                        caption2NumLines="1"
+                        caption1Color="0xF3ECE0FF"
+                        caption2Color="0xB5A896FF" />
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 2. LISTEN & REST VIEW (AUDIOBOOKS + CALM MUSIC + ART)         -->
+        <!-- ============================================================= -->
+        <Group id="listenView" translation="[0, 92]" visible="false">
+            <Rectangle translation="[64, 24]" width="620" height="844" color="0x241F1AFF" />
+            <Label translation="[88, 40]" width="572" height="40"
+                   text="AUDIOBOOKS &amp; CALM MUSIC" font="font:SmallBoldSystemFont" color="0xD4A94BFF" />
+            <LabelList id="listenList" translation="[84, 90]" itemSize="[580, 62]" numRows="12"
+                       color="0xF3ECE0FF" focusedColor="0x1C1814FF"
+                       font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
+
+            <!-- Right Now-Playing / Fine-Art Panel -->
+            <Rectangle translation="[716, 24]" width="1140" height="844" color="0x241F1AFF" />
+            <Rectangle translation="[716, 24]" width="6" height="844" color="0xD4A94BFF" />
+            <Poster id="listenArt" translation="[756, 54]" width="1060" height="540" loadDisplayMode="scaleToFit" />
+            <Label id="listenTitle" translation="[756, 614]" width="1060" height="50"
+                   font="font:LargeBoldSystemFont" color="0xF3ECE0FF" />
+            <Label id="listenSub" translation="[756, 668]" width="1060" height="40"
+                   font="font:SmallSystemFont" color="0xC2B6A3FF" />
+            <Label id="listenChapterLbl" translation="[756, 718]" width="1060" height="40"
+                   font="font:SmallBoldSystemFont" color="0xD4A94BFF" />
+            <Label id="listenTimeLbl" translation="[756, 770]" width="1060" height="40"
+                   font="font:SmallSystemFont" color="0xE8DECFFF" />
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 3. READ-ALOUD BOOK READER OVERLAY                             -->
+        <!-- ============================================================= -->
+        <Group id="readerView" translation="[0, 0]" visible="false">
+            <Rectangle width="1920" height="1080" color="0x1B1713FF" />
+            <Rectangle width="1920" height="5" color="0xD4A94BFF" />
+
+            <!-- Header inside reader -->
+            <Label id="readerBookTitle" translation="[64, 24]" width="1280" height="44"
+                   font="font:MediumBoldSystemFont" color="0xD4A94BFF" />
+            <Label id="readerPageCount" translation="[1380, 26]" width="476" height="40" horizAlign="right"
+                   font="font:SmallBoldSystemFont" color="0xC2B6A3FF" />
+
+            <!-- Left Framed Picture -->
+            <Rectangle translation="[64, 86]" width="840" height="866" color="0x26201AFF" />
+            <Poster id="readerImg" translation="[80, 102]" width="808" height="834" loadDisplayMode="scaleToFit" />
+
+            <!-- Right Story Text -->
+            <Rectangle translation="[940, 86]" width="916" height="866" color="0x241F1AFF" />
+            <Rectangle translation="[940, 86]" width="6" height="866" color="0xD4A94BFF" />
+            <Label id="readerHeading" translation="[982, 120]" width="836" height="54"
+                   font="font:LargeBoldSystemFont" color="0xD4A94BFF" wrap="true" numLines="1" />
+            <Label id="readerText" translation="[982, 196]" width="836" height="620"
+                   font="font:MediumSystemFont" color="0xF3ECE0FF" wrap="true" numLines="13" />
+            <Label id="readerStatus" translation="[982, 846]" width="836" height="64"
+                   font="font:SmallBoldSystemFont" color="0xD4A94BFF" />
+
+            <!-- Thin progress bar -->
+            <Rectangle translation="[0, 984]" width="1920" height="6" color="0x332B23FF" />
+            <Rectangle id="readerProgress" translation="[0, 984]" width="40" height="6" color="0xD4A94BFF" />
+        </Group>
+
+        <!-- Footer Hints Bar -->
+        <Group id="footerBar" translation="[0, 1004]">
+            <Rectangle width="1920" height="76" color="0x14110EFF" />
+            <Rectangle width="1920" height="2" color="0x3A3128FF" />
+            <Label id="hintLabel" translation="[64, 20]" width="1320" height="40"
+                   font="font:SmallestSystemFont" color="0xC2B6A3FF" />
+            <Label id="audioLabel" translation="[1400, 20]" width="456" height="40" horizAlign="right"
+                   font="font:SmallestSystemFont" color="0xD4A94BFF" />
+        </Group>
+
+        <Audio id="audioPlayer" />
+        <Timer id="syncTimer" repeat="true" duration="0.5" />
+    </children>
+</component>
