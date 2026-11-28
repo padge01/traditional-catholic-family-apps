@@ -26,6 +26,7 @@ import java.util.concurrent.Executors;
 final class LocalServer {
 	private final AssetManager assets;
 	private final int port;
+	private final String remoteBase;
 	private ServerSocket server;
 	private ExecutorService pool;
 	private volatile boolean running;
@@ -33,6 +34,21 @@ final class LocalServer {
 	LocalServer(AssetManager assets, int port) {
 		this.assets = assets;
 		this.port = port;
+		this.remoteBase = readRemoteBase(assets);
+	}
+
+	private static String readRemoteBase(AssetManager assets) {
+		try (InputStream in = assets.open("www/.remote-base")) {
+			ByteArrayOutputStream baos = new ByteArrayOutputStream();
+			byte[] buf = new byte[512];
+			int n;
+			while ((n = in.read(buf)) > 0) baos.write(buf, 0, n);
+			String s = new String(baos.toByteArray(), StandardCharsets.UTF_8).trim();
+			while (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+			return s.startsWith("https://") || s.startsWith("http://") ? s : null;
+		} catch (IOException e) {
+			return null;
+		}
 	}
 
 	void start() throws IOException {
@@ -102,6 +118,28 @@ final class LocalServer {
 		return null;
 	}
 
+	private String resolveRemoteFallback(String reqPath) {
+		if (remoteBase == null) return null;
+		String clean = reqPath;
+		int q = clean.indexOf('?');
+		if (q >= 0) clean = clean.substring(0, q);
+		try {
+			clean = URLDecoder.decode(clean, "UTF-8");
+		} catch (Exception ignored) {}
+		if (clean.contains("..")) return null;
+		while (clean.startsWith("/")) clean = clean.substring(1);
+		if (!(clean.startsWith("media/") || clean.startsWith("breviary/") || clean.startsWith("missal/"))) {
+			return null;
+		}
+		String lower = clean.toLowerCase(Locale.US);
+		if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+			clean = clean.substring(0, clean.lastIndexOf('.')) + ".webp";
+		} else if (lower.endsWith(".mp3")) {
+			clean = clean.substring(0, clean.length() - 4) + ".m4a";
+		}
+		return remoteBase + "/" + clean;
+	}
+
 	private void handle(Socket sock) {
 		try (Socket s = sock) {
 			s.setSoTimeout(15000);
@@ -129,6 +167,17 @@ final class LocalServer {
 
 			String assetPath = resolveAsset(reqPath);
 			if (assetPath == null) {
+				String redirectUrl = resolveRemoteFallback(reqPath);
+				if (redirectUrl != null) {
+					String h = "HTTP/1.1 302 Found\r\n"
+							+ "Location: " + redirectUrl + "\r\n"
+							+ "Access-Control-Allow-Origin: *\r\n"
+							+ "Content-Length: 0\r\n"
+							+ "Connection: close\r\n\r\n";
+					out.write(h.getBytes(StandardCharsets.US_ASCII));
+					out.flush();
+					return;
+				}
 				writeSimple(out, "404 Not Found", "text/plain", "Not found".getBytes(StandardCharsets.UTF_8), "HEAD".equals(method));
 				return;
 			}

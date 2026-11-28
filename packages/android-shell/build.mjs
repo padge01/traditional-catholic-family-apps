@@ -22,9 +22,11 @@ import { fileURLToPath } from 'node:url';
 
 const shell = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const appDir = resolve(args.find((a) => !a.startsWith('--')) ?? fail('Usage: build.mjs apps/<app> [--url URL]'));
+const appDir = resolve(args.find((a) => !a.startsWith('--')) ?? fail('Usage: build.mjs apps/<app> [--url URL | --lite REMOTE_BASE]'));
 const urlFlag = args.indexOf('--url');
 const remote = urlFlag >= 0 ? args[urlFlag + 1] : undefined;
+const liteFlag = args.indexOf('--lite');
+const liteBase = liteFlag >= 0 ? args[liteFlag + 1] : undefined;
 const appName = basename(appDir);
 const app = readApp(appDir);
 const conf = { start: '/?tv', ...app.android };
@@ -37,13 +39,20 @@ const env = { ...process.env, JAVA_HOME: javaHome, PATH: `${join(javaHome, 'bin'
 const run = (cmd, argv, opts = {}) => execFileSync(cmd, argv, { stdio: 'inherit', env, ...opts });
 
 const out = join(appDir, 'android/out');
-rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+for (const d of ['gen', 'classes', 'dex', 'assets', 'res.zip', 'app.unsigned.apk', 'app.aligned.apk', 'AndroidManifest.xml']) {
+	rmSync(join(out, d), { recursive: true, force: true });
+}
 for (const d of ['gen', 'classes', 'dex', 'assets/www']) mkdirSync(join(out, d), { recursive: true });
 
 // 1. The static web app and its media, unless this APK just opens a server.
 if (!remote) {
 	stageWeb(appDir, join(out, 'assets/www'));
 	for (const skip of conf.exclude ?? []) rmSync(join(out, 'assets/www', skip), { recursive: true, force: true });
+	if (liteBase) {
+		for (const heavy of ['media', 'breviary', 'missal']) rmSync(join(out, 'assets/www', heavy), { recursive: true, force: true });
+		writeFileSync(join(out, 'assets/www/.remote-base'), `${liteBase.replace(/\/+$/, '')}\n`);
+	}
 }
 
 // 2. The manifest, from the shared template.
@@ -79,7 +88,8 @@ run('zip', ['-q', join(out, 'app.unsigned.apk'), 'classes.dex'], { cwd: join(out
 run(bt('zipalign'), ['-f', '4', join(out, 'app.unsigned.apk'), join(out, 'app.aligned.apk')]);
 
 const sign = signing();
-const apk = join(out, `${appName}${remote ? '-live' : ''}.apk`);
+const suffix = remote ? '-live' : liteBase ? '-lite' : '';
+const apk = join(out, `${appName}${suffix}.apk`);
 run(bt('apksigner'), [
 	'sign', '--ks', sign.keystore, '--ks-key-alias', sign.alias,
 	'--ks-pass', 'env:ANDROID_KEYSTORE_PASS', '--key-pass', 'env:ANDROID_KEY_PASS',

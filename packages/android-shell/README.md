@@ -8,7 +8,7 @@ without Gradle. Each app supplies only its `family-app.json` and `android/res/` 
 ```sh
 cd apps/storybook
 npm run apk                     # bundles the static build and media: works with no network
-node ../../packages/android-shell/build.mjs . --url http://home.local:8074/?tv
+node ../../packages/android-shell/build.mjs . --url http://jess.lan:8074/?tv
                                 # a thin APK that just opens the server version
 ```
 
