@@ -9,7 +9,7 @@
 	import { onMount } from 'svelte';
 	import { afterNavigate, invalidateAll } from '$app/navigation';
 	import { page } from '$app/state';
-	import { BookHeart, BookOpenText, CalendarDays, Cross, Flower2, Mic, Moon, Sun, Sunrise, TreeDeciduous, VolumeX } from '@lucide/svelte';
+	import { BookHeart, BookOpenText, CalendarDays, Check, Cross, Download, Flower2, Mic, Moon, Sun, Sunrise, Trash2, TreeDeciduous, VolumeX } from '@lucide/svelte';
 	import {
 		closeOverlay,
 		currentFocus,
@@ -18,6 +18,7 @@
 		overlayOpen,
 		restoreFocus,
 		settled,
+		TvDialog,
 		TvKit,
 		TvStage,
 		tvArea,
@@ -70,10 +71,58 @@
 	const musicOpen = $derived(overlayOpen('music'));
 	let returnTo: string | undefined;
 
+	// Optional in-app Offline Pack (available inside the streaming Android TV APK).
+	interface OfflinePackState {
+		available: boolean;
+		installed: boolean;
+		downloading: boolean;
+		progress: number;
+		phase: string;
+		error: string | null;
+	}
+	let offlinePack = $state<OfflinePackState>({
+		available: false,
+		installed: false,
+		downloading: false,
+		progress: 0,
+		phase: 'idle',
+		error: null
+	});
+	let packPoll: ReturnType<typeof setInterval> | null = null;
+
+	async function pollOfflinePack() {
+		try {
+			const res = await fetch(url('/api/offline-pack'));
+			if (!res.ok) return;
+			const next = (await res.json()) as OfflinePackState;
+			offlinePack = next;
+			if (!next.downloading && packPoll) {
+				clearInterval(packPoll);
+				packPoll = null;
+			}
+		} catch {}
+	}
+
+	async function startOfflineDownload() {
+		try {
+			const res = await fetch(url('/api/offline-pack/download'), { method: 'POST' });
+			if (res.ok) offlinePack = (await res.json()) as OfflinePackState;
+			if (!packPoll) packPoll = setInterval(pollOfflinePack, 500);
+		} catch {}
+	}
+
+	async function removeOfflinePack() {
+		try {
+			const res = await fetch(url('/api/offline-pack/remove'), { method: 'POST' });
+			if (res.ok) offlinePack = (await res.json()) as OfflinePackState;
+		} catch {}
+	}
+
 	onMount(() => {
 		initPrefs();
 		if (tv && !localStorage.getItem('oremus:paper')) setEvening(true);
 		loadRecordings();
+		if (import.meta.env.VITE_OFFLINE === '1') pollOfflinePack();
 		// Past midnight, "today" moves on by itself.
 		let lastDay = new Date().toDateString();
 		const timer = setInterval(() => {
@@ -83,7 +132,10 @@
 				invalidateAll();
 			}
 		}, 60_000);
-		return () => clearInterval(timer);
+		return () => {
+			clearInterval(timer);
+			if (packPoll) clearInterval(packPoll);
+		};
 	});
 
 	$effect(() => bindAudio(audioEl));
@@ -180,6 +232,18 @@
 					>
 						{#if prefs.evening}<Sun size={16} aria-hidden="true" />{:else}<Moon size={16} aria-hidden="true" />{/if}
 					</Button>
+					{#if offlinePack.available}
+						<Button
+							variant="icon"
+							size="icon"
+							class={[offlinePack.installed && 'border-gold text-gold']}
+							onclick={() => openOverlay('offline')}
+							aria-label={offlinePack.installed ? 'Offline pack installed' : 'Download for offline use'}
+							{@attach tvItem({ id: 'offline' })}
+						>
+							{#if offlinePack.installed}<Check size={16} aria-hidden="true" />{:else}<Download size={16} aria-hidden="true" />{/if}
+						</Button>
+					{/if}
 					{#if recordingsAvailable && !tv}
 						<Button
 							variant="icon"
@@ -261,4 +325,72 @@
 		{/if}
 	{/snippet}
 </Drawer>
+
+{#if offlinePack.available}
+	<TvDialog id="offline" label="Offline Pack">
+		<div class="flex w-[min(92vw,540px)] flex-col gap-4 font-serif text-ink">
+			<div class="flex flex-col gap-1">
+				<span class="font-sc text-[14px] tracking-[0.06em] text-gold">
+					{offlinePack.installed ? 'Offline Ready' : offlinePack.downloading ? 'Downloading…' : 'Streaming Mode'}
+				</span>
+				<h2 class="m-0 text-[26px] leading-tight font-semibold">
+					{offlinePack.installed ? 'Saved for Offline Use' : 'Download for Offline Use'}
+				</h2>
+				<p class="m-0 text-[17px] leading-snug text-soft">
+					{offlinePack.installed
+						? 'All 279 paintings, Gregorian chant audio, and the 2026–2028 1962 Missal & Breviary are saved on this TV. Oremus works with no Wi-Fi.'
+						: 'Save all 279 paintings, Gregorian chant audio, and the 2026–2028 1962 Missal & Breviary (~71 MB) so Oremus works anywhere with no Wi-Fi.'}
+				</p>
+			</div>
+
+			{#if offlinePack.downloading}
+				<div class="flex flex-col gap-2">
+					<div class="h-3 w-full overflow-hidden rounded-full bg-well">
+						<div class="h-full rounded-full bg-gold transition-[width] duration-300" style="width: {offlinePack.progress}%"></div>
+					</div>
+					<p class="m-0 text-[15.5px] text-soft tabular-nums">
+						{offlinePack.phase === 'extracting' ? 'Unpacking files…' : 'Downloading offline pack…'} {offlinePack.progress}%
+					</p>
+				</div>
+			{:else if offlinePack.error}
+				<p class="m-0 text-[15.5px] text-rubric">{offlinePack.error}</p>
+			{/if}
+
+			<div class="flex flex-wrap gap-2.5">
+				{#if !offlinePack.installed && !offlinePack.downloading}
+					<button
+						type="button"
+						class="flex h-[48px] cursor-pointer items-center gap-2 rounded-full border border-gold bg-gold px-5 font-serif text-[18px] font-semibold text-on-gold [--tv-focus-lift:1]"
+						data-tv-preferred
+						onclick={startOfflineDownload}
+						{@attach tvItem({ id: 'download' })}
+					>
+						<Download size={18} aria-hidden="true" />
+						<span>Download (~71 MB)</span>
+					</button>
+				{/if}
+				{#if offlinePack.installed && !offlinePack.downloading}
+					<button
+						type="button"
+						class="flex h-[48px] cursor-pointer items-center gap-2 rounded-full border border-rule bg-surface px-5 font-serif text-[18px] text-ink [--tv-focus-lift:1] focus-visible:border-gold focus-visible:bg-gold focus-visible:text-on-gold"
+						onclick={removeOfflinePack}
+						{@attach tvItem({ id: 'remove' })}
+					>
+						<Trash2 size={18} aria-hidden="true" />
+						<span>Remove Offline Files</span>
+					</button>
+				{/if}
+				<button
+					type="button"
+					class="flex h-[48px] cursor-pointer items-center gap-2 rounded-full border border-rule bg-surface px-5 font-serif text-[18px] text-ink [--tv-focus-lift:1] focus-visible:border-gold focus-visible:bg-gold focus-visible:text-on-gold"
+					data-tv-preferred={offlinePack.installed || offlinePack.downloading ? '' : undefined}
+					onclick={() => closeOverlay()}
+					{@attach tvItem({ id: 'done' })}
+				>
+					<span>Close</span>
+				</button>
+			</div>
+		</div>
+	</TvDialog>
+{/if}
 </TvStage>

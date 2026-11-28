@@ -22,11 +22,15 @@ import { fileURLToPath } from 'node:url';
 
 const shell = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const appDir = resolve(args.find((a) => !a.startsWith('--')) ?? fail('Usage: build.mjs apps/<app> [--url URL | --lite REMOTE_BASE]'));
+const appDir = resolve(args.find((a) => !a.startsWith('--')) ?? fail('Usage: build.mjs apps/<app> [--url URL | --lite REMOTE_BASE [--pack-url ZIP_URL] [--out FILE]]'));
 const urlFlag = args.indexOf('--url');
 const remote = urlFlag >= 0 ? args[urlFlag + 1] : undefined;
 const liteFlag = args.indexOf('--lite');
 const liteBase = liteFlag >= 0 ? args[liteFlag + 1] : undefined;
+const packFlag = args.indexOf('--pack-url');
+const packUrl = packFlag >= 0 ? args[packFlag + 1] : undefined;
+const outFlag = args.indexOf('--out');
+const outFile = outFlag >= 0 ? args[outFlag + 1] : undefined;
 const appName = basename(appDir);
 const app = readApp(appDir);
 const conf = { start: '/?tv', ...app.android };
@@ -51,7 +55,8 @@ if (!remote) {
 	for (const skip of conf.exclude ?? []) rmSync(join(out, 'assets/www', skip), { recursive: true, force: true });
 	if (liteBase) {
 		for (const heavy of ['media', 'breviary', 'missal']) rmSync(join(out, 'assets/www', heavy), { recursive: true, force: true });
-		writeFileSync(join(out, 'assets/www/remote-base.txt'), `${liteBase.replace(/\/+$/, '')}\n`);
+		const lines = [liteBase.replace(/\/+$/, ''), ...(packUrl ? [packUrl.trim()] : [])];
+		writeFileSync(join(out, 'assets/www/remote-base.txt'), `${lines.join('\n')}\n`);
 	}
 }
 
@@ -89,7 +94,7 @@ run(bt('zipalign'), ['-f', '4', join(out, 'app.unsigned.apk'), join(out, 'app.al
 
 const sign = signing();
 const suffix = remote ? '-live' : liteBase ? '-lite' : '';
-const apk = join(out, `${appName}${suffix}.apk`);
+const apk = outFile ? join(out, outFile) : join(out, `${appName}${suffix}.apk`);
 run(bt('apksigner'), [
 	'sign', '--ks', sign.keystore, '--ks-key-alias', sign.alias,
 	'--ks-pass', 'env:ANDROID_KEYSTORE_PASS', '--key-pass', 'env:ANDROID_KEY_PASS',

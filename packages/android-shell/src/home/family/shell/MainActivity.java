@@ -14,6 +14,7 @@ import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.File;
 
 /**
  * The one TV wrapper every family app uses. Each app's APK differs only in its manifest
@@ -76,7 +77,7 @@ public class MainActivity extends Activity {
 		background = bg instanceof Integer ? (Integer) bg : Color.parseColor(bg instanceof String ? (String) bg : "#1c1814");
 		int port = meta.getInt("family.port", 0);
 		if (port > 0) {
-			server = new LocalServer(getAssets(), port);
+			server = new LocalServer(getAssets(), port, new File(getFilesDir(), "offline"));
 			try {
 				server.start();
 			} catch (Exception ignored) {}
