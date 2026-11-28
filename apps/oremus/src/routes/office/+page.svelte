@@ -10,6 +10,7 @@
 	import { BookOpenText, Fish, RefreshCw, ScrollText } from '@lucide/svelte';
 	import { Badge, Button, Card, Chip, ChipStrip, DateNavigator, Page, SegmentedControl, Select } from '@family/ui';
 	import OfficeRows from '#lib/OfficeRows.svelte';
+	import OfficeTv from '#lib/OfficeTv.svelte';
 	import { breviaryDay, breviaryHour } from '#lib/breviary.js';
 	import { dialogOpen } from '#lib/dialogs.js';
 	import { loadMass } from '#lib/missal.js';
@@ -25,6 +26,7 @@
 	const OFFLINE = import.meta.env.VITE_OFFLINE === '1';
 
 	let { data } = $props();
+	const tv = $derived(page.url.searchParams.has('tv'));
 
 	// null means "today", so the page moves on by itself after midnight (as on Today).
 	let selectedDate = $derived<string | null>(data.day.isToday ? null : data.day.date);
@@ -33,16 +35,18 @@
 		new Date(`${day.date}T12:00:00Z`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
 	);
 
-	let view = $state<View>(untrack(() => data.view) ?? 'mass');
+	// On TV default to the offline Breviary (side-by-side Latin | English); on desktop/phone Mass Readings.
+	let view = $state<View>(untrack(() => data.view ?? (page.url.searchParams.has('tv') ? 'breviary' : 'mass')));
 	// The hour of the Office: the one asked for, else (once the clock is known) the one for this time of day.
 	let hour = $state<HourId | null>(untrack(() => data.hour));
 
 	onMount(() => {
-		if (!data.view) {
+		if (!data.view && !tv) {
 			try {
 				if (localStorage.getItem(VIEW_KEY) === 'breviary') view = 'breviary';
 			} catch {}
 		}
+		if (tv && localStorage.getItem('oremus:parallel') === null) setParallel(true);
 		hour ??= hourForTime(new Date().getHours());
 	});
 
@@ -75,7 +79,8 @@
 			if (hour) q.set('hour', hour);
 		}
 		if (selectedDate) q.set('date', selectedDate);
-		const qs = q.toString();
+		if (tv) q.set('tv', '');
+		const qs = q.toString().replace(/=(&|$)/g, '$1');
 		goto(url(`/office${qs ? `?${qs}` : ''}`), { shallow: true, replace: true, state: page.state });
 	}
 
@@ -143,7 +148,7 @@
 	const hourInfo = $derived(HOURS.find((h) => h.id === hour));
 
 	function keydown(e: KeyboardEvent) {
-		if (e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || dialogOpen()) return;
+		if (e.altKey || e.metaKey || e.ctrlKey || e.defaultPrevented || tv || dialogOpen()) return;
 		if ((document.activeElement as HTMLElement | null)?.closest?.('a, button, input, select, summary, [role="listbox"]')) return;
 		if (e.key === 'ArrowLeft') {
 			e.preventDefault();
@@ -163,6 +168,26 @@
 <svelte:head><title>{view === 'mass' ? 'Mass Readings' : (hourInfo?.name ?? 'Divine Office')} · {day.feastTitle} · Oremus</title></svelte:head>
 <svelte:window onkeydown={keydown} />
 
+{#if tv}
+	<OfficeTv
+		{day}
+		{shortDate}
+		{view}
+		hour={hour ?? 'vespers'}
+		{mode}
+		{vernacular}
+		{vernacularName}
+		rows={view === 'mass' ? (massNow ? massText : null) : (officeNow?.rows ?? null)}
+		loading={view === 'mass' ? !massNow : !officeNow}
+		emptyNote={view === 'mass'
+			? 'Mass readings come from the SSPX Ordo and need an internet connection. Switch to Breviary below for the full offline Office.'
+			: `The bundled Breviary covers ${BUNDLED_YEARS[0]} to ${BUNDLED_YEARS.at(-1)}.`}
+		onView={setView}
+		onHour={setHour}
+		onMode={setMode}
+		onDate={setDate}
+	/>
+{:else}
 <Page>
 	<!-- The date, the feast and the switches keep one centred column in every view, so nothing moves
 	     when the text beneath goes from one language to two. -->
@@ -289,3 +314,4 @@
 		<p class={credit}>The Roman Breviary under the rubrics of 1960, from the Divinum Officium project (divinumofficium.com).</p>
 	{/if}
 </Page>
+{/if}

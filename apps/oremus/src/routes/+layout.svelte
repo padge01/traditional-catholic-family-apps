@@ -60,7 +60,7 @@
 			{ id: 'today', href: '/', label: 'Today', icon: Sunrise, on: (p: string) => p === '/' },
 			...(seasonalId ? [SEASONAL_TABS[seasonalId]] : []),
 			{ id: 'rosary', href: '/rosary', label: 'Rosary', icon: Flower2, on: (p: string) => p.startsWith('/rosary') },
-			...(tv ? [] : [{ id: 'office', href: '/office', label: 'Office', icon: BookOpenText, on: (p: string) => p.startsWith('/office') }]),
+			{ id: 'office', href: '/office', label: 'Office', icon: BookOpenText, on: (p: string) => p.startsWith('/office') },
 			{ id: 'prayers', href: '/prayers', label: 'Prayers', icon: BookHeart, on: (p: string) => p.startsWith('/prayers') },
 			{ id: 'calendar', href: '/calendar', label: 'Calendar', icon: CalendarDays, on: (p: string) => p.startsWith('/calendar') }
 		];

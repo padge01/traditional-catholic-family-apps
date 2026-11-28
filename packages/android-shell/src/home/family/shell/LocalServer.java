@@ -84,6 +84,16 @@ final class LocalServer {
 		if (clean.isEmpty()) return assetExists("www/index.html") ? "www/index.html" : null;
 		String direct = "www/" + clean;
 		if (assetExists(direct)) return direct;
+		// Prefer modern compressed counterparts (WebP for JPEG, Opus/Ogg or M4A for MP3) when bundled.
+		String lower = direct.toLowerCase(Locale.US);
+		if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
+			String webp = direct.substring(0, direct.lastIndexOf('.')) + ".webp";
+			if (assetExists(webp)) return webp;
+		} else if (lower.endsWith(".mp3")) {
+			String stem = direct.substring(0, direct.length() - 4);
+			if (assetExists(stem + ".ogg")) return stem + ".ogg";
+			if (assetExists(stem + ".m4a")) return stem + ".m4a";
+		}
 		if (assetExists(direct + ".html")) return direct + ".html";
 		if (assetExists(direct + "/index.html")) return direct + "/index.html";
 		int lastSlash = clean.lastIndexOf('/');
@@ -278,6 +288,7 @@ final class LocalServer {
 		if (p.endsWith(".txt")) return "text/plain; charset=utf-8";
 		if (p.endsWith(".wav")) return "audio/wav";
 		if (p.endsWith(".mp3")) return "audio/mpeg";
+		if (p.endsWith(".ogg") || p.endsWith(".opus")) return "audio/ogg";
 		if (p.endsWith(".m4a")) return "audio/mp4";
 		if (p.endsWith(".mp4") || p.endsWith(".m4v")) return "video/mp4";
 		if (p.endsWith(".vtt")) return "text/vtt; charset=utf-8";

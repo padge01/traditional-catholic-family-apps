@@ -8,6 +8,7 @@ const SCREENS = [
 	['Jesse Tree', '/jesse-tree?tv'],
 	['Stations', '/stations?tv'],
 	['Rosary', `/rosary?date=${DAY}&tv`],
+	['Office', `/office?date=${DAY}&tv`],
 	['Prayers', '/prayers?tv'],
 	['Calendar', '/calendar?tv']
 ] as const;

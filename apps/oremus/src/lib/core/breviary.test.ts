@@ -26,7 +26,7 @@ describe('The Breviary: hours and offices', () => {
 	});
 
 	it('finds an hour’s file only for a well-formed name', () => {
-		expect(hourPath('aZ4fAOrI_c')).toBe('/breviary/h/aZ/aZ4fAOrI_c.json');
+		expect(hourPath('aZ4fAOrI_c')).toBe('/breviary/h/az/aZ4fAOrI_c.json');
 		expect(hourPath('../secret')).toBeNull();
 		expect(hourPath('')).toBeNull();
 	});

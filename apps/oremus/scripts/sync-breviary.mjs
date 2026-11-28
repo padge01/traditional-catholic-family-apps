@@ -145,8 +145,9 @@ for (const day of days) {
 		if (had === undefined) {
 			hourFiles.set(id, json);
 			hourBytes += json.length;
-			mkdirSync(join(out, 'h', id.slice(0, 2)), { recursive: true });
-			writeFileSync(join(out, 'h', id.slice(0, 2), `${id}.json`), json);
+			const dir = id.slice(0, 2).toLowerCase();
+			mkdirSync(join(out, 'h', dir), { recursive: true });
+			writeFileSync(join(out, 'h', dir, `${id}.json`), json);
 		}
 		return id;
 	});

@@ -41,7 +41,10 @@ rmSync(out, { recursive: true, force: true });
 for (const d of ['gen', 'classes', 'dex', 'assets/www']) mkdirSync(join(out, d), { recursive: true });
 
 // 1. The static web app and its media, unless this APK just opens a server.
-if (!remote) stageWeb(appDir, join(out, 'assets/www'));
+if (!remote) {
+	stageWeb(appDir, join(out, 'assets/www'));
+	for (const skip of conf.exclude ?? []) rmSync(join(out, 'assets/www', skip), { recursive: true, force: true });
+}
 
 // 2. The manifest, from the shared template.
 const start = remote ?? `http://127.0.0.1:${conf.port}${conf.start ?? '/?tv'}`;
@@ -58,7 +61,7 @@ const count = Number(execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd:
 // Above every version code the old per-app builds used, so the TV accepts this as an update.
 const versionCode = 1000 + count;
 const versionName = `${conf.version ?? '3'}.${count}`;
-const noCompress = ['.mp3', '.m4a', '.mp4', '.m4v', '.jpg', '.jpeg', '.png', '.webp', '.woff2', '.ttf', '.wav'].flatMap((x) => ['-0', x]);
+const noCompress = ['.mp3', '.ogg', '.opus', '.m4a', '.mp4', '.m4v', '.jpg', '.jpeg', '.png', '.webp', '.woff2', '.ttf', '.wav'].flatMap((x) => ['-0', x]);
 const bt = (tool) => join(buildTools, tool);
 
 run(bt('aapt2'), ['compile', '--dir', join(appDir, 'android/res'), '-o', join(out, 'res.zip')]);

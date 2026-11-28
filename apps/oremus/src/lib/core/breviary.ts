@@ -70,7 +70,7 @@ export function yearPath(date: string): string {
 	return `/breviary/${date.slice(0, 4)}.json`;
 }
 export function hourPath(id: string): string | null {
-	return /^[A-Za-z0-9_-]{6,16}$/.test(id) ? `/breviary/h/${id.slice(0, 2)}/${id}.json` : null;
+	return /^[A-Za-z0-9_-]{6,16}$/.test(id) ? `/breviary/h/${id.slice(0, 2).toLowerCase()}/${id}.json` : null;
 }
 
 /** An hour as the page shows it: every name replaced by the common text it stands for. */
