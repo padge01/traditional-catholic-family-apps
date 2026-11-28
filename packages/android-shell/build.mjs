@@ -31,6 +31,7 @@ const packFlag = args.indexOf('--pack-url');
 const packUrl = packFlag >= 0 ? args[packFlag + 1] : undefined;
 const outFlag = args.indexOf('--out');
 const outFile = outFlag >= 0 ? args[outFlag + 1] : undefined;
+const buildAab = args.includes('--aab');
 const appName = basename(appDir);
 const app = readApp(appDir);
 const conf = { start: '/?tv', ...app.android };
@@ -101,6 +102,48 @@ run(bt('apksigner'), [
 	'--out', apk, join(out, 'app.aligned.apk')
 ], { env: { ...env, ANDROID_KEYSTORE_PASS: sign.storePass, ANDROID_KEY_PASS: sign.keyPass } });
 console.log(`[apk] ${apk} (${(statSync(apk).size / 1e6).toFixed(1)} MB, version ${versionName} / ${versionCode})`);
+
+// 4. Optional Google Play Android App Bundle (.aab) via aapt2 --proto-format + bundletool + jarsigner.
+if (buildAab) {
+	const bundletoolJar = process.env.BUNDLETOOL_JAR ?? join(homedir(), '.local/share/bundletool/bundletool-all.jar');
+	if (!existsSync(bundletoolJar)) {
+		fail(`Missing bundletool jar at ${bundletoolJar}. Download from https://github.com/google/bundletool/releases`);
+	}
+	const protoApk = join(out, 'base.proto.apk');
+	const modDir = join(out, 'aab-module');
+	const modZip = join(out, 'base.zip');
+	const aabPath = apk.replace(/\.apk$/i, '.aab');
+	rmSync(protoApk, { force: true });
+	rmSync(modDir, { recursive: true, force: true });
+	rmSync(modZip, { force: true });
+	rmSync(aabPath, { force: true });
+
+	run(bt('aapt2'), [
+		'link', '--proto-format', '-o', protoApk, '-I', androidJar,
+		'--manifest', join(out, 'AndroidManifest.xml'), join(out, 'res.zip'),
+		'-A', join(out, 'assets'), ...noCompress,
+		'--min-sdk-version', '28', '--target-sdk-version', '35',
+		'--version-code', String(versionCode), '--version-name', versionName
+	]);
+
+	mkdirSync(join(modDir, 'manifest'), { recursive: true });
+	mkdirSync(join(modDir, 'dex'), { recursive: true });
+	run('unzip', ['-q', protoApk, '-d', modDir]);
+	run('mv', [join(modDir, 'AndroidManifest.xml'), join(modDir, 'manifest/AndroidManifest.xml')]);
+	run('cp', [join(out, 'dex/classes.dex'), join(modDir, 'dex/classes.dex')]);
+	run('zip', ['-rq', modZip, '.'], { cwd: modDir });
+
+	run('java', ['-jar', bundletoolJar, 'build-bundle', `--modules=${modZip}`, `--output=${aabPath}`]);
+	run('jarsigner', [
+		'-sigalg', 'SHA256withRSA', '-digestalg', 'SHA-256',
+		'-keystore', sign.keystore,
+		'-storepass:env', 'ANDROID_KEYSTORE_PASS',
+		'-keypass:env', 'ANDROID_KEY_PASS',
+		aabPath, sign.alias
+	], { env: { ...env, ANDROID_KEYSTORE_PASS: sign.storePass, ANDROID_KEY_PASS: sign.keyPass } });
+	run('java', ['-jar', bundletoolJar, 'validate', `--bundle=${aabPath}`]);
+	console.log(`[aab] ${aabPath} (${(statSync(aabPath).size / 1e6).toFixed(1)} MB, validated)`);
+}
 
 function signing() {
 	const file = join(homedir(), '.config/family-apps/android-signing', `${appName}.env`);
