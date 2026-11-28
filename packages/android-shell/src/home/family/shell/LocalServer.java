@@ -38,7 +38,7 @@ final class LocalServer {
 	}
 
 	private static String readRemoteBase(AssetManager assets) {
-		try (InputStream in = assets.open("www/.remote-base")) {
+		try (InputStream in = assets.open("www/remote-base.txt")) {
 			ByteArrayOutputStream baos = new ByteArrayOutputStream();
 			byte[] buf = new byte[512];
 			int n;

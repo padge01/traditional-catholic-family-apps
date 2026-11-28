@@ -51,7 +51,7 @@ if (!remote) {
 	for (const skip of conf.exclude ?? []) rmSync(join(out, 'assets/www', skip), { recursive: true, force: true });
 	if (liteBase) {
 		for (const heavy of ['media', 'breviary', 'missal']) rmSync(join(out, 'assets/www', heavy), { recursive: true, force: true });
-		writeFileSync(join(out, 'assets/www/.remote-base'), `${liteBase.replace(/\/+$/, '')}\n`);
+		writeFileSync(join(out, 'assets/www/remote-base.txt'), `${liteBase.replace(/\/+$/, '')}\n`);
 	}
 }
 
