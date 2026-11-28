@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene">
+    <script type="text/brightscript" uri="pkg:/source/OremusUtil.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+
+    <children>
+        <!-- Warm dark parchment background -->
+        <Rectangle id="bg" width="1920" height="1080" color="0x1A1612FF" />
+
+        <!-- Top liturgical color accent bar -->
+        <Rectangle id="liturgicalBar" width="1920" height="6" color="0xC9A24BFF" />
+
+        <!-- Top Navigation Bar -->
+        <Group id="topBar" translation="[0, 6]">
+            <Rectangle width="1920" height="86" color="0x211C17FF" />
+            <Rectangle width="1920" height="2" translation="[0, 84]" color="0x3A3128FF" />
+
+            <Label id="brandLabel" translation="[64, 20]" width="240" height="48"
+                   text="OREMUS" font="font:LargeBoldSystemFont" color="0xD4A94BFF" />
+
+            <!-- 6 Top Tabs -->
+            <Group id="tab0" translation="[340, 17]">
+                <Rectangle id="tab0Bg" width="210" height="52" color="0xD4A94BFF" />
+                <Label id="tab0Lbl" width="210" height="52" horizAlign="center" vertAlign="center"
+                       text="Today" font="font:MediumBoldSystemFont" color="0x1A1612FF" />
+            </Group>
+            <Group id="tab1" translation="[566, 17]">
+                <Rectangle id="tab1Bg" width="210" height="52" color="0x2B241EFF" />
+                <Label id="tab1Lbl" width="210" height="52" horizAlign="center" vertAlign="center"
+                       text="Rosary" font="font:MediumBoldSystemFont" color="0xF3ECE0FF" />
+            </Group>
+            <Group id="tab2" translation="[792, 17]">
+                <Rectangle id="tab2Bg" width="220" height="52" color="0x2B241EFF" />
+                <Label id="tab2Lbl" width="220" height="52" horizAlign="center" vertAlign="center"
+                       text="Office" font="font:MediumBoldSystemFont" color="0xF3ECE0FF" />
+            </Group>
+            <Group id="tab3" translation="[1028, 17]">
+                <Rectangle id="tab3Bg" width="220" height="52" color="0x2B241EFF" />
+                <Label id="tab3Lbl" width="220" height="52" horizAlign="center" vertAlign="center"
+                       text="Prayers" font="font:MediumBoldSystemFont" color="0xF3ECE0FF" />
+            </Group>
+            <Group id="tab4" translation="[1264, 17]">
+                <Rectangle id="tab4Bg" width="220" height="52" color="0x2B241EFF" />
+                <Label id="tab4Lbl" width="220" height="52" horizAlign="center" vertAlign="center"
+                       text="Stations" font="font:MediumBoldSystemFont" color="0xF3ECE0FF" />
+            </Group>
+            <Group id="tab5" translation="[1500, 17]">
+                <Rectangle id="tab5Bg" width="250" height="52" color="0x2B241EFF" />
+                <Label id="tab5Lbl" width="250" height="52" horizAlign="center" vertAlign="center"
+                       text="Jesse Tree" font="font:MediumBoldSystemFont" color="0xF3ECE0FF" />
+            </Group>
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 1. TODAY VIEW                                                 -->
+        <!-- ============================================================= -->
+        <Group id="todayView" translation="[0, 96]" visible="true">
+            <!-- Left Illuminated Painting Frame -->
+            <Rectangle translation="[64, 24]" width="628" height="824" color="0x2B241EFF" />
+            <Rectangle translation="[68, 28]" width="620" height="752" color="0x14110EFF" />
+            <Poster id="todayArt" translation="[76, 36]" width="604" height="736" loadDisplayMode="scaleToFit" />
+            <Label id="todayArtCredit" translation="[76, 788]" width="604" height="52"
+                   font="font:SmallestSystemFont" color="0xA59886FF" wrap="true" numLines="2" />
+
+            <!-- Right Liturgical Details -->
+            <Group translation="[732, 24]">
+                <Label id="todayMeta" width="1120" height="40"
+                       font="font:SmallBoldSystemFont" color="0xD4A94BFF" />
+                <Label id="todayFeast" translation="[0, 44]" width="1120" height="104"
+                       font="font:LargeBoldSystemFont" color="0xF3ECE0FF" wrap="true" numLines="2" />
+                <Label id="todayBadges" translation="[0, 152]" width="1120" height="38"
+                       font="font:SmallBoldSystemFont" color="0xD67367FF" />
+
+                <!-- Saint of the Day Card -->
+                <Rectangle translation="[0, 204]" width="1120" height="270" color="0x241F1AFF" />
+                <Rectangle translation="[0, 204]" width="6" height="270" color="0xD4A94BFF" />
+                <Label id="todaySaintTitle" translation="[28, 220]" width="1068" height="42"
+                       font="font:MediumBoldSystemFont" color="0xD4A94BFF" />
+                <Label id="todaySaintBody" translation="[28, 268]" width="1068" height="190"
+                       font="font:SmallSystemFont" color="0xF3ECE0FF" wrap="true" numLines="6" />
+
+                <!-- Marian Antiphon Card -->
+                <Rectangle translation="[0, 492]" width="1120" height="240" color="0x241F1AFF" />
+                <Label id="todayMarianTitle" translation="[28, 506]" width="1068" height="38"
+                       font="font:SmallBoldSystemFont" color="0xD4A94BFF" />
+                <Label id="todayMarianBody" translation="[28, 550]" width="1068" height="170"
+                       font="font:SmallSystemFont" color="0xDFD5C5FF" wrap="true" numLines="5" />
+
+                <!-- Action Pill Row (Play Chant, Switch Chant, Latin/English, Prev/Next Day) -->
+                <Group id="todayControls" translation="[0, 756]">
+                    <Group id="todayBtn0" translation="[0, 0]">
+                        <Rectangle id="todayBtn0Bg" width="330" height="62" color="0x2B241EFF" />
+                        <Label id="todayBtn0Lbl" width="330" height="62" horizAlign="center" vertAlign="center"
+                               text="Play Sacred Chant" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                    </Group>
+                    <Group id="todayBtn1" translation="[348, 0]">
+                        <Rectangle id="todayBtn1Bg" width="290" height="62" color="0x2B241EFF" />
+                        <Label id="todayBtn1Lbl" width="290" height="62" horizAlign="center" vertAlign="center"
+                               text="Chant: Marian" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                    </Group>
+                    <Group id="todayBtn2" translation="[656, 0]">
+                        <Rectangle id="todayBtn2Bg" width="210" height="62" color="0x2B241EFF" />
+                        <Label id="todayBtn2Lbl" width="210" height="62" horizAlign="center" vertAlign="center"
+                               text="Antiphon: EN" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                    </Group>
+                    <Group id="todayBtn3" translation="[884, 0]">
+                        <Rectangle id="todayBtn3Bg" width="110" height="62" color="0x2B241EFF" />
+                        <Label id="todayBtn3Lbl" width="110" height="62" horizAlign="center" vertAlign="center"
+                               text="Prev" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                    </Group>
+                    <Group id="todayBtn4" translation="[1010, 0]">
+                        <Rectangle id="todayBtn4Bg" width="110" height="62" color="0x2B241EFF" />
+                        <Label id="todayBtn4Lbl" width="110" height="62" horizAlign="center" vertAlign="center"
+                               text="Next" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                    </Group>
+                </Group>
+            </Group>
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 2. ROSARY VIEW                                                -->
+        <!-- ============================================================= -->
+        <Group id="rosaryView" translation="[0, 96]" visible="false">
+            <!-- Left Mystery Art + Bead Progress -->
+            <Rectangle translation="[64, 24]" width="580" height="752" color="0x2B241EFF" />
+            <Rectangle translation="[68, 28]" width="572" height="590" color="0x14110EFF" />
+            <Poster id="rosaryArt" translation="[76, 36]" width="556" height="574" loadDisplayMode="scaleToFit" />
+            <Label id="rosaryMysteryTitle" translation="[82, 628]" width="544" height="44"
+                   font="font:MediumBoldSystemFont" color="0xD4A94BFF" />
+            <Label id="rosaryFruit" translation="[82, 676]" width="544" height="90"
+                   font="font:SmallestSystemFont" color="0xC2B6A3FF" wrap="true" numLines="3" />
+
+            <!-- Right Prayer Step Card -->
+            <Group translation="[684, 24]">
+                <Label id="rosarySetHeader" width="1168" height="42"
+                       font="font:SmallBoldSystemFont" color="0xD4A94BFF" />
+                <Label id="rosaryStepTitle" translation="[0, 46]" width="1168" height="56"
+                       font="font:LargeBoldSystemFont" color="0xF3ECE0FF" />
+
+                <!-- Progress bar -->
+                <Rectangle translation="[0, 114]" width="1168" height="10" color="0x332B23FF" />
+                <Rectangle id="rosaryProgressFill" translation="[0, 114]" width="40" height="10" color="0xD4A94BFF" />
+                <Label id="rosaryBeadCounter" translation="[0, 132]" width="1168" height="34"
+                       font="font:SmallestSystemFont" color="0xA59886FF" />
+
+                <!-- English + Latin Prayer Box -->
+                <Rectangle id="rosaryTextBox" translation="[0, 178]" width="1168" height="598" color="0x241F1AFF" />
+                <Rectangle id="rosaryTextBorder" translation="[0, 178]" width="6" height="598" color="0xD4A94BFF" />
+                <Label id="rosaryTextEn" translation="[32, 202]" width="1104" height="310"
+                       font="font:MediumSystemFont" color="0xF3ECE0FF" wrap="true" numLines="8" />
+                <Rectangle translation="[32, 518]" width="1104" height="2" color="0x3A3128FF" />
+                <Label id="rosaryTextLa" translation="[32, 536]" width="1104" height="224"
+                       font="font:SmallSystemFont" color="0xC2B6A3FF" wrap="true" numLines="7" />
+            </Group>
+
+            <!-- Rosary Bottom Control Row -->
+            <Group id="rosaryControls" translation="[64, 804]">
+                <Group id="rosaryBtn0" translation="[0, 0]">
+                    <Rectangle id="rosaryBtn0Bg" width="320" height="62" color="0x2B241EFF" />
+                    <Label id="rosaryBtn0Lbl" width="320" height="62" horizAlign="center" vertAlign="center"
+                           text="Play Gregorian Chant" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="rosaryBtn1" translation="[340, 0]">
+                    <Rectangle id="rosaryBtn1Bg" width="210" height="62" color="0x2B241EFF" />
+                    <Label id="rosaryBtn1Lbl" width="210" height="62" horizAlign="center" vertAlign="center"
+                           text="Prev Bead" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="rosaryBtn2" translation="[570, 0]">
+                    <Rectangle id="rosaryBtn2Bg" width="210" height="62" color="0x2B241EFF" />
+                    <Label id="rosaryBtn2Lbl" width="210" height="62" horizAlign="center" vertAlign="center"
+                           text="Next Bead" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="rosaryBtn3" translation="[800, 0]">
+                    <Rectangle id="rosaryBtn3Bg" width="350" height="62" color="0x2B241EFF" />
+                    <Label id="rosaryBtn3Lbl" width="350" height="62" horizAlign="center" vertAlign="center"
+                           text="Mysteries: Joyful" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="rosaryBtn4" translation="[1170, 0]">
+                    <Rectangle id="rosaryBtn4Bg" width="320" height="62" color="0x2B241EFF" />
+                    <Label id="rosaryBtn4Lbl" width="320" height="62" horizAlign="center" vertAlign="center"
+                           text="Voice: Chant" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="rosaryBtn5" translation="[1510, 0]">
+                    <Rectangle id="rosaryBtn5Bg" width="278" height="62" color="0x2B241EFF" />
+                    <Label id="rosaryBtn5Lbl" width="278" height="62" horizAlign="center" vertAlign="center"
+                           text="Restart" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+            </Group>
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 3. OFFICE VIEW (1962 MISSAL & BREVIARY — PAGED LA | EN)       -->
+        <!-- ============================================================= -->
+        <Group id="officeView" translation="[0, 96]" visible="false">
+            <Label id="officeHeader" translation="[64, 14]" width="1360" height="44"
+                   font="font:MediumBoldSystemFont" color="0xD4A94BFF" />
+            <Label id="officePageLbl" translation="[1440, 16]" width="416" height="40" horizAlign="right"
+                   font="font:SmallBoldSystemFont" color="0xC2B6A3FF" />
+
+            <!-- Book Page Canvas -->
+            <Rectangle id="officeCanvas" translation="[64, 68]" width="1792" height="716" color="0x241F1AFF" />
+            <Rectangle id="officeFocusBar" translation="[64, 68]" width="1792" height="5" color="0xD4A94BFF" />
+            <Rectangle id="officeDivider" translation="[959, 88]" width="2" height="676" color="0x3A3128FF" />
+
+            <Label id="officeColLeft" translation="[96, 92]" width="832" height="672"
+                   font="font:SmallSystemFont" color="0xE8DECFFF" wrap="true" numLines="19" />
+            <Label id="officeColRight" translation="[992, 92]" width="832" height="672"
+                   font="font:SmallSystemFont" color="0xF3ECE0FF" wrap="true" numLines="19" />
+            <Label id="officeColSingle" translation="[112, 92]" width="1696" height="672" visible="false"
+                   font="font:SmallSystemFont" color="0xF3ECE0FF" wrap="true" numLines="19" />
+            <Label id="officeStatus" translation="[112, 390]" width="1696" height="80" horizAlign="center"
+                   font="font:MediumSystemFont" color="0xC2B6A3FF" visible="false" />
+
+            <!-- Office Controls -->
+            <Group id="officeControls" translation="[64, 804]">
+                <Group id="officeBtn0" translation="[0, 0]">
+                    <Rectangle id="officeBtn0Bg" width="320" height="62" color="0x2B241EFF" />
+                    <Label id="officeBtn0Lbl" width="320" height="62" horizAlign="center" vertAlign="center"
+                           text="View: Mass Readings" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="officeBtn1" translation="[340, 0]">
+                    <Rectangle id="officeBtn1Bg" width="300" height="62" color="0x2B241EFF" />
+                    <Label id="officeBtn1Lbl" width="300" height="62" horizAlign="center" vertAlign="center"
+                           text="Hour: Vespers" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="officeBtn2" translation="[660, 0]">
+                    <Rectangle id="officeBtn2Bg" width="270" height="62" color="0x2B241EFF" />
+                    <Label id="officeBtn2Lbl" width="270" height="62" horizAlign="center" vertAlign="center"
+                           text="Lang: LA | EN" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="officeBtn3" translation="[950, 0]">
+                    <Rectangle id="officeBtn3Bg" width="200" height="62" color="0x2B241EFF" />
+                    <Label id="officeBtn3Lbl" width="200" height="62" horizAlign="center" vertAlign="center"
+                           text="Prev Page" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="officeBtn4" translation="[1170, 0]">
+                    <Rectangle id="officeBtn4Bg" width="200" height="62" color="0x2B241EFF" />
+                    <Label id="officeBtn4Lbl" width="200" height="62" horizAlign="center" vertAlign="center"
+                           text="Next Page" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="officeBtn5" translation="[1390, 0]">
+                    <Rectangle id="officeBtn5Bg" width="190" height="62" color="0x2B241EFF" />
+                    <Label id="officeBtn5Lbl" width="190" height="62" horizAlign="center" vertAlign="center"
+                           text="Prev Day" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+                <Group id="officeBtn6" translation="[1600, 0]">
+                    <Rectangle id="officeBtn6Bg" width="190" height="62" color="0x2B241EFF" />
+                    <Label id="officeBtn6Lbl" width="190" height="62" horizAlign="center" vertAlign="center"
+                           text="Next Day" font="font:SmallBoldSystemFont" color="0xF3ECE0FF" />
+                </Group>
+            </Group>
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 4. PRAYERS & LITANIES VIEW                                    -->
+        <!-- ============================================================= -->
+        <Group id="prayersView" translation="[0, 96]" visible="false">
+            <Rectangle translation="[64, 24]" width="520" height="842" color="0x241F1AFF" />
+            <LabelList id="prayersList" translation="[84, 40]" itemSize="[480, 62]" numRows="13"
+                       color="0xF3ECE0FF" focusedColor="0x1A1612FF" focusBitmapUri=""
+                       font="font:SmallSystemFont" focusedFont="font:SmallBoldSystemFont" />
+
+            <!-- Right Prayer Reader -->
+            <Rectangle translation="[616, 24]" width="1240" height="842" color="0x241F1AFF" />
+            <Rectangle translation="[616, 24]" width="6" height="842" color="0xD4A94BFF" />
+            <Label id="prayerTitle" translation="[652, 44]" width="840" height="52"
+                   font="font:LargeBoldSystemFont" color="0xD4A94BFF" />
+            <Label id="prayerMeta" translation="[1500, 52]" width="320" height="40" horizAlign="right"
+                   font="font:SmallBoldSystemFont" color="0xC2B6A3FF" />
+            <Label id="prayerWhen" translation="[652, 100]" width="1168" height="36"
+                   font="font:SmallSystemFont" color="0xA59886FF" />
+            <Rectangle translation="[652, 146]" width="1168" height="2" color="0x3A3128FF" />
+            <Label id="prayerBody" translation="[652, 166]" width="1168" height="670"
+                   font="font:MediumSystemFont" color="0xF3ECE0FF" wrap="true" numLines="15" />
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 5. STATIONS OF THE CROSS VIEW                                 -->
+        <!-- ============================================================= -->
+        <Group id="stationsView" translation="[0, 96]" visible="false">
+            <Rectangle translation="[64, 24]" width="660" height="842" color="0x2B241EFF" />
+            <Rectangle translation="[68, 28]" width="652" height="768" color="0x14110EFF" />
+            <Poster id="stationArt" translation="[76, 36]" width="636" height="752" loadDisplayMode="scaleToFit" />
+            <Label id="stationCredit" translation="[76, 806]" width="636" height="52"
+                   font="font:SmallestSystemFont" color="0xA59886FF" wrap="true" numLines="2" />
+
+            <Group translation="[764, 24]">
+                <Label id="stationNum" width="1092" height="42"
+                       font="font:SmallBoldSystemFont" color="0xD4A94BFF" />
+                <Label id="stationTitle" translation="[0, 48]" width="1092" height="96"
+                       font="font:LargeBoldSystemFont" color="0xF3ECE0FF" wrap="true" numLines="2" />
+                <Rectangle translation="[0, 154]" width="1092" height="126" color="0x241F1AFF" />
+                <Rectangle translation="[0, 154]" width="6" height="126" color="0xC95449FF" />
+                <Label id="stationVersicle" translation="[28, 170]" width="1040" height="96"
+                       font="font:SmallSystemFont" color="0xDFD5C5FF" wrap="true" numLines="3" />
+
+                <Label id="stationScripture" translation="[0, 304]" width="1092" height="130"
+                       font="font:MediumSystemFont" color="0xD4A94BFF" wrap="true" numLines="3" />
+                <Label id="stationMeditation" translation="[0, 452]" width="1092" height="230"
+                       font="font:SmallSystemFont" color="0xF3ECE0FF" wrap="true" numLines="7" />
+
+                <Rectangle translation="[0, 704]" width="1092" height="162" color="0x241F1AFF" />
+                <Label id="stationPrayer" translation="[28, 724]" width="1036" height="124"
+                       font="font:SmallBoldSystemFont" color="0xF3ECE0FF" wrap="true" numLines="4" />
+            </Group>
+        </Group>
+
+        <!-- ============================================================= -->
+        <!-- 6. JESSE TREE VIEW                                            -->
+        <!-- ============================================================= -->
+        <Group id="jesseView" translation="[0, 96]" visible="false">
+            <Rectangle translation="[64, 24]" width="660" height="842" color="0x2B241EFF" />
+            <Rectangle translation="[68, 28]" width="652" height="768" color="0x14110EFF" />
+            <Poster id="jesseArt" translation="[76, 36]" width="636" height="752" loadDisplayMode="scaleToFit" />
+            <Label id="jesseCredit" translation="[76, 806]" width="636" height="52"
+                   font="font:SmallestSystemFont" color="0xA59886FF" wrap="true" numLines="2" />
+
+            <Group translation="[764, 24]">
+                <Label id="jesseBadge" width="1092" height="42"
+                       font="font:SmallBoldSystemFont" color="0xD4A94BFF" />
+                <Label id="jesseTitle" translation="[0, 48]" width="1092" height="96"
+                       font="font:LargeBoldSystemFont" color="0xF3ECE0FF" wrap="true" numLines="2" />
+                <Label id="jesseSymbol" translation="[0, 150]" width="1092" height="40"
+                       font="font:SmallBoldSystemFont" color="0xC2B6A3FF" />
+                <Label id="jesseScripture" translation="[0, 212]" width="1092" height="140"
+                       font="font:MediumSystemFont" color="0xD4A94BFF" wrap="true" numLines="3" />
+                <Label id="jesseStory" translation="[0, 376]" width="1092" height="280"
+                       font="font:SmallSystemFont" color="0xF3ECE0FF" wrap="true" numLines="8" />
+                <Rectangle translation="[0, 684]" width="1092" height="182" color="0x241F1AFF" />
+                <Rectangle translation="[0, 684]" width="6" height="182" color="0xD4A94BFF" />
+                <Label id="jessePrayer" translation="[28, 706]" width="1036" height="140"
+                       font="font:SmallBoldSystemFont" color="0xF3ECE0FF" wrap="true" numLines="4" />
+            </Group>
+        </Group>
+
+        <!-- Bottom Remote Hints & Audio Status Bar -->
+        <Group id="footerBar" translation="[0, 1006]">
+            <Rectangle width="1920" height="74" color="0x14110EFF" />
+            <Rectangle width="1920" height="2" color="0x3A3128FF" />
+            <Label id="hintLabel" translation="[64, 18]" width="1280" height="40"
+                   font="font:SmallestSystemFont" color="0xC2B6A3FF" />
+            <Label id="audioStatusLabel" translation="[1360, 18]" width="496" height="40" horizAlign="right"
+                   font="font:SmallestSystemFont" color="0xD4A94BFF" />
+        </Group>
+
+        <!-- Audio Player & Timers -->
+        <Audio id="audioPlayer" />
+        <Timer id="rosaryTimer" repeat="true" duration="1" />
+        <NetTask id="netTask" />
+    </children>
+</component>

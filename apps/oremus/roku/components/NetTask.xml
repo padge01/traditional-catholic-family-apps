@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="NetTask" extends="Task">
+    <interface>
+        <field id="mediaBase" type="string" />
+        <field id="request" type="assocarray" />
+        <field id="response" type="assocarray" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/NetTask.brs" />
+</component>
