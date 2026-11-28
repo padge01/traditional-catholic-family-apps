@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Filled in by build.mjs from the app's android/app.json. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{{package}}">
+	<uses-permission android:name="android.permission.INTERNET" />
+	<uses-feature android:name="android.software.leanback" android:required="false" />
+	<uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+	<application
+		android:label="{{name}}"
+		android:icon="@mipmap/icon"
+		android:banner="@drawable/banner"
+		android:usesCleartextTraffic="true"
+		android:hardwareAccelerated="true"
+		android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+		<activity android:name="home.family.shell.MainActivity" android:exported="true"
+			android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation">
+			<meta-data android:name="family.name" android:value="{{name}}" />
+			<meta-data android:name="family.start" android:value="{{start}}" />
+			<meta-data android:name="family.port" android:value="{{port}}" />
+			<meta-data android:name="family.background" android:value="{{background}}" />
+			<intent-filter>
+				<action android:name="android.intent.action.MAIN" />
+				<category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+				<category android:name="android.intent.category.LAUNCHER" />
+			</intent-filter>
+		</activity>
+	</application>
+</manifest>

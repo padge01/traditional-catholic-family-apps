@@ -1,0 +1,354 @@
+/*
+ * tv-kit: the shared look of focus, selected and current, key hints, loading, dialogs and errors.
+ *
+ * Each app maps the --tv-* tokens to its own palette, in :root and again for its evening paper:
+ *
+ *   :root { --tv-bg: var(--page); --tv-ink: var(--ink); --tv-raised: var(--surface); --tv-font: var(--text); }
+ *
+ * Nothing here relies on colour alone. Focus is a thick ring in the ink colour (the strongest
+ * lightness contrast against the paper) with a paper-coloured gap, and the focused thing lifts.
+ * Selected is a filled, inverted pill (with a ✓ on TV). Current carries a word ("Now reading").
+ */
+:root {
+	--tv-bg: Canvas;
+	--tv-ink: CanvasText;
+	--tv-raised: var(--tv-bg);
+	--tv-soft: var(--tv-ink);
+	--tv-font: inherit;
+
+	--tv-focus: var(--tv-ink);
+	--tv-focus-gap: var(--tv-bg);
+	--tv-focus-width: 4px;
+	--tv-focus-offset: 3px;
+	--tv-focus-lift: 1.04;
+	--tv-focus-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.45);
+
+	--tv-selected-bg: var(--tv-ink);
+	--tv-selected-fg: var(--tv-bg);
+
+	--tv-text-min: 15px;
+	--tv-read-min: 22px;
+	--tv-target: 44px;
+	--tv-ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* ---- Focus: on TV a thick ring with a gap and lift; on desktop/phone a clean subtle ring ---- */
+:root[data-tv] :where([data-tv-item], [data-tv-area], .tv-button):focus-visible {
+	outline: var(--tv-focus-width) solid var(--tv-focus);
+	outline-offset: var(--tv-focus-offset);
+	box-shadow:
+		0 0 0 var(--tv-focus-offset) var(--tv-focus-gap),
+		var(--tv-focus-shadow);
+	scale: var(--tv-focus-lift);
+	position: relative;
+	z-index: 1;
+}
+:root:not([data-tv]) :where([data-tv-item], .tv-button):not([tabindex='-1']):focus-visible {
+	outline: 2px solid var(--gold, var(--tv-focus));
+	outline-offset: 2px;
+}
+:root[data-tv] :where([data-tv-item], .tv-button) {
+	transition: scale 140ms var(--tv-ease);
+}
+/* Small things in a close row (chips, tabs, a strip of days): the ring hugs the item and nothing
+   lifts, so it needs 5px around it, not 9, and stays clear of the neighbours and of a list's edge. */
+:root[data-tv] .tv-tight {
+	--tv-focus-lift: 1;
+	--tv-focus-offset: 1px;
+}
+/* Cards with pictures lift less, so the ring stays inside the screen edge. */
+:root[data-tv] :where([data-tv-item].tv-card):focus-visible {
+	--tv-focus-lift: 1.03;
+}
+
+/* ---- Selected: filled and inverted everywhere ----
+ * The weight is a token so an app with a single-weight face (a pixel font) can set it to 400 and never
+ * get the browser's faux bold. A tick is added only where a control asks for one with .tv-tick (TV
+ * mode), and never doubles an icon. (.no-tv-tick is from when the tick was on by default; it does nothing now.)
+ */
+html .tv-selected,
+html [data-tv-item][aria-pressed='true'],
+html [data-tv-item][role='tab'][aria-selected='true'],
+html [data-tv-item][role='radio'][aria-checked='true'] {
+	background: var(--tv-selected-bg);
+	color: var(--tv-selected-fg);
+	border-color: var(--tv-selected-bg);
+	font-weight: var(--tv-selected-weight, 600);
+}
+:root[data-tv] .tv-tick:is(.tv-selected, [data-tv-item][aria-pressed='true'], [data-tv-item][role='tab'][aria-selected='true'], [data-tv-item][role='radio'][aria-checked='true'])::before {
+	content: '✓';
+	content: '✓' / '';
+	font-weight: var(--tv-tick-weight, 800);
+	margin-inline-end: 0.4em;
+}
+/* A separate rule, so a browser without :has() keeps the tick rather than dropping both. */
+:root[data-tv] .tv-tick:is(.tv-selected, [data-tv-item][aria-pressed='true'], [data-tv-item][role='tab'][aria-selected='true'], [data-tv-item][role='radio'][aria-checked='true']):has(svg, img)::before {
+	content: none;
+}
+
+/* ---- Current: a label in words ---- */
+.tv-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35em;
+	padding: 0.15em 0.6em;
+	border: 2px solid var(--tv-ink);
+	border-radius: 999px;
+	background: var(--tv-raised);
+	color: var(--tv-ink);
+	font: 650 max(var(--tv-text-min), 0.8em) / 1.2 var(--tv-font);
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+}
+.tv-badge::before {
+	content: '';
+	width: 0.5em;
+	height: 0.5em;
+	border-radius: 50%;
+	background: currentColor;
+}
+
+/* ---- Buttons used by tv-kit's own pieces ---- */
+.tv-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4em;
+	min-height: var(--tv-target);
+	padding: 0.4em 1.2em;
+	border: 2px solid var(--tv-ink);
+	border-radius: 999px;
+	background: var(--tv-raised);
+	color: var(--tv-ink);
+	font: 600 max(var(--tv-text-min), 1em) / 1.2 var(--tv-font);
+	cursor: pointer;
+}
+
+/* ---- The brief key hint: one place, one line ---- */
+.tv-keyhint {
+	position: fixed;
+	left: 50%;
+	bottom: 18px;
+	translate: -50% 0;
+	z-index: 50;
+	display: flex;
+	gap: 1.4em;
+	margin: 0;
+	padding: 8px 20px;
+	border-radius: 999px;
+	background: var(--tv-raised);
+	color: var(--tv-ink);
+	box-shadow: 0 0 0 1px rgb(128 118 102 / 0.35), 0 8px 24px -10px rgb(0 0 0 / 0.5);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--tv-ink) 25%, transparent), 0 8px 24px -10px rgb(0 0 0 / 0.5);
+	font: 17px/1.3 var(--tv-font);
+	white-space: nowrap;
+	pointer-events: none;
+	animation: tv-fade-in 160ms var(--tv-ease);
+}
+.tv-keyhint kbd {
+	display: inline-block;
+	min-width: 1.6em;
+	padding: 0 0.4em;
+	margin-inline-end: 0.3em;
+	border: 1.5px solid currentColor;
+	border-radius: 6px;
+	font: 700 15px/1.5 var(--tv-font);
+	text-align: center;
+}
+
+/* ---- Loading ---- */
+.tv-loading {
+	position: fixed;
+	top: 14px;
+	left: 50%;
+	translate: -50% 0;
+	z-index: 60;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6em;
+	padding: 8px 18px;
+	border-radius: 999px;
+	background: var(--tv-raised);
+	color: var(--tv-ink);
+	box-shadow: 0 0 0 1px rgb(128 118 102 / 0.35), 0 8px 24px -10px rgb(0 0 0 / 0.5);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--tv-ink) 25%, transparent), 0 8px 24px -10px rgb(0 0 0 / 0.5);
+	font: 17px/1.3 var(--tv-font);
+	animation: tv-fade-in 160ms var(--tv-ease);
+}
+.tv-loading.inline {
+	position: static;
+	translate: none;
+	box-shadow: none;
+	background: none;
+}
+.tv-spinner {
+	width: 1.1em;
+	height: 1.1em;
+	border-radius: 50%;
+	border: 3px solid rgb(128 118 102 / 0.35);
+	border: 3px solid color-mix(in srgb, var(--tv-ink) 25%, transparent);
+	border-top-color: var(--tv-ink);
+	animation: tv-spin 0.9s linear infinite;
+}
+
+/* ---- Double-Back exit guard prompt ---- */
+.tv-exit-guard {
+	position: fixed;
+	bottom: 66px;
+	left: 50%;
+	translate: -50% 0;
+	z-index: 65;
+	margin: 0;
+	padding: 9px 20px;
+	border: 2px solid var(--tv-ink);
+	border-radius: 999px;
+	background: var(--tv-raised);
+	color: var(--tv-ink);
+	box-shadow: 0 10px 28px -10px rgb(0 0 0 / 0.6);
+	font: 600 17px/1.3 var(--tv-font);
+	white-space: nowrap;
+	pointer-events: none;
+	animation: tv-fade-in 140ms var(--tv-ease);
+}
+
+/* ---- Dialogs, sheets and drawers ---- */
+.tv-dialog {
+	/* Centred, also where a CSS reset has taken the browser's own margin away. */
+	margin: auto;
+	max-width: min(860px, calc(100vw - 48px));
+	max-height: calc(100dvh - 48px);
+	padding: 0;
+	border: 2px solid rgb(128 118 102 / 0.4);
+	border: 2px solid color-mix(in srgb, var(--tv-ink) 30%, transparent);
+	border-radius: 18px;
+	background: var(--tv-raised);
+	color: var(--tv-ink);
+	font-family: var(--tv-font);
+	box-shadow: 0 24px 60px -20px rgb(0 0 0 / 0.6);
+	overflow: auto;
+}
+.tv-dialog::backdrop {
+	background: rgb(0 0 0 / 0.45);
+}
+.tv-dialog.sheet {
+	margin: auto auto 0;
+	width: min(960px, 100vw);
+	max-width: 100vw;
+	border-radius: 18px 18px 0 0;
+	border-bottom: 0;
+}
+.tv-dialog.side {
+	margin: 0 0 0 auto;
+	height: 100dvh;
+	max-height: 100dvh;
+	width: min(420px, 100vw);
+	border-radius: 18px 0 0 18px;
+}
+.tv-dialog.full {
+	margin: 0;
+	width: 100vw;
+	max-width: 100vw;
+	height: 100dvh;
+	max-height: 100dvh;
+	border: 0;
+	border-radius: 0;
+	background: var(--tv-bg);
+	box-shadow: none;
+}
+.tv-dialog-body {
+	padding: 22px 26px;
+}
+.tv-dialog.full .tv-dialog-body {
+	height: 100%;
+	padding: 0;
+}
+.tv-dialog[open] {
+	/* Never start at opacity: 0 — checkVisibility({ checkOpacity: true }) would reject initial focus inside the dialog. */
+	animation: none;
+}
+
+/* ---- The error page ---- */
+.tv-error {
+	min-height: 100dvh;
+	display: grid;
+	place-content: center;
+	justify-items: center;
+	gap: 14px;
+	padding: 32px;
+	text-align: center;
+	background: var(--tv-bg);
+	color: var(--tv-ink);
+	font-family: var(--tv-font);
+}
+.tv-error h1 {
+	margin: 0;
+	font-size: 34px;
+}
+.tv-error-code {
+	margin: 0;
+	font-size: 18px;
+	letter-spacing: 0.12em;
+	opacity: 0.8;
+}
+.tv-error-text {
+	margin: 0 0 10px;
+	font-size: 20px;
+	max-width: 32em;
+}
+
+/* ---- The stage: the TV screen at its own size, scaled to fill a bigger or smaller window ---- */
+.tv-stage {
+	position: fixed;
+	inset: 0;
+	overflow: hidden;
+	background: #000;
+}
+/* Placed from the middle, so a window smaller than the screen cuts nothing off. */
+.tv-stage iframe {
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	border: 0;
+	transform-origin: center;
+}
+
+/* ---- TV and touch sizes ---- */
+:root[data-tv] {
+	cursor: none;
+}
+/* Touch: at least a 44px target, except for components that size their own targets
+   (@family/ui marks them data-ui; anything else can opt out with .tv-own-size). */
+@media (pointer: coarse) {
+	:where([data-tv-item]:not([data-ui], .tv-own-size), .tv-button) {
+		min-block-size: var(--tv-target);
+		min-inline-size: var(--tv-target);
+	}
+}
+
+@keyframes tv-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+@keyframes tv-spin {
+	to {
+		rotate: 1turn;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	:where([data-tv-item], .tv-button) {
+		transition: none;
+	}
+	:where([data-tv-item], [data-tv-area], .tv-button):focus-visible {
+		scale: none;
+	}
+	.tv-dialog[open],
+	.tv-keyhint,
+	.tv-loading,
+	.tv-exit-guard {
+		animation: none;
+	}
+	.tv-spinner {
+		animation-duration: 3s;
+	}
+}

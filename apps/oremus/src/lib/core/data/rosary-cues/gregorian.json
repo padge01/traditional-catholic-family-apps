@@ -1,0 +1,1313 @@
+{
+	"joyful": {
+		"duration": 5551.6,
+		"beadsOnly": true,
+		"steps": {
+			"o:sign": [
+				0
+			],
+			"o:creed": [
+				0.5,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"o:of": [
+				295.9,
+				null,
+				null,
+				null,
+				null
+			],
+			"o:hm1": [
+				356.4,
+				null,
+				null,
+				null
+			],
+			"o:hm2": [
+				435.2,
+				null,
+				null,
+				null
+			],
+			"o:hm3": [
+				514.0,
+				null,
+				null,
+				null
+			],
+			"o:gb": [
+				593.0,
+				null
+			],
+			"m1:of": [
+				633.0,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m1:hm1": [
+				695.8,
+				null,
+				null,
+				null
+			],
+			"m1:hm2": [
+				774.02,
+				null,
+				null,
+				null
+			],
+			"m1:hm3": [
+				852.24,
+				null,
+				null,
+				null
+			],
+			"m1:hm4": [
+				930.46,
+				null,
+				null,
+				null
+			],
+			"m1:hm5": [
+				1008.68,
+				null,
+				null,
+				null
+			],
+			"m1:hm6": [
+				1086.9,
+				null,
+				null,
+				null
+			],
+			"m1:hm7": [
+				1165.12,
+				null,
+				null,
+				null
+			],
+			"m1:hm8": [
+				1243.34,
+				null,
+				null,
+				null
+			],
+			"m1:hm9": [
+				1321.56,
+				null,
+				null,
+				null
+			],
+			"m1:hm10": [
+				1399.78,
+				null,
+				null,
+				null
+			],
+			"m1:gb": [
+				1478.0,
+				null,
+				null,
+				null
+			],
+			"m2:of": [
+				1540.1,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m2:hm1": [
+				1600.6,
+				null,
+				null,
+				null
+			],
+			"m2:hm2": [
+				1678.82,
+				null,
+				null,
+				null
+			],
+			"m2:hm3": [
+				1757.04,
+				null,
+				null,
+				null
+			],
+			"m2:hm4": [
+				1835.26,
+				null,
+				null,
+				null
+			],
+			"m2:hm5": [
+				1913.48,
+				null,
+				null,
+				null
+			],
+			"m2:hm6": [
+				1991.7,
+				null,
+				null,
+				null
+			],
+			"m2:hm7": [
+				2069.92,
+				null,
+				null,
+				null
+			],
+			"m2:hm8": [
+				2148.14,
+				null,
+				null,
+				null
+			],
+			"m2:hm9": [
+				2226.36,
+				null,
+				null,
+				null
+			],
+			"m2:hm10": [
+				2304.58,
+				null,
+				null,
+				null
+			],
+			"m2:gb": [
+				2382.8,
+				null,
+				null,
+				null
+			],
+			"m3:of": [
+				2441.1,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m3:hm1": [
+				2501.6,
+				null,
+				null,
+				null
+			],
+			"m3:hm2": [
+				2579.81,
+				null,
+				null,
+				null
+			],
+			"m3:hm3": [
+				2658.02,
+				null,
+				null,
+				null
+			],
+			"m3:hm4": [
+				2736.23,
+				null,
+				null,
+				null
+			],
+			"m3:hm5": [
+				2814.44,
+				null,
+				null,
+				null
+			],
+			"m3:hm6": [
+				2892.65,
+				null,
+				null,
+				null
+			],
+			"m3:hm7": [
+				2970.86,
+				null,
+				null,
+				null
+			],
+			"m3:hm8": [
+				3049.07,
+				null,
+				null,
+				null
+			],
+			"m3:hm9": [
+				3127.28,
+				null,
+				null,
+				null
+			],
+			"m3:hm10": [
+				3205.49,
+				null,
+				null,
+				null
+			],
+			"m3:gb": [
+				3283.7,
+				null,
+				null,
+				null
+			],
+			"m4:of": [
+				3341.9,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m4:hm1": [
+				3402.3,
+				null,
+				null,
+				null
+			],
+			"m4:hm2": [
+				3480.52,
+				null,
+				null,
+				null
+			],
+			"m4:hm3": [
+				3558.74,
+				null,
+				null,
+				null
+			],
+			"m4:hm4": [
+				3636.96,
+				null,
+				null,
+				null
+			],
+			"m4:hm5": [
+				3715.18,
+				null,
+				null,
+				null
+			],
+			"m4:hm6": [
+				3793.4,
+				null,
+				null,
+				null
+			],
+			"m4:hm7": [
+				3871.62,
+				null,
+				null,
+				null
+			],
+			"m4:hm8": [
+				3949.84,
+				null,
+				null,
+				null
+			],
+			"m4:hm9": [
+				4028.06,
+				null,
+				null,
+				null
+			],
+			"m4:hm10": [
+				4106.28,
+				null,
+				null,
+				null
+			],
+			"m4:gb": [
+				4184.5,
+				null,
+				null,
+				null
+			],
+			"m5:of": [
+				4246.5,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m5:hm1": [
+				4307.0,
+				null,
+				null,
+				null
+			],
+			"m5:hm2": [
+				4385.2,
+				null,
+				null,
+				null
+			],
+			"m5:hm3": [
+				4463.4,
+				null,
+				null,
+				null
+			],
+			"m5:hm4": [
+				4541.6,
+				null,
+				null,
+				null
+			],
+			"m5:hm5": [
+				4619.8,
+				null,
+				null,
+				null
+			],
+			"m5:hm6": [
+				4698.0,
+				null,
+				null,
+				null
+			],
+			"m5:hm7": [
+				4776.2,
+				null,
+				null,
+				null
+			],
+			"m5:hm8": [
+				4854.4,
+				null,
+				null,
+				null
+			],
+			"m5:hm9": [
+				4932.6,
+				null,
+				null,
+				null
+			],
+			"m5:hm10": [
+				5010.8,
+				null,
+				null,
+				null
+			],
+			"m5:gb": [
+				5089.0,
+				null,
+				null,
+				null
+			],
+			"c:salve": [
+				5138.0,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"c:prayer": [
+				5268.6,
+				null,
+				null,
+				null,
+				null
+			]
+		},
+		"extras": []
+	},
+	"sorrowful": {
+		"duration": 5551.6,
+		"beadsOnly": true,
+		"steps": {
+			"o:sign": [
+				0
+			],
+			"o:creed": [
+				0.5,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"o:of": [
+				295.9,
+				null,
+				null,
+				null,
+				null
+			],
+			"o:hm1": [
+				356.4,
+				null,
+				null,
+				null
+			],
+			"o:hm2": [
+				435.2,
+				null,
+				null,
+				null
+			],
+			"o:hm3": [
+				514.0,
+				null,
+				null,
+				null
+			],
+			"o:gb": [
+				593.0,
+				null
+			],
+			"m1:of": [
+				633.0,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m1:hm1": [
+				695.8,
+				null,
+				null,
+				null
+			],
+			"m1:hm2": [
+				774.02,
+				null,
+				null,
+				null
+			],
+			"m1:hm3": [
+				852.24,
+				null,
+				null,
+				null
+			],
+			"m1:hm4": [
+				930.46,
+				null,
+				null,
+				null
+			],
+			"m1:hm5": [
+				1008.68,
+				null,
+				null,
+				null
+			],
+			"m1:hm6": [
+				1086.9,
+				null,
+				null,
+				null
+			],
+			"m1:hm7": [
+				1165.12,
+				null,
+				null,
+				null
+			],
+			"m1:hm8": [
+				1243.34,
+				null,
+				null,
+				null
+			],
+			"m1:hm9": [
+				1321.56,
+				null,
+				null,
+				null
+			],
+			"m1:hm10": [
+				1399.78,
+				null,
+				null,
+				null
+			],
+			"m1:gb": [
+				1478.0,
+				null,
+				null,
+				null
+			],
+			"m2:of": [
+				1540.1,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m2:hm1": [
+				1600.6,
+				null,
+				null,
+				null
+			],
+			"m2:hm2": [
+				1678.82,
+				null,
+				null,
+				null
+			],
+			"m2:hm3": [
+				1757.04,
+				null,
+				null,
+				null
+			],
+			"m2:hm4": [
+				1835.26,
+				null,
+				null,
+				null
+			],
+			"m2:hm5": [
+				1913.48,
+				null,
+				null,
+				null
+			],
+			"m2:hm6": [
+				1991.7,
+				null,
+				null,
+				null
+			],
+			"m2:hm7": [
+				2069.92,
+				null,
+				null,
+				null
+			],
+			"m2:hm8": [
+				2148.14,
+				null,
+				null,
+				null
+			],
+			"m2:hm9": [
+				2226.36,
+				null,
+				null,
+				null
+			],
+			"m2:hm10": [
+				2304.58,
+				null,
+				null,
+				null
+			],
+			"m2:gb": [
+				2382.8,
+				null,
+				null,
+				null
+			],
+			"m3:of": [
+				2441.1,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m3:hm1": [
+				2501.6,
+				null,
+				null,
+				null
+			],
+			"m3:hm2": [
+				2579.81,
+				null,
+				null,
+				null
+			],
+			"m3:hm3": [
+				2658.02,
+				null,
+				null,
+				null
+			],
+			"m3:hm4": [
+				2736.23,
+				null,
+				null,
+				null
+			],
+			"m3:hm5": [
+				2814.44,
+				null,
+				null,
+				null
+			],
+			"m3:hm6": [
+				2892.65,
+				null,
+				null,
+				null
+			],
+			"m3:hm7": [
+				2970.86,
+				null,
+				null,
+				null
+			],
+			"m3:hm8": [
+				3049.07,
+				null,
+				null,
+				null
+			],
+			"m3:hm9": [
+				3127.28,
+				null,
+				null,
+				null
+			],
+			"m3:hm10": [
+				3205.49,
+				null,
+				null,
+				null
+			],
+			"m3:gb": [
+				3283.7,
+				null,
+				null,
+				null
+			],
+			"m4:of": [
+				3341.9,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m4:hm1": [
+				3402.3,
+				null,
+				null,
+				null
+			],
+			"m4:hm2": [
+				3480.52,
+				null,
+				null,
+				null
+			],
+			"m4:hm3": [
+				3558.74,
+				null,
+				null,
+				null
+			],
+			"m4:hm4": [
+				3636.96,
+				null,
+				null,
+				null
+			],
+			"m4:hm5": [
+				3715.18,
+				null,
+				null,
+				null
+			],
+			"m4:hm6": [
+				3793.4,
+				null,
+				null,
+				null
+			],
+			"m4:hm7": [
+				3871.62,
+				null,
+				null,
+				null
+			],
+			"m4:hm8": [
+				3949.84,
+				null,
+				null,
+				null
+			],
+			"m4:hm9": [
+				4028.06,
+				null,
+				null,
+				null
+			],
+			"m4:hm10": [
+				4106.28,
+				null,
+				null,
+				null
+			],
+			"m4:gb": [
+				4184.5,
+				null,
+				null,
+				null
+			],
+			"m5:of": [
+				4246.5,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m5:hm1": [
+				4307.0,
+				null,
+				null,
+				null
+			],
+			"m5:hm2": [
+				4385.2,
+				null,
+				null,
+				null
+			],
+			"m5:hm3": [
+				4463.4,
+				null,
+				null,
+				null
+			],
+			"m5:hm4": [
+				4541.6,
+				null,
+				null,
+				null
+			],
+			"m5:hm5": [
+				4619.8,
+				null,
+				null,
+				null
+			],
+			"m5:hm6": [
+				4698.0,
+				null,
+				null,
+				null
+			],
+			"m5:hm7": [
+				4776.2,
+				null,
+				null,
+				null
+			],
+			"m5:hm8": [
+				4854.4,
+				null,
+				null,
+				null
+			],
+			"m5:hm9": [
+				4932.6,
+				null,
+				null,
+				null
+			],
+			"m5:hm10": [
+				5010.8,
+				null,
+				null,
+				null
+			],
+			"m5:gb": [
+				5089.0,
+				null,
+				null,
+				null
+			],
+			"c:salve": [
+				5138.0,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"c:prayer": [
+				5268.6,
+				null,
+				null,
+				null,
+				null
+			]
+		},
+		"extras": []
+	},
+	"glorious": {
+		"duration": 5551.6,
+		"beadsOnly": true,
+		"steps": {
+			"o:sign": [
+				0
+			],
+			"o:creed": [
+				0.5,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"o:of": [
+				295.9,
+				null,
+				null,
+				null,
+				null
+			],
+			"o:hm1": [
+				356.4,
+				null,
+				null,
+				null
+			],
+			"o:hm2": [
+				435.2,
+				null,
+				null,
+				null
+			],
+			"o:hm3": [
+				514.0,
+				null,
+				null,
+				null
+			],
+			"o:gb": [
+				593.0,
+				null
+			],
+			"m1:of": [
+				633.0,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m1:hm1": [
+				695.8,
+				null,
+				null,
+				null
+			],
+			"m1:hm2": [
+				774.02,
+				null,
+				null,
+				null
+			],
+			"m1:hm3": [
+				852.24,
+				null,
+				null,
+				null
+			],
+			"m1:hm4": [
+				930.46,
+				null,
+				null,
+				null
+			],
+			"m1:hm5": [
+				1008.68,
+				null,
+				null,
+				null
+			],
+			"m1:hm6": [
+				1086.9,
+				null,
+				null,
+				null
+			],
+			"m1:hm7": [
+				1165.12,
+				null,
+				null,
+				null
+			],
+			"m1:hm8": [
+				1243.34,
+				null,
+				null,
+				null
+			],
+			"m1:hm9": [
+				1321.56,
+				null,
+				null,
+				null
+			],
+			"m1:hm10": [
+				1399.78,
+				null,
+				null,
+				null
+			],
+			"m1:gb": [
+				1478.0,
+				null,
+				null,
+				null
+			],
+			"m2:of": [
+				1540.1,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m2:hm1": [
+				1600.6,
+				null,
+				null,
+				null
+			],
+			"m2:hm2": [
+				1678.82,
+				null,
+				null,
+				null
+			],
+			"m2:hm3": [
+				1757.04,
+				null,
+				null,
+				null
+			],
+			"m2:hm4": [
+				1835.26,
+				null,
+				null,
+				null
+			],
+			"m2:hm5": [
+				1913.48,
+				null,
+				null,
+				null
+			],
+			"m2:hm6": [
+				1991.7,
+				null,
+				null,
+				null
+			],
+			"m2:hm7": [
+				2069.92,
+				null,
+				null,
+				null
+			],
+			"m2:hm8": [
+				2148.14,
+				null,
+				null,
+				null
+			],
+			"m2:hm9": [
+				2226.36,
+				null,
+				null,
+				null
+			],
+			"m2:hm10": [
+				2304.58,
+				null,
+				null,
+				null
+			],
+			"m2:gb": [
+				2382.8,
+				null,
+				null,
+				null
+			],
+			"m3:of": [
+				2441.1,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m3:hm1": [
+				2501.6,
+				null,
+				null,
+				null
+			],
+			"m3:hm2": [
+				2579.81,
+				null,
+				null,
+				null
+			],
+			"m3:hm3": [
+				2658.02,
+				null,
+				null,
+				null
+			],
+			"m3:hm4": [
+				2736.23,
+				null,
+				null,
+				null
+			],
+			"m3:hm5": [
+				2814.44,
+				null,
+				null,
+				null
+			],
+			"m3:hm6": [
+				2892.65,
+				null,
+				null,
+				null
+			],
+			"m3:hm7": [
+				2970.86,
+				null,
+				null,
+				null
+			],
+			"m3:hm8": [
+				3049.07,
+				null,
+				null,
+				null
+			],
+			"m3:hm9": [
+				3127.28,
+				null,
+				null,
+				null
+			],
+			"m3:hm10": [
+				3205.49,
+				null,
+				null,
+				null
+			],
+			"m3:gb": [
+				3283.7,
+				null,
+				null,
+				null
+			],
+			"m4:of": [
+				3341.9,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m4:hm1": [
+				3402.3,
+				null,
+				null,
+				null
+			],
+			"m4:hm2": [
+				3480.52,
+				null,
+				null,
+				null
+			],
+			"m4:hm3": [
+				3558.74,
+				null,
+				null,
+				null
+			],
+			"m4:hm4": [
+				3636.96,
+				null,
+				null,
+				null
+			],
+			"m4:hm5": [
+				3715.18,
+				null,
+				null,
+				null
+			],
+			"m4:hm6": [
+				3793.4,
+				null,
+				null,
+				null
+			],
+			"m4:hm7": [
+				3871.62,
+				null,
+				null,
+				null
+			],
+			"m4:hm8": [
+				3949.84,
+				null,
+				null,
+				null
+			],
+			"m4:hm9": [
+				4028.06,
+				null,
+				null,
+				null
+			],
+			"m4:hm10": [
+				4106.28,
+				null,
+				null,
+				null
+			],
+			"m4:gb": [
+				4184.5,
+				null,
+				null,
+				null
+			],
+			"m5:of": [
+				4246.5,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"m5:hm1": [
+				4307.0,
+				null,
+				null,
+				null
+			],
+			"m5:hm2": [
+				4385.2,
+				null,
+				null,
+				null
+			],
+			"m5:hm3": [
+				4463.4,
+				null,
+				null,
+				null
+			],
+			"m5:hm4": [
+				4541.6,
+				null,
+				null,
+				null
+			],
+			"m5:hm5": [
+				4619.8,
+				null,
+				null,
+				null
+			],
+			"m5:hm6": [
+				4698.0,
+				null,
+				null,
+				null
+			],
+			"m5:hm7": [
+				4776.2,
+				null,
+				null,
+				null
+			],
+			"m5:hm8": [
+				4854.4,
+				null,
+				null,
+				null
+			],
+			"m5:hm9": [
+				4932.6,
+				null,
+				null,
+				null
+			],
+			"m5:hm10": [
+				5010.8,
+				null,
+				null,
+				null
+			],
+			"m5:gb": [
+				5089.0,
+				null,
+				null,
+				null
+			],
+			"c:salve": [
+				5138.0,
+				null,
+				null,
+				null,
+				null,
+				null,
+				null
+			],
+			"c:prayer": [
+				5268.6,
+				null,
+				null,
+				null,
+				null
+			]
+		},
+		"extras": []
+	}
+}

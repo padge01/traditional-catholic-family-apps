@@ -1,0 +1,32 @@
+{
+	"name": "@family/web-shell",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "One build setup for every family app: server, static (APK, desktop, Pages) and the offline web app.",
+	"exports": {
+		"./vite": {
+			"types": "./vite.d.ts",
+			"default": "./vite.js"
+		},
+		"./Pwa.svelte": {
+			"svelte": "./Pwa.svelte",
+			"default": "./Pwa.svelte"
+		},
+		"./stage": "./stage.js",
+		"./paths": "./paths.ts"
+	},
+	"dependencies": {
+		"@sveltejs/adapter-node": "^6.0.6",
+		"@sveltejs/adapter-static": "^4.0.1",
+		"@vite-pwa/sveltekit": "^2.0.4",
+		"magicast": "^0.5.5",
+		"@tailwindcss/vite": "^4.3.5",
+		"tailwindcss": "^4.3.5"
+	},
+	"peerDependencies": {
+		"@sveltejs/kit": "^3.0.0",
+		"svelte": "^5.0.0",
+		"vite": "^8.0.0"
+	}
+}

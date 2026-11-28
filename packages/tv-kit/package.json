@@ -1,0 +1,50 @@
+{
+	"name": "@family/tv-kit",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "The one way the family apps do TV remote and keyboard UI: spatial focus, Back, overlays, media and shared focus/selected/current styles.",
+	"svelte": "./src/lib/index.ts",
+	"types": "./src/lib/index.ts",
+	"exports": {
+		".": {
+			"types": "./src/lib/index.ts",
+			"svelte": "./src/lib/index.ts",
+			"default": "./src/lib/index.ts"
+		},
+		"./testing": {
+			"types": "./src/lib/testing/walk.ts",
+			"default": "./src/lib/testing/walk.ts"
+		},
+		"./styles.css": "./src/lib/styles/tv-kit.css"
+	},
+	"files": [
+		"src/lib"
+	],
+	"scripts": {
+		"dev": "vite dev",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+		"test": "vitest run",
+		"test:e2e": "playwright test"
+	},
+	"peerDependencies": {
+		"@sveltejs/kit": "^3.4.1",
+		"svelte": "^5.59.2"
+	},
+	"dependencies": {
+		"@noriginmedia/norigin-spatial-navigation-core": "^4.2.1"
+	},
+	"devDependencies": {
+		"@playwright/test": "^1.65.1",
+		"@sveltejs/kit": "^3.4.1",
+		"@sveltejs/vite-plugin-svelte": "^7.3.2",
+		"jsdom": "^31.0.1",
+		"media-chrome": "^4.19.5",
+		"svelte": "^5.59.2",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.2"
+	}
+}

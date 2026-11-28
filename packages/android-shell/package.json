@@ -1,0 +1,13 @@
+{
+	"name": "@family/android-shell",
+	"version": "0.1.0",
+	"private": true,
+	"type": "module",
+	"description": "The one Android TV WebView wrapper and Gradle-free APK build every family app uses.",
+	"bin": {
+		"family-apk": "./build.mjs"
+	},
+	"dependencies": {
+		"@family/web-shell": "*"
+	}
+}

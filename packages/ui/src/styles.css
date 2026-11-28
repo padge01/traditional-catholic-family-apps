@@ -1,0 +1,79 @@
+/*
+ * @family/ui's Tailwind v4 layer. An app's stylesheet imports it after Tailwind's theme and utilities:
+ *
+ *   @layer theme, base, components, utilities;
+ *   @import 'tailwindcss/theme.css' layer(theme);
+ *   @import 'tailwindcss/utilities.css' layer(utilities);
+ *   @import '@family/ui/styles.css';
+ *
+ * The colours are the app's own paper tokens (--page, --surface, --well, --ink, --soft, --faint, --gold,
+ * --rubric, --rule), set in :root and again for the evening paper, so every component follows the
+ * Morning Parchment and Evening Candlelight looks without knowing about them.
+ */
+@source './';
+
+@theme inline {
+	--color-page: var(--page);
+	--color-surface: var(--surface);
+	--color-well: var(--well);
+	--color-ink: var(--ink);
+	--color-soft: var(--soft);
+	--color-faint: var(--faint);
+	--color-gold: var(--gold);
+	--color-rubric: var(--rubric);
+	--color-rule: var(--rule);
+	--color-on-gold: #17120c;
+	--color-lit: var(--lit-accent, var(--gold));
+	--color-lit-wash: var(--lit-wash, transparent);
+
+	--font-serif: var(--text, Georgia, serif);
+	--font-sc: var(--sc, var(--text, Georgia, serif));
+
+	--shadow-paper: var(--shadow, 0 14px 36px rgb(32 22 12 / 0.13));
+	--shadow-gold: 0 8px 22px -10px rgb(150 105 30 / 0.7);
+	--ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
+
+	--animate-drawer-right: ui-drawer-right 260ms var(--ease-paper);
+	--animate-drawer-bottom: ui-drawer-bottom 260ms var(--ease-paper);
+	--animate-pop: ui-pop 160ms var(--ease-paper);
+	--animate-fade-in: ui-fade-in 600ms ease-out;
+
+	@keyframes ui-drawer-right {
+		from {
+			transform: translateX(100%);
+		}
+	}
+	@keyframes ui-drawer-bottom {
+		from {
+			transform: translateY(100%);
+		}
+	}
+	@keyframes ui-fade-in {
+		from {
+			opacity: 0;
+		}
+	}
+	@keyframes ui-pop {
+		from {
+			transform: scale(0.97) translateY(-4px);
+		}
+	}
+}
+
+/* TV mode: the shell carries .tv from the first render, and tv-kit sets :root[data-tv] once it runs. */
+@custom-variant tv (&:where(.tv, .tv *, :root[data-tv] *));
+
+@utility no-scrollbar {
+	scrollbar-width: none;
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
+
+@utility safe-bottom {
+	padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility safe-top {
+	padding-top: env(safe-area-inset-top);
+}
