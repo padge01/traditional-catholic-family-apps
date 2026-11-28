@@ -1,0 +1,16 @@
+{
+  "default": "gregorian",
+  "voices": [
+    {
+      "id": "gregorian",
+      "label": "Gregorian Chant",
+      "detail": "Latin · Monastic Choir",
+      "lang": "la",
+      "files": {
+        "joyful": "audio/rosary-gregorian.mp3",
+        "sorrowful": "audio/rosary-gregorian.mp3",
+        "glorious": "audio/rosary-gregorian.mp3"
+      }
+    }
+  ]
+}
