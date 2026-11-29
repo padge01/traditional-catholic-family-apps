@@ -200,20 +200,23 @@ export class ListenSession {
 		this.play();
 	};
 
-	/** The next or previous chapter; past either end, the next or previous book in the same list. */
+	/**
+	 * The next or previous chapter. A book keeps to itself: Previous on its first chapter starts that chapter
+	 * again, and Next on its last does nothing. Music has no chapters, so it moves to the next or previous piece.
+	 */
 	step = (delta: number) => {
 		const book = this.book;
 		if (!book) return;
-		if (this.multi) {
-			const next = this.chapterIdx + delta;
-			if (next >= 0 && next < book.chapters.length) {
-				this.savePosition(book.id, next, 0);
-				this.load(next, 0);
-				return;
-			}
+		if (book.kind === 'music') {
+			this.start(this.list, (this.idx + delta + this.list.length) % this.list.length);
+			return;
 		}
-		if (!this.list.length) return;
-		this.start(this.list, (this.idx + delta + this.list.length) % this.list.length);
+		const next = this.chapterIdx + delta;
+		if (next < 0) this.restart();
+		else if (next < book.chapters.length) {
+			this.savePosition(book.id, next, 0);
+			this.load(next, 0);
+		} else this.bumpHud();
 	};
 
 	chooseChapter(idx: number) {

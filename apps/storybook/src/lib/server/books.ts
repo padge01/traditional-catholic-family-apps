@@ -140,6 +140,24 @@ export const MEDIA_TYPES: Record<string, string> = {
 	'.vtt': 'text/vtt; charset=utf-8'
 };
 
+/**
+ * The same recording or picture may be kept in another encoding than the one asked for: the TV app's smaller
+ * builds ask for audio.m4a or p01.webp where this server keeps audio.mp3 and p01.jpg.
+ */
+const SAME_KIND = [
+	['.mp3', '.m4a', '.ogg', '.opus', '.wav'],
+	['.jpg', '.jpeg', '.webp', '.png', '.avif']
+];
+
+/** The file asked for, or the same name in another encoding of its kind when that one isn't here. */
+function inAnyEncoding(path: string): string {
+	if (existsSync(path)) return path;
+	const ext = extname(path).toLowerCase();
+	const stem = path.slice(0, path.length - ext.length);
+	const other = SAME_KIND.find((kind) => kind.includes(ext))?.find((e) => existsSync(stem + e));
+	return other ? stem + other : path;
+}
+
 /** Shared folders that hold media but are not books. Every other `_` folder (such as _tv, the APKs) stays private. */
 const SHARED = new Set(['_listen', '_films']);
 
@@ -156,7 +174,7 @@ export function bookFile(slug: string, rel: string): string | null {
 	try {
 		const top = realpathSync(booksDir());
 		const root = resolve(top, slug);
-		const full = realpathSync(resolve(root, rel));
+		const full = realpathSync(inAnyEncoding(resolve(root, rel)));
 		const realRoot = realpathSync(root);
 		// The folder itself must be inside the books folder, and the file inside the folder, after symlinks.
 		if (!realRoot.startsWith(top + sep) || !full.startsWith(realRoot + sep)) return null;

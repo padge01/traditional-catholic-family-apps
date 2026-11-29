@@ -1,6 +1,7 @@
 <!--
-  One book on the shelf: its cover (all covers the same shape), title, author, where the family got to,
-  and how long the reading is. Every tile is the same height whatever the title's length.
+  One book on the shelf: its cover, shown whole in a frame of one shape (a printed cover keeps its title and
+  the line at its foot), title, author, where the family got to, and how long the reading is. Every tile is
+  the same height whatever the title's length.
 -->
 <script lang="ts">
 	import { url } from '@family/web-shell/paths';
@@ -31,8 +32,6 @@
 		preferred?: boolean;
 	}
 	let { book, place, href, eager = false, preferred = false }: Props = $props();
-	/** Portrait covers fill the card from the top (titles are printed there); wide or square ones are shown whole. */
-	const whole = $derived(book.coverW / book.coverH > 0.95);
 </script>
 
 <a
@@ -41,16 +40,13 @@
 	data-tv-preferred={preferred ? '' : undefined}
 	{@attach tvItem({ id: book.slug })}
 >
-	<span class="relative block aspect-[4/5] flex-none overflow-hidden rounded-lg bg-cover-bg shadow-lift transition-shadow duration-200 group-hover:shadow-lift-high">
+	<span class="relative block aspect-[3/4] flex-none overflow-hidden rounded-lg bg-cover-bg shadow-lift transition-shadow duration-200 group-hover:shadow-lift-high">
 		<img
 			src={url(`/media/${book.slug}/${book.coverThumb ?? book.cover}`)}
 			alt=""
 			width={book.coverW}
 			height={book.coverH}
-			class={[
-				'block size-full [filter:var(--cover-filter)]',
-				whole ? 'object-contain object-center' : 'object-cover object-top'
-			]}
+			class="block size-full object-contain object-center [filter:var(--cover-filter)]"
 			loading={eager ? 'eager' : 'lazy'}
 			decoding="async"
 		/>
@@ -62,8 +58,8 @@
 	</span>
 
 	<span class="flex min-w-0 flex-1 flex-col gap-0.5">
-		<!-- Two lines are always kept for the title, so short and long titles leave the cards the same height. -->
-		<span class="line-clamp-2 min-h-[2.36em] text-[19px] leading-[1.18] font-semibold max-sm:text-[17px] tv:text-base">{book.title}</span>
+		<!-- Two lines are always kept for the title, so cards match; a third shows the longest titles whole. -->
+		<span class="line-clamp-3 min-h-[2.36em] text-[19px] leading-[1.18] font-semibold max-sm:text-[17px] tv:text-base">{book.title}</span>
 		<span class="truncate text-[15px] text-soft italic tv:hidden">{book.author}</span>
 		<span class="mt-auto flex min-w-0 items-center gap-1.5 overflow-hidden pt-0.5 text-[15px] text-faint max-sm:text-sm">
 			{#if place}

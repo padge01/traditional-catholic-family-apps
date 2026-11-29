@@ -25,8 +25,9 @@
 	class={cn(
 		'flex shrink-0 snap-x snap-proximity items-center gap-2 overflow-x-auto no-scrollbar py-1 scroll-px-4',
 		bleed && '-mx-4 px-4 sm:mx-0 sm:px-0',
-		// On TV: room on every side for the ring, which a scrolling row would otherwise cut off.
-		'tv-tight tv:-mx-1.5 tv:px-1.5 tv:pt-1.5',
+		// On TV: room on every side for the ring, which a scrolling row would otherwise cut off, and no
+		// snapping, which pulled the strip back and left the focused pill half off the screen.
+		'tv-tight tv:snap-none tv:-mx-1.5 tv:px-1.5 tv:pt-1.5',
 		className
 	)}
 	data-ui="chip-strip"

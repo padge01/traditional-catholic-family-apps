@@ -22,7 +22,7 @@ All stories, illustrations, audiobooks, classical music, and fine-art paintings 
 - **Robert Louis Stevenson** — *A Child’s Garden of Verses* (illustrated by Jessie Willcox Smith, 1905, Project Gutenberg #25609; LibriVox).
 - **Margery Williams** — *The Velveteen Rabbit* (1922, illustrated by William Nicholson, Project Gutenberg #11757 & Internet Archive; LibriVox).
 - **Rudyard Kipling** — *Just So Stories* (1902 / 1912 edition with Kipling & Gleeson illustrations, Project Gutenberg #32488; read by Kara Shallenberg for LibriVox).
-- **Kenneth Grahame** — *The Wind in the Willows: The River Bank* (1908 / 1913 Paul Bransom plates, Project Gutenberg #27805; read by Cori Samuel for LibriVox).
+- **Kenneth Grahame** — *The Wind in the Willows: The River Bank* (1908 / 1913 Paul Bransom plates, Project Gutenberg #27805; read by Adrian Praetzellis for LibriVox).
 - **Thornton W. Burgess** — *Why Grandfather Frog Has No Tail* (*Old Mother West Wind*, 1910 / 1914 plate by George F. Kerr, Project Gutenberg #2557 & Library of Congress; read by Laurie Anne Walden for LibriVox).
 
 ## Chaptered Audiobooks (7 Classic Collections · 127 Chapters)
@@ -32,7 +32,7 @@ All stories, illustrations, audiobooks, classical music, and fine-art paintings 
 - *The Adventures of Peter Cottontail* (Thornton W. Burgess, 9 chapters) — read by Jude Somers for LibriVox (CC0).
 - *Just So Stories* (Rudyard Kipling, 12 chapters) — read by Kara Shallenberg for LibriVox (CC0).
 - *Fifty Famous Stories Retold* (James Baldwin, 50 chapters) — read by Laura Caldwell for LibriVox (CC0).
-- *The Wind in the Willows* (Kenneth Grahame, 12 chapters) — read by Cori Samuel for LibriVox (CC0).
+- *The Wind in the Willows* (Kenneth Grahame, 12 chapters) — read by Adrian Praetzellis for LibriVox (CC0).
 
 ## Calm Classical Music, Chant & Fine-Art Gallery
 - *Open Goldberg Variations* (J. S. Bach, performed by Kimiko Ishizaka) — CC0 Public Domain.

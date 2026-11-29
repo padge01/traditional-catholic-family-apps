@@ -154,8 +154,8 @@
 					</h2>
 					<p class="m-0 text-[17px] leading-snug text-soft">
 						{offlinePack.installed
-							? 'All 17 picture books, 8 audiobooks, and classical lullabies are saved on this TV. Storybook works with no Wi-Fi.'
-							: 'Save all 17 illustrated read-aloud picture books, 8 chaptered audiobooks, and classical music so Storybook works anywhere with no Wi-Fi.'}
+							? 'Every picture book, audiobook and lullaby is saved on this TV. Storybook works with no Wi-Fi.'
+							: 'Save every picture book, audiobook and lullaby on this TV, so Storybook works anywhere with no Wi-Fi.'}
 					</p>
 				</div>
 

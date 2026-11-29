@@ -34,7 +34,7 @@ const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { stdio: 'inherit'
 
 // 1. The static web app and its media.
 rmSync(join(crate, 'www'), { recursive: true, force: true });
-const app = stageWeb(appDir, join(crate, 'www'));
+const app = await stageWeb(appDir, join(crate, 'www'));
 
 // 2. Icons for every platform, from the app's own icon.
 run('npx', ['tauri', 'icon', join(appDir, 'static/icon-512.png'), '--output', join(crate, 'icons')], { cwd: crate });

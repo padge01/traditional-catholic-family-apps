@@ -4,7 +4,7 @@
 	"background": "#1c1814",
 	"bundle": {
 		"exclude": ["books"],
-		"media": [{ "env": "STORYBOOK_MEDIA", "default": "~/.cache/family-tv-media/storybook", "to": "media", "exclude": ["_tv"] }]
+		"media": [{ "env": "STORYBOOK_MEDIA", "default": "~/.cache/family-tv-media/storybook", "to": "media", "exclude": ["_tv"], "compact": { "speech": 18, "music": 48 } }]
 	},
 	"android": { "package": "home.storybook.tv", "port": 18074 },
 	"desktop": { "identifier": "org.padge01.storybook", "releases": "padge01/storybook" }

@@ -5,6 +5,13 @@
  *   node packages/android-shell/build.mjs apps/storybook            # bundled, works offline
  *   node packages/android-shell/build.mjs apps/storybook --url http://home.local:8074/?tv
  *                                                                    # a thin APK that opens the server
+ *   node packages/android-shell/build.mjs apps/storybook --lite https://example.org/storybook
+ *                                                                    # the app inside, all media fetched from there
+ *   node packages/android-shell/build.mjs apps/storybook --lite https://example.org/storybook --stream _listen/audio
+ *                                                                    # the media inside too, except the folders named
+ *
+ * Media folders with "compact" settings in family-app.json are bundled as their smaller copies
+ * (packages/web-shell/compact.js).
  *
  * The app supplies family-app.json ("android": package, port) and android/res (icon, TV banner). Writes
  * apps/<app>/android/out/<app>.apk. Never installs anything.
@@ -22,11 +29,14 @@ import { fileURLToPath } from 'node:url';
 
 const shell = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
-const appDir = resolve(args.find((a) => !a.startsWith('--')) ?? fail('Usage: build.mjs apps/<app> [--url URL | --lite REMOTE_BASE [--pack-url ZIP_URL] [--out FILE]]'));
+const appDir = resolve(args.find((a) => !a.startsWith('--')) ?? fail('Usage: build.mjs apps/<app> [--url URL | --lite REMOTE_BASE [--stream FOLDERS] [--pack-url ZIP_URL] [--out FILE]]'));
 const urlFlag = args.indexOf('--url');
 const remote = urlFlag >= 0 ? args[urlFlag + 1] : undefined;
 const liteFlag = args.indexOf('--lite');
 const liteBase = liteFlag >= 0 ? args[liteFlag + 1] : undefined;
+const streamFlag = args.indexOf('--stream');
+/** With --lite: only these folders under media/ are left out and fetched; the rest of the media stays inside. */
+const streamed = streamFlag >= 0 ? args[streamFlag + 1].split(',') : undefined;
 const packFlag = args.indexOf('--pack-url');
 const packUrl = packFlag >= 0 ? args[packFlag + 1] : undefined;
 const outFlag = args.indexOf('--out');
@@ -52,10 +62,11 @@ for (const d of ['gen', 'classes', 'dex', 'assets/www']) mkdirSync(join(out, d),
 
 // 1. The static web app and its media, unless this APK just opens a server.
 if (!remote) {
-	stageWeb(appDir, join(out, 'assets/www'));
+	await stageWeb(appDir, join(out, 'assets/www'), { compact: true });
 	for (const skip of conf.exclude ?? []) rmSync(join(out, 'assets/www', skip), { recursive: true, force: true });
 	if (liteBase) {
-		for (const heavy of ['media', 'breviary', 'missal']) rmSync(join(out, 'assets/www', heavy), { recursive: true, force: true });
+		const heavy = streamed ? streamed.map((name) => join('media', name)) : ['media', 'breviary', 'missal'];
+		for (const name of heavy) rmSync(join(out, 'assets/www', name), { recursive: true, force: true });
 		const lines = [liteBase.replace(/\/+$/, ''), ...(packUrl ? [packUrl.trim()] : [])];
 		writeFileSync(join(out, 'assets/www/remote-base.txt'), `${lines.join('\n')}\n`);
 	}
@@ -72,7 +83,8 @@ const manifest = readFileSync(join(shell, 'AndroidManifest.template.xml'), 'utf8
 writeFileSync(join(out, 'AndroidManifest.xml'), manifest);
 
 // 3. Compile, link, dex, align, sign.
-const count = Number(execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: appDir }).toString().trim()) || 1;
+// BUILD_NUMBER sets it by hand: a copy of the code with a shorter history must still count upwards.
+const count = Number(process.env.BUILD_NUMBER) || Number(execFileSync('git', ['rev-list', '--count', 'HEAD'], { cwd: appDir }).toString().trim()) || 1;
 // Above every version code the old per-app builds used, so the TV accepts this as an update.
 const versionCode = 1000 + count;
 const versionName = `${conf.version ?? '3'}.${count}`;
