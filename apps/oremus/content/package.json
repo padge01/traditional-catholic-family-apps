@@ -1,0 +1,17 @@
+{
+  "name": "@oremus/content",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./schema": "./src/schema.ts",
+    "./readings": "./src/readings.ts",
+    "./rosary": "./src/rosary/index.ts"
+  },
+  "scripts": {
+    "build": "node src/build.ts"
+  },
+  "dependencies": {
+    "image-size": "^2.2.0",
+    "valibot": "^1.5.0"
+  }
+}

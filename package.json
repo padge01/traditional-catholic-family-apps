@@ -1,0 +1,19 @@
+{
+  "name": "traditional-catholic-family-apps",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "dev": "pnpm --filter @oremus/web dev",
+    "build": "pnpm --filter @oremus/web build",
+    "content": "pnpm --filter @oremus/content build",
+    "test": "pnpm --filter @oremus/web test",
+    "typecheck": "pnpm --filter @oremus/web typecheck",
+    "e2e": "pnpm --filter @oremus/web e2e",
+    "oremus:dev": "pnpm --filter @oremus/web dev",
+    "oremus:build": "pnpm --filter @oremus/web build",
+    "oremus:content": "pnpm --filter @oremus/content build",
+    "oremus:test": "pnpm --filter @oremus/web test",
+    "oremus:typecheck": "pnpm --filter @oremus/web typecheck",
+    "oremus:e2e": "pnpm --filter @oremus/web e2e"
+  }
+}

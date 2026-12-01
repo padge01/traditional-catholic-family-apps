@@ -1,0 +1,106 @@
+import { expect, test, type Page } from '@playwright/test';
+
+// Days whose header is hardest to hold steady: the calendar's first day (no day before), its longest names, and fast
+// days whose rubric runs to three lines on a phone.
+const DAYS = ['2026-12-05', '2026-01-01', '2026-07-28', '2026-02-12', '2026-09-25', '2026-07-10', '2027-09-24'];
+const SECTIONS = ['/', '/rosary', '/mass', '/office', '/prayers', '/calendar'];
+const WIDTHS = [360, 390, 1024, 1440];
+
+/**
+ * Where the header's parts sit, and whether anything spills: on a computer the feast's name out of its box or the
+ * rubric out of the header; on a phone the date into the arrows beside it.
+ */
+async function header(page: Page) {
+	await page.locator('[data-day-nav]').waitFor();
+	await page.evaluate(() => document.fonts.ready);
+	return page.evaluate(() => {
+		const hd = document.querySelector('header')!;
+		const nav = hd.querySelector('[data-day-nav]')!;
+		const visible = (els: Iterable<Element>) => [...els].filter((el) => el.checkVisibility());
+		const [before, after] = nav.querySelectorAll(':scope > [aria-label^="The day"]');
+		const middle = nav.querySelector(':scope > div')!;
+		const at = (el: Element) => {
+			const r = el.getBoundingClientRect();
+			return [Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(',');
+		};
+		const box = middle.querySelector('[data-title-box]');
+		const shown = box?.checkVisibility() ? box : middle.querySelector('button')!;
+		const inner = shown.getBoundingClientRect();
+		const rubric = hd.querySelector('[data-rubric]');
+		const spills = box?.checkVisibility()
+			? box.querySelector('h1')!.getBoundingClientRect().height > box.clientHeight ||
+				rubric!.getBoundingClientRect().bottom > hd.getBoundingClientRect().bottom + 0.5
+			: inner.left < before.getBoundingClientRect().right || inner.right > after.getBoundingClientRect().left;
+		return {
+			// The header, and its gold line, runs the page's whole width, to the scrollbar or the window's edge.
+			full: Math.round(hd.getBoundingClientRect().width) === document.documentElement.clientWidth,
+			place: [hd, before, after, ...visible(hd.querySelectorAll('nav a'))].map(at).join(' '),
+			spills,
+			debug: `${box?.checkVisibility() ? 'name' : 'date'} ${at(shown)} between ${at(before)} and ${at(after)}`
+		};
+	});
+}
+
+/** The Today button beside the date, wherever the screen puts it. */
+const todayButton = (page: Page) => page.locator('[data-rubric]:visible').getByRole('link', { name: 'Go to today' });
+
+for (const width of WIDTHS) {
+	test(`the header holds still across days and sections at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 800 });
+		let first: string | undefined;
+		for (const date of DAYS)
+			for (const section of SECTIONS) {
+				await page.goto(`${section}?date=${date}`);
+				const { place, spills, debug, full } = await header(page);
+				expect(full, `${section}?date=${date}: the header stops short of the page's edge`).toBe(true);
+				expect(spills, `${section}?date=${date} spills out of the day's space: ${debug}`).toBe(false);
+				first ??= place;
+				expect(place, `${section}?date=${date}`).toBe(first);
+			}
+	});
+}
+
+test('every section keeps the day and its ribbon', async ({ page }) => {
+	for (const section of SECTIONS) {
+		await page.goto(`${section}?date=2026-12-05`);
+		await expect(page.locator('header h1')).toHaveText('Saturday after the First Sunday of Advent');
+		await expect(page.getByTitle('Violet: the colour of the day')).toBeVisible();
+	}
+});
+
+test('the Today button goes back to today, and is not there on today', async ({ page }) => {
+	await page.goto('/');
+	const name = await page.locator('header h1').textContent();
+	await expect(todayButton(page)).toHaveCount(0);
+	await page.goto('/mass?date=2026-12-05');
+	await todayButton(page).click();
+	await expect(page).toHaveURL(/\/mass$/);
+	await expect(page.locator('header h1')).toHaveText(name!);
+});
+
+for (const width of [1024, 1440]) {
+	test(`the Today button sits beside the date at ${width}px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/?date=2026-09-25');
+		const today = (await todayButton(page).boundingBox())!;
+		const date = (await page.getByRole('button', { name: /choose a day/ }).boundingBox())!;
+		expect(Math.abs(today.y + today.height / 2 - (date.y + date.height / 2))).toBeLessThan(1);
+		expect(today.x).toBeGreaterThan(date.x + date.width);
+		expect(today.x - (date.x + date.width)).toBeLessThan(24);
+	});
+}
+
+for (const width of [360, 390]) {
+	test(`on a ${width}px phone the bar holds the date and the feast's name scrolls away`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/?date=2026-07-28');
+		const bar = page.locator('header');
+		await expect(bar.getByRole('button', { name: /choose a day/ })).toHaveText('Tue, Jul 28, 2026');
+		await expect(page.locator('h1:visible')).toHaveText('Sts. Nazarius and Celsus, St. Victor I Pope and Martyr and St. Innocent I Pope and Confessor');
+		await expect(page.locator('[data-rubric]:visible')).toContainText('Red · Third class');
+		expect((await bar.boundingBox())!.height).toBeLessThan(64);
+		await page.mouse.wheel(0, 600);
+		await expect(page.locator('h1:visible')).not.toBeInViewport();
+		await expect(bar).toBeInViewport();
+	});
+}

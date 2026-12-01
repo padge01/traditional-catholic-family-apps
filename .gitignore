@@ -1,0 +1,9 @@
+node_modules
+.react-router
+build
+.DS_Store
+apps/*/web/public/media
+apps/*/web/public/content/missal
+apps/*/content/.cache
+apps/*/web/test-results
+apps/*/web/playwright-report
