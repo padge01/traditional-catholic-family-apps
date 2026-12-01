@@ -1,0 +1,19 @@
+{
+  "name": "@storybook-app/core",
+  "private": true,
+  "type": "module",
+  "description": "Storybook's shared logic for the website and the TV app: a page's words and where a reading is.",
+  "exports": {
+    "./words": "./src/words.ts",
+    "./timing": "./src/timing.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

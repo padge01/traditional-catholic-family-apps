@@ -1,0 +1,24 @@
+{
+  "name": "@storybook-app/content",
+  "private": true,
+  "type": "module",
+  "description": "Storybook's content format, its shelf rules, and the build that checks a media folder and writes what the apps read.",
+  "exports": {
+    "./schema": "./src/schema.ts",
+    "./shelves": "./src/shelves.ts"
+  },
+  "scripts": {
+    "build": "node src/build.ts --media \"${STORYBOOK_MEDIA:-$HOME/.cache/family-tv-media/storybook}\" --out ../web/public/content",
+    "test": "vitest run",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@storybook-app/core": "workspace:*",
+    "valibot": "^1.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

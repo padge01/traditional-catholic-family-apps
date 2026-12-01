@@ -1,0 +1,19 @@
+# The commit guard: this repository is published as it stands, so nothing private may reach a commit.
+# The private word list lives outside the repo, in ~/.config/family-apps/gitleaks.toml (see AGENTS.md).
+pre-commit:
+  commands:
+    noreply-author:
+      run: git config user.email | grep -qE '@users\.noreply\.github\.com$'
+      fail_text: "Commit as your GitHub noreply address (git config user.email <id>+<login>@users.noreply.github.com)."
+    private-words-and-secrets:
+      run: |
+        config="$HOME/.config/family-apps/gitleaks.toml"
+        if [ -f "$config" ]; then gitleaks git --pre-commit --staged --redact --no-banner --config "$config"
+        else gitleaks git --pre-commit --staged --redact --no-banner; fi
+      fail_text: "gitleaks found a secret or a private word in the staged changes (or gitleaks is not installed: brew install gitleaks)."
+
+commit-msg:
+  commands:
+    no-ai-attribution:
+      run: "! grep -qiE '(co-authored-by:.*(claude|anthropic|openai|gemini|copilot))|generated with .*(claude|chatgpt|gemini|copilot)' {1}"
+      fail_text: "Commit messages carry no AI co-author or attribution lines."

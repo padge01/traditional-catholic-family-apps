@@ -15,6 +15,9 @@ home server.
   - Never add AI co-author lines or attribution to commits, tags, or docs.
   - Never commit personal email addresses, family names, private hostnames/LAN addresses, secrets, signing keys, or
     home-only media/material.
+  - The commit guard (lefthook, installed by `pnpm install`) refuses a commit whose author is not a GitHub noreply
+    address, whose message has an AI attribution line, or whose changes hold a secret or a private word. The word
+    list lives outside the repo in `~/.config/family-apps/gitleaks.toml`; gitleaks must be installed.
 - **Colour is never the only sign:** the maintainer is colour-blind. Always pair colour with a label, shape, icon, or
   high-contrast luminance difference.
 - **Packages and components first:** use established packages and standard shadcn/ui + Base UI parts rather than
@@ -25,7 +28,7 @@ home server.
 ```
 apps/
   oremus/      Traditional Catholic family prayer for the 1962 calendar (see apps/oremus/AGENTS.md)
-  storybook/   (to come)
+  storybook/   Picture books read aloud, audiobooks and music (see apps/storybook/AGENTS.md)
   bible/       (to come)
 packages/      Shared packages across apps (as needed)
 ```

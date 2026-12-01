@@ -14,6 +14,13 @@
     "oremus:content": "pnpm --filter @oremus/content build",
     "oremus:test": "pnpm --filter @oremus/web test",
     "oremus:typecheck": "pnpm --filter @oremus/web typecheck",
-    "oremus:e2e": "pnpm --filter @oremus/web e2e"
+    "oremus:e2e": "pnpm --filter @oremus/web e2e",
+    "storybook:content": "pnpm --filter @storybook-app/content build",
+    "storybook:test": "pnpm --filter \"./apps/storybook/**\" test",
+    "storybook:typecheck": "pnpm --filter \"./apps/storybook/**\" typecheck",
+    "prepare": "lefthook install"
+  },
+  "devDependencies": {
+    "lefthook": "^2.2.4"
   }
 }
