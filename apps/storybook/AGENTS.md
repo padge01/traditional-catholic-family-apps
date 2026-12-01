@@ -31,8 +31,10 @@ roku/      (to come) the Roku channel
 - The family look shared with Oremus: parchment, gold rules, Jacquard titles, the same buttons, icons and focus ring.
   The story words themselves are set in a plain book face, so a child can follow the lit words, including on the TV
   from across the room.
-- The front page shows each shelf as one folder of covers, like a Kindle collection or an iPhone folder. Opening it
-  shows the books inside. Books are not all laid out by section on the front page.
+- The front page shows each shelf as a folder: four of its covers in a 2×2 grid, with its name and book count in words
+  underneath. Opening a folder goes to its own full page of covers (TV: Back returns to the front page with that
+  folder still selected). Books are not all laid out by section on the front page.
+- When a book is part-read, one "Carry on" line at the top of the front page goes straight back to it.
 
 ## Checks
 
