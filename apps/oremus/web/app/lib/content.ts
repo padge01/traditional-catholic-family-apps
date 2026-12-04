@@ -1,9 +1,11 @@
 /** Reads the built content (public/content, made by the content package) and checks it against its schema. */
 import * as v from 'valibot';
-import { Mass, Pictures, Year, type Day, type Picture } from '@oremus/content/schema';
+import { Mass, Pictures, Stories, Year, type Day, type Picture } from '@oremus/content/schema';
+import { storyOf } from '@oremus/content/stories';
 
 const years = new Map<number, Promise<Map<string, Day>>>();
 let pictures: Promise<Record<string, Picture>> | undefined;
+let stories: Promise<Stories> | undefined;
 const masses = new Map<string, Promise<Mass>>();
 
 async function json(path: string): Promise<unknown> {
@@ -34,6 +36,15 @@ export function picture(id: string | undefined): Promise<Picture | undefined> {
 		pictures.catch(() => (pictures = undefined));
 	}
 	return id ? pictures.then((p) => p[id]) : Promise.resolve(undefined);
+}
+
+/** The children's story for a day: its feast's own, otherwise its season's. The stories are fetched once. */
+export function story(day: Day): Promise<string | undefined> {
+	if (!stories) {
+		stories = json('stories.json').then((d) => v.parse(Stories, d));
+		stories.catch(() => (stories = undefined));
+	}
+	return stories.then((s) => storyOf(s, day));
 }
 
 /** A day's Mass (several days share one); fetched once, and forgotten if the fetch fails. */

@@ -8,7 +8,7 @@ import { Button, buttonVariants } from '~/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '~/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
-import { day, mass, picture } from '~/lib/content';
+import { day, mass, picture, story } from '~/lib/content';
 import { dateFrom, shift, today } from '~/lib/dates';
 import { cn } from '~/lib/utils';
 import { COLORS, RANKS, feastName, mysteriesFor, plain, type Mysteries } from '~/lib/liturgy';
@@ -19,8 +19,8 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 	const date = dateFrom(new URL(request.url));
 	const [d, next] = await Promise.all([day(date), day(shift(date, 1))]);
 	if (!d) throw new Response('Not found', { status: 404 });
-	const [art, m] = await Promise.all([picture(d.picture), mass(d.mass)]);
-	return { date, day: d, next, art, gospel: m && gospelOf(m), collect: m && collectOf(m) };
+	const [art, m, tale] = await Promise.all([picture(d.picture), mass(d.mass), story(d)]);
+	return { date, day: d, next, art, story: tale, gospel: m && gospelOf(m), collect: m && collectOf(m) };
 }
 
 export function HydrateFallback() {
@@ -101,7 +101,7 @@ const TAB =
 	'h-10 flex-none rounded-none border-0 px-4 text-base font-normal text-muted-foreground first:rounded-l-[5px] last:rounded-r-[5px] data-active:bg-primary data-active:text-primary-foreground dark:text-muted-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground';
 
 export default function Today({ loaderData }: Route.ComponentProps) {
-	const { date, day: d, next, art, gospel, collect } = loaderData;
+	const { date, day: d, next, art, story, gospel, collect } = loaderData;
 	const mysteries = mysteriesFor(date, d.season);
 
 	return (
@@ -113,8 +113,9 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 					{/* The frame fits the picture, tall or wide, and takes its shape before the picture arrives, so nothing moves when
 					    it loads: as wide as the column allows, or the tallest the screen allows (--frame-h) times the picture's shape,
 					    plus the frame (its mount and double rule: 1rem + 6px). On a phone the caption keeps to the frame's width. On a
-					    computer a tall picture's frame is narrow, so the caption keeps at least 22rem and never wraps past two lines
-					    each for the name and the maker: that, the frame and a little air are the 10.5rem kept free of the picture. */}
+					    computer a tall picture's frame is narrow, so the caption keeps at least 22rem: the name and the maker then take two
+					    lines each at most (three, for two of the 217 pictures), and that, the frame and some air are the 10.5rem kept
+					    free of the picture. e2e/today.spec.ts checks the picture and caption stay clear of the header and the rail. */}
 					<figure
 						style={{ '--ratio': art.w / art.h } as React.CSSProperties}
 						className="mx-auto flex w-(--frame-w) flex-col gap-3 [--frame-h:70dvh] [--frame-w:min(100%,calc(var(--frame-h)*var(--ratio)_+_1rem_+_6px))] wide:w-[max(min(100%,22rem),var(--frame-w))] wide:[--frame-h:calc(100dvh-var(--header-h)-var(--spacing-rail)-10.5rem)]"
@@ -157,9 +158,11 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 						))}
 					</TabsList>
 					<TabsContent value="story" className="flex flex-col gap-6 text-base">
-						<p className="flow-root text-[1.1875rem] leading-[1.7] text-pretty">
-							<Initial text={d.story} />
-						</p>
+						{story && (
+							<p className="flow-root text-[1.1875rem] leading-[1.7] text-pretty">
+								<Initial text={story} />
+							</p>
+						)}
 						{/* A rule above only: the commemorations below bring their own, and two rules would stand together. */}
 						{art?.note && (
 							<p className="border-t pt-3 text-[1.0625rem] leading-relaxed">

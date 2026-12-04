@@ -20,8 +20,6 @@ export const Day = v.object({
 	holyDay: v.boolean(),
 	fast: v.boolean(),
 	abstinence: v.boolean(),
-	/** A few sentences for children about the day, in our own words (data/day-stories.json). */
-	story: v.string(),
 	/** The day's Mass, an id in missal/ (several days share one Mass); missing where Divinum Officium has another feast. */
 	mass: v.optional(v.string()),
 	/** The day's picture (an id in pictures.json), when one has been chosen. */
@@ -32,7 +30,10 @@ export type Day = v.InferOutput<typeof Day>;
 export const Year = v.object({ year: v.number(), source: v.string(), days: v.array(Day) });
 export type Year = v.InferOutput<typeof Year>;
 
-/** The children's stories: a feast's own, by the Ordo's name for it, and each season's for every other day. */
+/**
+ * The children's stories, a few sentences about the day in our own words: a feast's own, by the Ordo's name for it, and
+ * each season's for every other day (see storyOf in src/stories.ts).
+ */
 export const Stories = v.object({ seasons: v.record(v.string(), v.string()), feasts: v.record(v.string(), v.string()) });
 export type Stories = v.InferOutput<typeof Stories>;
 

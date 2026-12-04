@@ -1,4 +1,8 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { titleSize } from '../app/lib/feast-title';
+import { plain } from '../app/lib/liturgy';
 
 // Days whose header is hardest to hold steady: the calendar's first day (no day before), its longest names (all six that
 // step down in size on a computer, and the longest that does not), and fast days whose rubric runs to three lines on a phone.
@@ -57,6 +61,37 @@ for (const width of WIDTHS) {
 				first ??= place;
 				expect(place, `${section}?date=${date}`).toBe(first);
 			}
+	});
+}
+
+// The size rule goes by a name's length, which is only a guess at its width: so every name the calendar holds is set in
+// the header's one line, at the computer's narrowest and at a usual width, and none may come out taller than the line.
+for (const width of [1080, 1440]) {
+	test(`every feast's name from 2026 to 2040 fits the header's one line at ${width}px`, async ({ page }) => {
+		const dir = join(import.meta.dirname, '../public/content/calendar');
+		const names = new Set<string>();
+		for (const file of readdirSync(dir))
+			for (const day of JSON.parse(readFileSync(join(dir, file), 'utf8')).days as { feast: string }[]) names.add(plain(day.feast));
+		expect(names.size).toBeGreaterThan(500);
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/?date=2026-12-05');
+		await page.locator('[data-title-box]').waitFor();
+		await page.evaluate(() => document.fonts.ready);
+		const spilt = await page.evaluate(
+			(all) => {
+				const box = document.querySelector('[data-title-box]')!;
+				const h1 = box.querySelector('h1')!;
+				const room = box.getBoundingClientRect().height + 0.5;
+				return all.filter(([name, size]) => {
+					h1.classList.remove(...[...h1.classList].filter((c) => /^text-\[[\d.]+rem\]$/.test(c)));
+					h1.classList.add(size);
+					h1.textContent = name;
+					return h1.getBoundingClientRect().height > room;
+				});
+			},
+			[...names].map((name) => [name, titleSize(name)] as const)
+		);
+		expect(spilt.map(([name]) => name)).toEqual([]);
 	});
 }
 

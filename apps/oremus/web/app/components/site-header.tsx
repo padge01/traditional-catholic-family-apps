@@ -9,6 +9,7 @@ import { Calendar } from '~/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '~/components/ui/sheet';
 import { FIRST, LAST, iso, long, shift, short, today } from '~/lib/dates';
+import { titleSize } from '~/lib/feast-title';
 import { COLORS, RANKS, SEASONS, feastName } from '~/lib/liturgy';
 import { SECTIONS } from '~/lib/sections';
 import { cn } from '~/lib/utils';
@@ -160,18 +161,9 @@ function observances(day: Day): React.ReactNode[] {
 }
 
 /**
- * The feast's name. On a computer, in the header on one line of fixed height, so the header keeps one height whichever
- * day it shows and holds no room it seldom fills: of the 561 names from 2026 to 2040 all but six fit at full size. Those
- * six step down by their length, and the one longest (92 letters, on 28 July) takes two short lines in the same height.
- * On a phone, large at the page's top, as many lines as it needs.
+ * The feast's name. On a computer, in the header on one line of fixed height (see titleSize), so the header keeps one
+ * height whichever day it shows. On a phone, large at the page's top, as many lines as it needs.
  */
-function titleSize(name: string) {
-	if (name.length > 80) return 'text-[1.25rem]';
-	if (name.length > 70) return 'text-[1.375rem]';
-	if (name.length > 60) return 'text-[1.5rem]';
-	return 'text-[1.875rem]';
-}
-
 function FeastTitle({ name, inHeader }: { name: string; inHeader?: boolean }) {
 	return inHeader ? (
 		<div className="flex h-11 items-center justify-center" data-title-box="">

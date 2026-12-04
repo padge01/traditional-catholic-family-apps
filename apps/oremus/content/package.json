@@ -5,6 +5,7 @@
   "exports": {
     "./schema": "./src/schema.ts",
     "./readings": "./src/readings.ts",
+    "./stories": "./src/stories.ts",
     "./rosary": "./src/rosary/index.ts"
   },
   "scripts": {

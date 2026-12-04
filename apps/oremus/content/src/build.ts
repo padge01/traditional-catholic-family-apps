@@ -1,7 +1,8 @@
 /**
  * Builds Oremus's content into ../web/public/content, checked against src/schema.ts:
  *
- *   calendar/<year>.json   every day of the year from the SSPX Ordo (US calendar), with its picture, story and Mass
+ *   calendar/<year>.json   every day of the year from the SSPX Ordo (US calendar), with its picture and Mass
+ *   stories.json           the children's stories, by feast and by season (the build stops if a day would have none)
  *   missal/<id>.json       each distinct Mass, Latin beside English, from Divinum Officium (see src/missal.ts)
  *   pictures.json          the day pictures' titles, artists and notes
  *   ../media/rosary/<file> each mystery's painting, from media/rosary/
@@ -107,11 +108,12 @@ if (noGospel.length) throw new Error(`no Gospel found in the Mass of ${noGospel.
 if (unlike.length) console.log(`No Mass from Divinum Officium on ${unlike.length} days, for its feast is another:\n  ${unlike.join('\n  ')}`);
 
 mkdirSync(join(out, 'calendar'), { recursive: true });
+const storied = new Set<string>();
 for (const [year, raw] of years) {
 	const days: Day[] = raw.map((d) => {
 		const { feast, title } = split(d.celebration.name);
-		const story = storyOf(stories, { feast, season: d.season });
-		if (!story) throw new Error(`no story for ${d.date}: data/day-stories.json has none for ${feast} or for the season ${d.season}`);
+		if (!storyOf(stories, { feast, season: d.season })) throw new Error(`no story for ${d.date}: data/day-stories.json has none for ${feast} or for the season ${d.season}`);
+		storied.add(feast);
 		return {
 			date: d.date,
 			season: d.season,
@@ -124,7 +126,6 @@ for (const [year, raw] of years) {
 			holyDay: d.observances.ofPrecept,
 			fast: d.observances.fsspx.fast,
 			abstinence: d.observances.fsspx.abstinence,
-			story,
 			...(masses.has(d.date) ? { mass: masses.get(d.date)!.id } : {}),
 			...(pictureOf[d.date] ? { picture: pictureOf[d.date][0] } : {})
 		};
@@ -134,6 +135,11 @@ for (const [year, raw] of years) {
 	console.log(year, checked.days.length, 'days');
 }
 writeFileSync(join(out, 'pictures.json'), JSON.stringify(pictures));
+writeFileSync(join(out, 'stories.json'), JSON.stringify(stories));
+// A story is found by the Ordo's name for its feast: one whose feast no day bears (a name the Ordo has changed) is never
+// read, and is listed here to be looked at.
+const unread = Object.keys(stories.feasts).filter((feast) => !storied.has(feast));
+if (unread.length) console.log(`Stories no day reads, for no feast bears their name:\n  ${unread.join('\n  ')}`);
 
 // The pictures themselves: only those the calendar uses, and every one of them at the size its record gives, so a
 // thumbnail never stands in for the real picture.
