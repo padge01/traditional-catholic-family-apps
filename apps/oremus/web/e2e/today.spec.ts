@@ -34,7 +34,7 @@ test("the rail's links go to tomorrow, and to the day's Rosary once there is a R
 	await expect(page.locator('header h1')).toHaveText('Second Sunday of Advent');
 });
 
-test('the frame fits the picture, tall or wide, and its caption keeps to the frame', async ({ page }) => {
+test('the frame fits the picture, tall or wide; its caption keeps to the frame, or on a computer to at least its own least width', async ({ page }) => {
 	for (const date of ['2026-12-08', '2026-11-30'])
 		for (const width of [390, 800, 1440]) {
 			await page.setViewportSize({ width, height: 900 });
@@ -43,18 +43,42 @@ test('the frame fits the picture, tall or wide, and its caption keeps to the fra
 			const img = frame.locator('img');
 			await expect(img).toHaveJSProperty('complete', true);
 			const [f, i, c] = await Promise.all([frame.boundingBox(), img.boundingBox(), page.locator('figcaption').boundingBox()]);
-			// The mount's padding and the double rule are all that lie between the picture and the frame's edge.
-			expect(f!.width - i!.width, `${date} at ${width}px`).toBeLessThan(24);
-			expect(Math.abs(c!.width - f!.width), `${date} at ${width}px`).toBeLessThan(1);
+			const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+			// The mount's padding (1rem) and the double rule (6px) are all that lie between the picture and the frame's edge.
+			expect(f!.width - i!.width, `${date} at ${width}px`).toBeLessThan(rem + 7);
+			// The caption is centred on the frame: as wide as it, or as wide as a narrow frame's caption needs (22rem).
+			expect(Math.abs(c!.x + c!.width / 2 - (f!.x + f!.width / 2)), `${date} at ${width}px`).toBeLessThan(1);
+			if (width < 1080 || f!.width >= 22 * rem) expect(Math.abs(c!.width - f!.width), `${date} at ${width}px`).toBeLessThan(1);
+			else expect(Math.abs(c!.width - 22 * rem), `${date} at ${width}px`).toBeLessThan(1);
 		}
 });
+
+for (const [width, height] of [
+	[1080, 620],
+	[1280, 720],
+	[1440, 814],
+	[1920, 1080]
+])
+	test(`on a computer the picture and its caption stay clear of the header and the rail at ${width}x${height}`, async ({ page }) => {
+		await page.setViewportSize({ width, height });
+		// A tall picture with a long name, a wide one, and one whose maker runs to two lines.
+		for (const date of ['2026-12-04', '2026-12-08', '2026-11-30']) {
+			await page.goto(`/?date=${date}`);
+			await expect(page.getByRole('button', { name: /see it full screen/ }).locator('img')).toHaveJSProperty('complete', true);
+			const [fig, header, rail] = await Promise.all([page.locator('main figure').boundingBox(), page.locator('header').boundingBox(), page.getByRole('navigation', { name: /tomorrow/i }).boundingBox()]);
+			expect(fig!.y, `${date}: under the header`).toBeGreaterThan(header!.y + header!.height + 4);
+			expect(fig!.y + fig!.height, `${date}: above the rail`).toBeLessThan(rail!.y - 4);
+		}
+	});
 
 test('a tablet gets one centred column', async ({ page }) => {
 	await page.setViewportSize({ width: 800, height: 900 });
 	await page.goto('/?date=2026-12-08');
 	const main = (await page.locator('main').boundingBox())!;
 	expect(Math.abs(main.x + main.width / 2 - 400)).toBeLessThan(1);
-	expect(main.width).toBeLessThanOrEqual(640);
+	// No wider than a column of reading: 40 of the site's rems.
+	const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+	expect(main.width).toBeLessThanOrEqual(40 * rem);
 });
 
 test('a page still being made has one way on: back to the same day', async ({ page }) => {

@@ -62,16 +62,16 @@ function FramedPicture({ art }: { art: Picture }) {
 						className="max-h-[62dvh] w-auto max-w-full object-contain md:max-h-[calc(100dvh-5rem)] md:max-w-[calc(100%-26rem)]"
 					/>
 					<div className="flex w-full max-w-[60ch] flex-col gap-3 md:w-96 md:shrink-0">
-						<DialogTitle className="font-heading text-[30px] leading-[1.05] font-normal text-balance">{art.title}</DialogTitle>
+						<DialogTitle className="font-heading text-[1.875rem] leading-[1.05] font-normal text-balance">{art.title}</DialogTitle>
 						{(art.by || art.kept) && (
-							<p className="text-[15px] leading-snug text-muted-foreground">
+							<p className="text-[0.9375rem] leading-snug text-muted-foreground">
 								{art.by}
 								{art.kept && <em className="block">{art.kept}</em>}
 							</p>
 						)}
-						{art.caption && <p className="text-[17px] leading-relaxed">{art.caption}</p>}
+						{art.caption && <p className="text-[1.0625rem] leading-relaxed">{art.caption}</p>}
 						{art.note && (
-							<p className="border-y py-3 text-[17px] leading-relaxed">
+							<p className="border-y py-3 text-[1.0625rem] leading-relaxed">
 								<span className="text-rubric">Look closely: </span>
 								{art.note}
 							</p>
@@ -112,21 +112,25 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 				<div className="wide:sticky wide:top-(--header-h) wide:flex wide:h-[calc(100dvh-var(--header-h)-var(--spacing-rail)-3px)] wide:flex-col wide:justify-center">
 					{/* The frame fits the picture, tall or wide, and takes its shape before the picture arrives, so nothing moves when
 					    it loads: as wide as the column allows, or the tallest the screen allows (--frame-h) times the picture's shape,
-					    plus the frame (22px). The caption keeps to the frame's width. */}
+					    plus the frame (its mount and double rule: 1rem + 6px). On a phone the caption keeps to the frame's width. On a
+					    computer a tall picture's frame is narrow, so the caption keeps at least 22rem and never wraps past two lines
+					    each for the name and the maker: that, the frame and a little air are the 10.5rem kept free of the picture. */}
 					<figure
 						style={{ '--ratio': art.w / art.h } as React.CSSProperties}
-						className="mx-auto flex w-[min(100%,calc(var(--frame-h)*var(--ratio)_+_22px))] flex-col gap-3 [--frame-h:70dvh] wide:[--frame-h:calc(100dvh-var(--header-h)-var(--spacing-rail)-9rem)]"
+						className="mx-auto flex w-(--frame-w) flex-col gap-3 [--frame-h:70dvh] [--frame-w:min(100%,calc(var(--frame-h)*var(--ratio)_+_1rem_+_6px))] wide:w-[max(min(100%,22rem),var(--frame-w))] wide:[--frame-h:calc(100dvh-var(--header-h)-var(--spacing-rail)-10.5rem)]"
 					>
-						<FramedPicture art={art} />
+						<div className="mx-auto w-(--frame-w)">
+							<FramedPicture art={art} />
+						</div>
 						<figcaption className="flex items-start justify-between gap-3">
 							<div className="min-w-0">
-								<p className="font-heading text-[22px] leading-tight">{art.title}</p>
+								<p className="font-heading text-[1.375rem] leading-tight">{art.title}</p>
 								<p className="text-sm text-muted-foreground wide:text-base">{art.by}</p>
 							</div>
 							{(art.caption || art.kept) && (
 								<Popover>
 									<PopoverTrigger render={<Button variant="outline" size="sm" className="h-9 shrink-0 px-3 text-foreground" />}>About</PopoverTrigger>
-									<PopoverContent align="end" className="w-80 text-[15px] leading-relaxed">
+									<PopoverContent align="end" className="w-80 text-[0.9375rem] leading-relaxed">
 										<p>{art.caption}</p>
 										{art.kept && <p className="mt-2 text-muted-foreground">{art.kept}</p>}
 									</PopoverContent>
@@ -138,7 +142,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 			)}
 
 			<div className="flex max-w-[64ch] flex-col gap-6 wide:py-10">
-				{d.title && <p className="-mb-2 font-heading text-[22px] leading-tight text-muted-foreground">{d.title}</p>}
+				{d.title && <p className="-mb-2 font-heading text-[1.375rem] leading-tight text-muted-foreground">{d.title}</p>}
 				{/* The day opens on the children's story and what to look for in the picture; the Gospel and Collect of the day's
 				    Mass are one press away. The two look like the Rosary's choice of mysteries: the one being read is filled in. */}
 				<Tabs defaultValue="story" className="gap-6">
@@ -153,12 +157,12 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 						))}
 					</TabsList>
 					<TabsContent value="story" className="flex flex-col gap-6 text-base">
-						<p className="flow-root text-[19px] leading-[1.7] text-pretty">
+						<p className="flow-root text-[1.1875rem] leading-[1.7] text-pretty">
 							<Initial text={d.story} />
 						</p>
 						{/* A rule above only: the commemorations below bring their own, and two rules would stand together. */}
 						{art?.note && (
-							<p className="border-t pt-3 text-[17px] leading-relaxed">
+							<p className="border-t pt-3 text-[1.0625rem] leading-relaxed">
 								<span className="text-rubric">Look closely: </span>
 								{art.note}
 							</p>
@@ -172,7 +176,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 									<span className="text-rubric">{gospel.announce}</span>
 									<span className="whitespace-nowrap text-muted-foreground">{gospel.reference}</span>
 								</p>
-								<MissalText lines={gospel.lines} initial className="text-[19px] leading-[1.7] text-pretty" />
+								<MissalText lines={gospel.lines} initial className="text-[1.1875rem] leading-[1.7] text-pretty" />
 							</section>
 						) : (
 							<p className="text-muted-foreground">The Mass of this feast is not in Oremus yet.</p>
@@ -180,7 +184,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 						{collect && (
 							<section aria-label="The Collect, the day's prayer" className="flex flex-col gap-2">
 								<p className="text-sm text-rubric lg:text-base">The Collect of the day</p>
-								<MissalText lines={collect} className="text-[17px] leading-relaxed" />
+								<MissalText lines={collect} className="text-[1.0625rem] leading-relaxed" />
 							</section>
 						)}
 					</TabsContent>
@@ -208,7 +212,7 @@ function BottomRail({ date, next, mysteries }: { date: string; next: Day | undef
 			<div className="mx-auto flex h-rail max-w-6xl items-center gap-3 px-4 sm:px-6">
 				{/* The day's Rosary appears here once the Rosary page is built; until then nothing leads to a page still being made. */}
 				{isBuilt('rosary') && (
-					<Link to={`/rosary?set=${mysteries.id}${date === today() ? '' : `&date=${date}`}`} className={cn(buttonVariants(), 'h-11 shrink-0 px-4 text-[17px]')}>
+					<Link to={`/rosary?set=${mysteries.id}${date === today() ? '' : `&date=${date}`}`} className={cn(buttonVariants(), 'h-11 shrink-0 px-4 text-[1.0625rem]')}>
 						<PixelIcon name="beads" />
 						<span className="sm:hidden">Rosary</span>
 						<span className="hidden sm:inline">Pray the {mysteries.name}</span>
@@ -223,7 +227,7 @@ function BottomRail({ date, next, mysteries }: { date: string; next: Day | undef
 							{COLORS[next.color]}
 							<span className="hidden sm:inline">· {RANKS[next.rank]}</span>
 						</span>
-						<span className="max-w-full truncate font-heading text-[20px] leading-tight group-hover:text-rubric">{feastName(next)}</span>
+						<span className="max-w-full truncate font-heading text-[1.25rem] leading-tight group-hover:text-rubric">{feastName(next)}</span>
 					</Link>
 				)}
 			</div>

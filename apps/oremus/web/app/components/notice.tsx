@@ -10,7 +10,7 @@ export function Notice({ title, text, to = '/', action = 'Go to today' }: { titl
 				<h1 className="font-heading text-4xl text-rubric">{title}</h1>
 				<p className="mt-3 text-muted-foreground">{text}</p>
 			</div>
-			<Link to={to} className={cn(buttonVariants(), 'h-12 px-5 text-[17px]')}>
+			<Link to={to} className={cn(buttonVariants(), 'h-12 px-5 text-[1.0625rem]')}>
 				{action}
 			</Link>
 		</main>

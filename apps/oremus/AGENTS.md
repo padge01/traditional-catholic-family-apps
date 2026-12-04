@@ -43,6 +43,9 @@ pnpm oremus:build
 
 - **Two fonts** in `apps/oremus/web/app/assets`: Jacquard (`font-heading`) for the name, feasts, and titles; Alagard
   (`font-sans`) for everything else. Icons are `PixelIcon` (`components/pixel-icon.tsx`), drawn on the same pixel grid.
+- **One scale:** every size in the screens is in rem (never `text-[19px]`), and `html` in `app.css` sets the scale:
+  112.5% from 640px wide, the browser's own 16px on a phone. The computer layout (`wide:`) starts at 1080px. Pixel art
+  (the gilded initial, `PixelIcon`) keeps whole screen pixels.
 - **Zero movement:** the header stays one height on every day and every page, and no scrollbar is drawn
   (`scrollbar-width: none` on `html`, not `scrollbar-gutter`), so nothing shifts sideways and the header's gold line
   runs edge to edge (`e2e/header.spec.ts` checks all three).

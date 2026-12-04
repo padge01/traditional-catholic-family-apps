@@ -24,7 +24,7 @@ function useDayLink() {
 function Sections({ items, className }: { items: typeof SECTIONS; className?: string }) {
 	const { search } = useLocation();
 	return (
-		<div className={cn('gap-5.5 text-[17px]', className)}>
+		<div className={cn('gap-5.5 text-[1.0625rem]', className)}>
 			{items.map((s) => (
 				<NavLink
 					key={s.to}
@@ -106,7 +106,7 @@ function MenuButton() {
 			</SheetTrigger>
 			<SheetContent side="right" showCloseButton={false} className="w-80 max-w-[86vw] gap-0 border-l-[3px] border-double border-gold bg-card">
 				<div className="flex items-center justify-between py-1 pr-1 pl-6">
-					<SheetTitle className="font-heading text-[28px] font-normal text-rubric">Sections</SheetTitle>
+					<SheetTitle className="font-heading text-[1.75rem] font-normal text-rubric">Sections</SheetTitle>
 					<Button variant="ghost" className="size-11 p-0" aria-label="Close" onClick={() => setOpen(false)}>
 						<PixelIcon name="close" />
 					</Button>
@@ -166,10 +166,10 @@ function observances(day: Day): React.ReactNode[] {
 function FeastTitle({ name, inHeader }: { name: string; inHeader?: boolean }) {
 	return inHeader ? (
 		<div className="flex h-16.5 items-center justify-center" data-title-box="">
-			<h1 className="max-w-[42rem] px-1 font-heading text-[30px] leading-[1.1] text-balance">{name}</h1>
+			<h1 className="max-w-[42rem] px-1 font-heading text-[1.875rem] leading-[1.1] text-balance">{name}</h1>
 		</div>
 	) : (
-		<h1 className="max-w-[24rem] text-center font-heading text-[26px] leading-[1.15] text-balance">{name}</h1>
+		<h1 className="max-w-[24rem] text-center font-heading text-[1.625rem] leading-[1.15] text-balance">{name}</h1>
 	);
 }
 
@@ -275,7 +275,7 @@ function DayNav({ date, day }: { date: string; day: Day }) {
 			<span className="wide:hidden" />
 			{arrow(before, 'The day before', 'left', hasBefore)}
 			<div className="min-w-0">
-				<DateChooser date={date} className="h-11 text-[15px] text-foreground min-[360px]:text-[17px] wide:hidden">
+				<DateChooser date={date} className="h-11 text-[0.9375rem] text-foreground min-[360px]:text-[1.0625rem] wide:hidden">
 					{short(date)}
 				</DateChooser>
 				<div className="hidden wide:block">
@@ -319,7 +319,7 @@ function DayRubric({ date, day }: { date: string; day: Day }) {
 function Masthead({ date, day }: { date?: string; day?: Day }) {
 	return (
 		<section aria-label="The day" className="mx-auto flex max-w-6xl flex-col items-center gap-2 px-4 pt-3 wide:hidden" data-rubric="">
-			<Wordmark className="text-[40px]" />
+			<Wordmark className="text-[2.5rem]" />
 			{date && day ? (
 				<>
 					<FeastTitle name={feastName(day)} />
@@ -362,7 +362,7 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 				<div className="relative mx-auto max-w-6xl px-2 sm:px-6 wide:pt-1.5 wide:pb-3">
 					<nav aria-label="Sections" className="hidden min-h-12 grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-6 wide:grid">
 						<Sections items={SECTIONS.slice(0, 3)} className="flex justify-self-end" />
-						<Wordmark className="text-[46px]" />
+						<Wordmark className="text-[2.875rem]" />
 						<Sections items={SECTIONS.slice(3)} className="flex justify-self-start" />
 					</nav>
 					{date && day ? (
@@ -378,7 +378,7 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 					) : (
 						<div className="grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center justify-items-center wide:hidden">
 							<span />
-							<Wordmark className="text-[32px]" />
+							<Wordmark className="text-[2rem]" />
 							<MenuButton />
 						</div>
 					)}

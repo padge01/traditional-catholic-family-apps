@@ -11,7 +11,7 @@
 @theme inline {
   --font-heading: 'Jacquard', Georgia, serif;
   --font-sans: 'Alagard', Georgia, serif;
-  --breakpoint-wide: 60rem; /* 960px: the full header with its sections */
+  --breakpoint-wide: 67.5rem; /* 1080px: the full header with its sections, and two columns, at the site's scale */
   --spacing-rail: 4rem; /* the bottom rail's height, without its gold rule */
   --color-rubric: var(--rubric);
   --color-gold: var(--gold);
@@ -112,6 +112,12 @@
   }
   html {
     @apply bg-background font-sans;
+    /* The site's scale on a tablet or computer, read from further off than a phone: every size in the screens is in
+       rem, so this one number makes all the type, buttons and spacing larger or smaller together. 112.5% is 18px for
+       the plainest text. A phone (under 640px) keeps the browser's own 16px. */
+    @media (width >= 40rem) {
+      font-size: 112.5%;
+    }
     -webkit-font-smoothing: none;
     /* No scrollbar is drawn (the page still scrolls by wheel, touch and keys), so no page is narrower than another and
        nothing moves sideways between them, and the header's and rail's gold lines run edge to edge. */

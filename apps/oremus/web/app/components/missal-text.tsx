@@ -14,13 +14,16 @@ export function Rich({ text, rubric = false }: { text: string; rubric?: boolean 
 	);
 }
 
-/** The first line of a reading or story, opened with a gilded initial as a chapter is in a manuscript. */
+/**
+ * The first line of a reading or story, opened with a gilded initial as a chapter is in a manuscript. The initial is drawn
+ * at twice its 30 pixels whatever the page's scale, so its squares stay sharp.
+ */
 export function Initial({ text }: { text: string }) {
 	const letter = /^[A-Za-z]/.test(text) ? text[0].toUpperCase() : undefined;
 	if (!letter) return <Rich text={text} />;
 	return (
 		<>
-			<img src={`${import.meta.env.BASE_URL}initials/${letter}.png`} alt="" width={60} height={60} className="float-left mt-1.5 mr-3 size-15 [image-rendering:pixelated]" />
+			<img src={`${import.meta.env.BASE_URL}initials/${letter}.png`} alt="" width={60} height={60} className="float-left mt-1.5 mr-3 size-[60px] [image-rendering:pixelated]" />
 			<span className="sr-only">{text[0]}</span>
 			<Rich text={text.slice(1)} />
 		</>

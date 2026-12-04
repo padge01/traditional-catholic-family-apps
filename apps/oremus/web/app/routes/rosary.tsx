@@ -155,7 +155,7 @@ function incipit(lines: PrayerLines, lang: Lang) {
 }
 
 /** A prayer's name: in the heading face as well as in rubric, so it stands apart by its shape and size, not only its colour. */
-const NAME = 'font-heading text-[21px] leading-tight text-rubric';
+const NAME = 'font-heading text-[1.3125rem] leading-tight text-rubric';
 
 /** A prayer's name over its words. */
 function Prayer({ name, note, children, id }: { name: string; note?: React.ReactNode; children: React.ReactNode; id?: string }) {
@@ -261,7 +261,7 @@ function Painting({ mystery, className, lazy = true, faded = false }: { mystery:
 	return (
 		<figure
 			style={{ '--ratio': mystery.w / mystery.h } as React.CSSProperties}
-			className={cn('mx-auto flex w-[min(100%,calc(var(--frame-h)*var(--ratio)_+_22px))] flex-col gap-2', className)}
+			className={cn('mx-auto flex w-[min(100%,calc(var(--frame-h)*var(--ratio)_+_1rem_+_6px))] flex-col gap-2', className)}
 		>
 			<div className={cn('border-[3px] border-double border-gold bg-card p-2 shadow-[3px_3px_0_var(--border)] transition-opacity duration-200 motion-reduce:transition-none', faded && 'opacity-55')}>
 				<img
@@ -392,7 +392,7 @@ function StepSheet({
 			</SheetTrigger>
 			<SheetContent side="right" showCloseButton={false} className="w-80 max-w-[86vw] gap-0 overflow-y-auto border-l-[3px] border-double border-gold bg-card">
 				<div className="flex items-center justify-between py-1 pr-1 pl-6">
-					<SheetTitle className="font-heading text-[26px] font-normal text-rubric">Order of the Rosary</SheetTitle>
+					<SheetTitle className="font-heading text-[1.625rem] font-normal text-rubric">Order of the Rosary</SheetTitle>
 					<Button variant="ghost" className="size-11 p-0" aria-label="Close" onClick={() => setOpen(false)}>
 						<PixelIcon name="close" />
 					</Button>
@@ -569,10 +569,10 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 				<WhereYouAre parts={parts} activeId={activePart.id} said={said} onSelect={goToPart} />
 			</div>
 
-			<div className="flex max-w-[64ch] flex-col gap-6 text-[18px] leading-relaxed wide:col-start-2 wide:py-8">
+			<div className="flex max-w-[64ch] flex-col gap-6 text-[1.125rem] leading-relaxed wide:col-start-2 wide:py-8">
 				<header className="flex flex-col gap-4">
 					<div>
-						<h2 className="font-heading text-[34px] leading-tight">{set.name}</h2>
+						<h2 className="font-heading text-[2.125rem] leading-tight">{set.name}</h2>
 						<p className="text-muted-foreground">
 							{setId === daySet ? (
 								'The mysteries of the day.'
@@ -617,7 +617,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 				<div ref={partTopRef} className="border-t pt-6">
 					{activePart.id === 'opening' && (
 						<section id="opening" aria-labelledby="part-title" className="flex flex-col gap-5">
-							<h3 id="part-title" className="font-heading text-[28px] leading-tight text-balance">
+							<h3 id="part-title" className="font-heading text-[1.75rem] leading-tight text-balance">
 								The opening prayers
 							</h3>
 							<p className="text-rubric italic">The Most Holy Rosary of the Blessed Virgin Mary.</p>
@@ -646,7 +646,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 						const announce = script.find((s) => s.id === `m${i + 1}:of`)!.lines[0];
 						return (
 							<section key={`${setId}-${activePart.id}`} id={activePart.id} aria-labelledby="part-title" className="flex flex-col gap-5">
-								<h3 id="part-title" className="font-heading text-[28px] leading-tight text-balance">
+								<h3 id="part-title" className="font-heading text-[1.75rem] leading-tight text-balance">
 									{lang === 'la' ? announce.la : `The ${ORDINAL[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}`}
 								</h3>
 								<div className="-mt-3 flex flex-col gap-1">
@@ -657,7 +657,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 									<p className="text-muted-foreground italic">{m.verse}</p>
 								</div>
 								<Painting mystery={m} className="[--frame-h:52dvh] wide:hidden" />
-								<p className="text-[17px]">
+								<p className="text-[1.0625rem]">
 									<span className="text-rubric">For the children: </span>
 									{m.toddlerLine} {m.lookFor}
 								</p>
@@ -679,7 +679,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 
 					{activePart.id === 'salve' && (
 						<section id="salve" aria-labelledby="part-title" className="flex flex-col gap-5">
-							<h3 id="part-title" className="font-heading text-[28px] leading-tight text-balance">
+							<h3 id="part-title" className="font-heading text-[1.75rem] leading-tight text-balance">
 								Hail Holy Queen
 							</h3>
 							<Lines lines={scriptLines(P.salveRegina, lang)} />
@@ -690,7 +690,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 					{'prayer' in activePart && (
 						<section id={activePart.id} aria-labelledby="part-title" className="flex flex-col gap-5">
 							<div>
-								<h3 id="part-title" className="font-heading text-[28px] leading-tight text-balance">
+								<h3 id="part-title" className="font-heading text-[1.75rem] leading-tight text-balance">
 									{activePart.prayer.litany ? activePart.prayer.litany.title[lang] : activePart.prayer.title}
 								</h3>
 								{activePart.note && <p className="mt-1 text-base text-muted-foreground">{activePart.note}</p>}

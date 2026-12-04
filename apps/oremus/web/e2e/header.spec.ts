@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 // days whose rubric runs to three lines on a phone.
 const DAYS = ['2026-12-05', '2026-01-01', '2026-07-28', '2026-02-12', '2026-09-25', '2026-07-10', '2027-09-24'];
 const SECTIONS = ['/', '/rosary', '/mass', '/office', '/prayers', '/calendar'];
-const WIDTHS = [360, 390, 1024, 1440];
+const WIDTHS = [360, 390, 1024, 1080, 1440];
 
 /**
  * Where the header's parts sit, and whether anything spills: on a computer the feast's name out of its box or the
@@ -28,7 +28,7 @@ async function header(page: Page) {
 		const inner = shown.getBoundingClientRect();
 		const rubric = hd.querySelector('[data-rubric]');
 		const spills = box?.checkVisibility()
-			? box.querySelector('h1')!.getBoundingClientRect().height > box.clientHeight ||
+			? box.querySelector('h1')!.getBoundingClientRect().height > box.getBoundingClientRect().height + 0.5 ||
 				rubric!.getBoundingClientRect().bottom > hd.getBoundingClientRect().bottom + 0.5
 			: inner.left < before.getBoundingClientRect().right || inner.right > after.getBoundingClientRect().left;
 		return {
@@ -78,7 +78,8 @@ test('the Today button goes back to today, and is not there on today', async ({ 
 	await expect(page.locator('header h1')).toHaveText(name!);
 });
 
-for (const width of [1024, 1440]) {
+// The computer's header, from the width where it begins (--breakpoint-wide).
+for (const width of [1080, 1440]) {
 	test(`the Today button sits beside the date at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 800 });
 		await page.goto('/?date=2026-09-25');
@@ -98,7 +99,9 @@ for (const width of [360, 390]) {
 		await expect(bar.getByRole('button', { name: /choose a day/ })).toHaveText('Tue, Jul 28, 2026');
 		await expect(page.locator('h1:visible')).toHaveText('Sts. Nazarius and Celsus, St. Victor I Pope and Martyr and St. Innocent I Pope and Confessor');
 		await expect(page.locator('[data-rubric]:visible')).toContainText('Red · Third class');
-		expect((await bar.boundingBox())!.height).toBeLessThan(64);
+		// A slim bar: under four of the site's rems (64px at the browser's own size).
+		const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+		expect((await bar.boundingBox())!.height).toBeLessThan(4 * rem);
 		await page.mouse.wheel(0, 600);
 		await expect(page.locator('h1:visible')).not.toBeInViewport();
 		await expect(bar).toBeInViewport();
