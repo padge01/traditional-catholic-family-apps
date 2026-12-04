@@ -160,13 +160,23 @@ function observances(day: Day): React.ReactNode[] {
 }
 
 /**
- * The feast's name. On a computer, in the header in a box of fixed height that holds the longest name in two lines, so
- * the header keeps one height whichever day it shows. On a phone, large at the page's top, as many lines as it needs.
+ * The feast's name. On a computer, in the header on one line of fixed height, so the header keeps one height whichever
+ * day it shows and holds no room it seldom fills: of the 561 names from 2026 to 2040 all but six fit at full size. Those
+ * six step down by their length, and the one longest (92 letters, on 28 July) takes two short lines in the same height.
+ * On a phone, large at the page's top, as many lines as it needs.
  */
+function titleSize(name: string) {
+	if (name.length > 80) return 'text-[1.25rem]';
+	if (name.length > 70) return 'text-[1.375rem]';
+	if (name.length > 60) return 'text-[1.5rem]';
+	return 'text-[1.875rem]';
+}
+
 function FeastTitle({ name, inHeader }: { name: string; inHeader?: boolean }) {
 	return inHeader ? (
-		<div className="flex h-16.5 items-center justify-center" data-title-box="">
-			<h1 className="max-w-[42rem] px-1 font-heading text-[1.875rem] leading-[1.1] text-balance">{name}</h1>
+		<div className="flex h-11 items-center justify-center" data-title-box="">
+			{/* The size goes first: a size given after the line height would reset it. */}
+			<h1 className={cn(titleSize(name), 'max-w-[42rem] px-1 text-center font-heading leading-[1.1] text-balance')}>{name}</h1>
 		</div>
 	) : (
 		<h1 className="max-w-[24rem] text-center font-heading text-[1.625rem] leading-[1.15] text-balance">{name}</h1>
@@ -359,14 +369,14 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 				Skip to the page
 			</a>
 			<header ref={ref} className="sticky top-0 z-40 border-b-[3px] border-double border-gold bg-paper">
-				<div className="relative mx-auto max-w-6xl px-2 sm:px-6 wide:pt-1.5 wide:pb-3">
+				<div className="relative mx-auto max-w-6xl px-2 sm:px-6 wide:pt-1 wide:pb-2">
 					<nav aria-label="Sections" className="hidden min-h-12 grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-6 wide:grid">
 						<Sections items={SECTIONS.slice(0, 3)} className="flex justify-self-end" />
 						<Wordmark className="text-[2.875rem]" />
 						<Sections items={SECTIONS.slice(3)} className="flex justify-self-start" />
 					</nav>
 					{date && day ? (
-						<div className="flex flex-col items-center gap-1 wide:h-25.5">
+						<div className="flex flex-col items-center gap-1 wide:h-19 wide:gap-0">
 							<DayNav date={date} day={day} />
 							<div className="hidden wide:block">
 								<DayRubric date={date} day={day} />
@@ -374,7 +384,7 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 						</div>
 					) : loading ? (
 						// While the first day loads: the bar's and the day's space, held so nothing moves when it arrives.
-						<div className="h-14 wide:h-25.5" />
+						<div className="h-14 wide:h-19" />
 					) : (
 						<div className="grid h-14 grid-cols-[2.75rem_1fr_2.75rem] items-center justify-items-center wide:hidden">
 							<span />
