@@ -9,5 +9,5 @@ export function meta() {
 /** The way on is the same day's readings; the header's own Today button already goes back to today. */
 export default function Coming() {
 	const { search } = useLocation();
-	return <Notice title="Still being made" text="This part of Oremus is not ready yet." to={`/${search}`} action="Read the day's Gospel" />;
+	return <Notice title="Still being made" text="This part of Oremus is not ready yet." to={`/${search}`} action="Back to the day" />;
 }

@@ -9,8 +9,10 @@ and Office, prayers, and the calendar. Inherits all repo-wide rules from the roo
   Office texts come from Divinum Officium. Both are fetched at build time by `apps/oremus/content/`. If they disagree
   with the chapel, list the day for review; do not code around it. (The content build prints days where Divinum
   Officium's Mass is another feast's and leaves their Mass out.)
-- **Never make up devotional text.** What is read is the Church's own: the day's Gospel and Collect from the Missal, and
-  prayers from approved books. Our own words are only plain labels and picture notes ("Look closely").
+- **Never make up devotional text.** Prayers and readings are the Church's own: the day's Gospel and Collect from the
+  Missal, and prayers from approved books. Our own words are only plain labels, picture notes ("Look closely") and the
+  short children's story that opens each day (`content/data/day-stories.json`: a feast's own, otherwise its season's),
+  never set out as the Church's text and never a prayer.
 - **Liturgical colour always shows its name** (never colour alone).
 - **Content is data, never code:** prayers, picture choices, and name tables live in `apps/oremus/content/`, validated
   by its Valibot schema. Home-only recordings are left out of the repository and public builds.

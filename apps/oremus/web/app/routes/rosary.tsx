@@ -557,7 +557,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 
 	const { mysteryIndex, pastDecades } = paintingForPart(activePart);
 	const shown = set.mysteries[mysteryIndex];
-	const backToGospel = date === today() ? '/' : `/?date=${date}`;
+	const backToDay = date === today() ? '/' : `/?date=${date}`;
 
 	return (
 		<main id="main" className="mx-auto grid max-w-[40rem] gap-x-14 px-4 pt-6 pb-20 sm:px-6 wide:max-w-6xl wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] wide:py-0">
@@ -713,8 +713,8 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 							<span className="truncate">{prevPart.label}</span>
 						</Button>
 					) : (
-						<Link to={backToGospel} className="text-base text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-rubric">
-							Back to the day’s Gospel
+						<Link to={backToDay} className="text-base text-muted-foreground underline decoration-dotted underline-offset-4 hover:text-rubric">
+							Back to the day
 						</Link>
 					)}
 
@@ -724,8 +724,8 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 							<PixelIcon name="right" scale={1} className="shrink-0" />
 						</Button>
 					) : (
-						<Link to={backToGospel} className={cn(buttonVariants({ size: 'lg' }), 'ml-auto h-11 px-4 text-base')}>
-							Back to the day’s Gospel
+						<Link to={backToDay} className={cn(buttonVariants({ size: 'lg' }), 'ml-auto h-11 px-4 text-base')}>
+							Back to the day
 						</Link>
 					)}
 				</nav>

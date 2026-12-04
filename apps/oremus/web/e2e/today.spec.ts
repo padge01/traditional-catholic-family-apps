@@ -57,7 +57,7 @@ test('a tablet gets one centred column', async ({ page }) => {
 	expect(main.width).toBeLessThanOrEqual(640);
 });
 
-test('a page still being made has one way on: the same day\'s Gospel', async ({ page }) => {
+test('a page still being made has one way on: back to the same day', async ({ page }) => {
 	await page.goto('/mass?date=2026-12-08');
 	await page.getByRole('main').getByRole('link').click();
 	await expect(page).toHaveURL(/\/\?date=2026-12-08$/);
@@ -73,4 +73,33 @@ test('the first Tab offers a way past the header', async ({ page }) => {
 	await expect(skip).toBeInViewport();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/#main$/);
+});
+
+test("the day opens on the children's story and what to look for; the Gospel and Collect are one press away", async ({ page }) => {
+	await page.goto('/?date=2026-12-04');
+	const story = page.getByRole('tabpanel', { name: 'Story' });
+	const gospel = page.getByRole('tabpanel', { name: 'Gospel' });
+	await expect(page.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
+	await expect(story).toContainText('Today we remember St. Peter Chrysologus');
+	await expect(story).toContainText('Look closely:');
+	await expect(gospel).toHaveCount(0);
+	await page.getByRole('tab', { name: 'Gospel' }).click();
+	await expect(gospel).toContainText('Holy Gospel according to Matthew');
+	await expect(gospel).toContainText('The Collect of the day');
+	await expect(story).toHaveCount(0);
+	// The arrow keys move between the two, as in any set of tabs.
+	await page.keyboard.press('ArrowLeft');
+	await expect(page.getByRole('tab', { name: 'Story' })).toBeFocused();
+});
+
+test('a day with no story of its own has its season\'s, in any year', async ({ page }) => {
+	await page.goto('/?date=2034-12-05');
+	await expect(page.getByRole('tabpanel')).toContainText('It is Advent');
+});
+
+test('on a computer the story, the picture and the rail fit one screen with nothing to scroll', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 814 });
+	await page.goto('/?date=2026-12-04');
+	await expect(page.getByRole('tabpanel')).toContainText('Today we remember');
+	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
 });

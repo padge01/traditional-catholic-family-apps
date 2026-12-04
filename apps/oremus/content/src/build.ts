@@ -1,7 +1,7 @@
 /**
  * Builds Oremus's content into ../web/public/content, checked against src/schema.ts:
  *
- *   calendar/<year>.json   every day of the year from the SSPX Ordo (US calendar), with its picture and Mass
+ *   calendar/<year>.json   every day of the year from the SSPX Ordo (US calendar), with its picture, story and Mass
  *   missal/<id>.json       each distinct Mass, Latin beside English, from Divinum Officium (see src/missal.ts)
  *   pictures.json          the day pictures' titles, artists and notes
  *   ../media/rosary/<file> each mystery's painting, from media/rosary/
@@ -18,7 +18,8 @@ import * as v from 'valibot';
 import { missal } from './missal.ts';
 import { ROSARY_SETS } from './rosary/mysteries.ts';
 import { gospelOf } from './readings.ts';
-import { Pictures, Year, type Day } from './schema.ts';
+import { Pictures, Stories, Year, type Day } from './schema.ts';
+import { storyOf } from './stories.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, '../web/public/content');
@@ -59,6 +60,8 @@ function split(html: string) {
 const pictureData = JSON.parse(readFileSync(join(root, 'data/day-pictures.json'), 'utf8'));
 const pictures = v.parse(Pictures, pictureData.pictures);
 const pictureOf: Record<string, [string, number]> = pictureData.days;
+// The children's stories, written for the first Oremus: a feast's own where it has one, otherwise its season's.
+const stories = v.parse(Stories, JSON.parse(readFileSync(join(root, 'data/day-stories.json'), 'utf8')));
 const years: [number, Raw[]][] = [];
 for (let year = from; year <= to; year++) years.push([year, await ordo(year)]);
 const masses = await missal(
@@ -107,6 +110,8 @@ mkdirSync(join(out, 'calendar'), { recursive: true });
 for (const [year, raw] of years) {
 	const days: Day[] = raw.map((d) => {
 		const { feast, title } = split(d.celebration.name);
+		const story = storyOf(stories, { feast, season: d.season });
+		if (!story) throw new Error(`no story for ${d.date}: data/day-stories.json has none for ${feast} or for the season ${d.season}`);
 		return {
 			date: d.date,
 			season: d.season,
@@ -119,6 +124,7 @@ for (const [year, raw] of years) {
 			holyDay: d.observances.ofPrecept,
 			fast: d.observances.fsspx.fast,
 			abstinence: d.observances.fsspx.abstinence,
+			story,
 			...(masses.has(d.date) ? { mass: masses.get(d.date)!.id } : {}),
 			...(pictureOf[d.date] ? { picture: pictureOf[d.date][0] } : {})
 		};

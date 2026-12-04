@@ -2,11 +2,12 @@ import { collectOf, gospelOf } from '@oremus/content/readings';
 import type { Day, Picture } from '@oremus/content/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { MissalText } from '~/components/missal-text';
+import { Initial, MissalText } from '~/components/missal-text';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '~/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { day, mass, picture } from '~/lib/content';
 import { dateFrom, shift, today } from '~/lib/dates';
 import { cn } from '~/lib/utils';
@@ -95,6 +96,10 @@ function Line({ label, children }: { label: string; children: React.ReactNode })
 	);
 }
 
+/** A choice of what to read, drawn as the Rosary's choice of mysteries is: joined buttons, the chosen one filled in. */
+const TAB =
+	'h-10 flex-none rounded-none border-0 px-4 text-base font-normal text-muted-foreground first:rounded-l-[5px] last:rounded-r-[5px] data-active:bg-primary data-active:text-primary-foreground dark:text-muted-foreground dark:data-active:bg-primary dark:data-active:text-primary-foreground';
+
 export default function Today({ loaderData }: Route.ComponentProps) {
 	const { date, day: d, next, art, gospel, collect } = loaderData;
 	const mysteries = mysteriesFor(date, d.season);
@@ -134,30 +139,52 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 
 			<div className="flex max-w-[64ch] flex-col gap-6 wide:py-10">
 				{d.title && <p className="-mb-2 font-heading text-[22px] leading-tight text-muted-foreground">{d.title}</p>}
-				{gospel ? (
-					<section aria-label="The Gospel of the day's Mass" className="flex flex-col gap-2">
-						{/* Set apart by space, not a point, so a wrapped reference never starts its line with a stray dot. */}
-						<p className="flex flex-wrap gap-x-3 text-sm lg:text-base">
-							<span className="text-rubric">{gospel.announce}</span>
-							<span className="whitespace-nowrap text-muted-foreground">{gospel.reference}</span>
+				{/* The day opens on the children's story and what to look for in the picture; the Gospel and Collect of the day's
+				    Mass are one press away. The two look like the Rosary's choice of mysteries: the one being read is filled in. */}
+				<Tabs defaultValue="story" className="gap-6">
+					<TabsList aria-label="What to read" className="gap-0 rounded-md border bg-transparent p-0 shadow-xs group-data-horizontal/tabs:h-auto">
+						{[
+							['story', 'Story'],
+							['gospel', 'Gospel']
+						].map(([value, label]) => (
+							<TabsTrigger key={value} value={value} className={TAB}>
+								{label}
+							</TabsTrigger>
+						))}
+					</TabsList>
+					<TabsContent value="story" className="flex flex-col gap-6 text-base">
+						<p className="flow-root text-[19px] leading-[1.7] text-pretty">
+							<Initial text={d.story} />
 						</p>
-						<MissalText lines={gospel.lines} initial className="text-[19px] leading-[1.7] text-pretty" />
-					</section>
-				) : (
-					<p className="text-muted-foreground">The Mass of this feast is not in Oremus yet.</p>
-				)}
-				{art?.note && (
-					<p className="border-y py-3 text-[17px] leading-relaxed">
-						<span className="text-rubric">Look closely: </span>
-						{art.note}
-					</p>
-				)}
-				{collect && (
-					<section aria-label="The Collect, the day's prayer" className="flex flex-col gap-2">
-						<p className="text-sm text-rubric lg:text-base">The Collect of the day</p>
-						<MissalText lines={collect} className="text-[17px] leading-relaxed" />
-					</section>
-				)}
+						{/* A rule above only: the commemorations below bring their own, and two rules would stand together. */}
+						{art?.note && (
+							<p className="border-t pt-3 text-[17px] leading-relaxed">
+								<span className="text-rubric">Look closely: </span>
+								{art.note}
+							</p>
+						)}
+					</TabsContent>
+					<TabsContent value="gospel" className="flex flex-col gap-6 text-base">
+						{gospel ? (
+							<section aria-label="The Gospel of the day's Mass" className="flex flex-col gap-2">
+								{/* Set apart by space, not a point, so a wrapped reference never starts its line with a stray dot. */}
+								<p className="flex flex-wrap gap-x-3 text-sm lg:text-base">
+									<span className="text-rubric">{gospel.announce}</span>
+									<span className="whitespace-nowrap text-muted-foreground">{gospel.reference}</span>
+								</p>
+								<MissalText lines={gospel.lines} initial className="text-[19px] leading-[1.7] text-pretty" />
+							</section>
+						) : (
+							<p className="text-muted-foreground">The Mass of this feast is not in Oremus yet.</p>
+						)}
+						{collect && (
+							<section aria-label="The Collect, the day's prayer" className="flex flex-col gap-2">
+								<p className="text-sm text-rubric lg:text-base">The Collect of the day</p>
+								<MissalText lines={collect} className="text-[17px] leading-relaxed" />
+							</section>
+						)}
+					</TabsContent>
+				</Tabs>
 
 				{d.commemorations.length > 0 && (
 					<dl className="mt-2 border-b">

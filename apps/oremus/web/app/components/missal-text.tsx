@@ -14,8 +14,8 @@ export function Rich({ text, rubric = false }: { text: string; rubric?: boolean 
 	);
 }
 
-/** The first line of a reading, opened with a gilded initial as a chapter is in a manuscript. */
-function Initial({ text }: { text: string }) {
+/** The first line of a reading or story, opened with a gilded initial as a chapter is in a manuscript. */
+export function Initial({ text }: { text: string }) {
 	const letter = /^[A-Za-z]/.test(text) ? text[0].toUpperCase() : undefined;
 	if (!letter) return <Rich text={text} />;
 	return (
