@@ -81,24 +81,25 @@ test('it can be added to the home screen', async ({ page, request }) => {
 	await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', '/manifest.webmanifest');
 	await expect(page.locator('meta[name=apple-mobile-web-app-capable]')).toHaveAttribute('content', 'yes');
 	await expect(page.locator('meta[name=apple-mobile-web-app-status-bar-style]')).toHaveCount(0);
-	await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit=cover/);
+	await expect(page.locator('meta[name=viewport]')).not.toHaveAttribute('content', /viewport-fit=cover/);
 });
 
-test('the front page shows each shelf as a folder, and the audiobooks and music', async ({ page }) => {
+test('the front page shows each shelf as a folder, and Listen opens from the header', async ({ page }) => {
 	await page.goto('/');
 	const folders = page.getByRole('list', { name: 'Shelves' }).getByRole('listitem');
-	await expect(folders).toHaveCount(catalog!.shelves.length + 1);
-	await page.getByRole('link', { name: /Audiobooks & Music/ }).click();
+	await expect(folders).toHaveCount(catalog!.shelves.length);
+	await page.getByRole('link', { name: 'Listen', exact: true }).click();
 	await expect(page).toHaveURL(/\/listen$/);
 });
 
-test('a shelf opens, and a picture book reads aloud with the words lit', async ({ page }) => {
+test('a shelf pops open in a Sheet, and a picture book reads aloud with the words lit', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const errors = watchErrors(page);
 	await page.goto('/');
-	await page.getByRole('list', { name: 'Shelves' }).getByRole('listitem').nth(1).getByRole('link').click();
-	await expect(page).toHaveURL(/\/shelf\//);
-	await page.locator('main a[href^="/book/"]').first().click();
+	await page.getByRole('list', { name: 'Shelves' }).getByRole('listitem').first().getByRole('button').click();
+	const sheet = page.getByTestId('shelf-sheet');
+	await expect(sheet).toBeVisible();
+	await sheet.locator('a[href^="/book/"]').first().click();
 	await expect(page).toHaveURL(/\/book\//);
 	await expect(page.getByTestId('page-number')).toHaveText('Title page');
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carryOn, placeOf, placeText, readPlaces, savePlace, type Place, type Store } from './progress';
+import { carryOn, placeOf, placePercent, placeText, readPlaces, savePlace, type Place, type Store } from './progress';
 
 function memory(): Store & { data: Map<string, string> } {
 	const data = new Map<string, string>();
@@ -51,5 +51,13 @@ describe('a place in words', () => {
 		expect(placeText(place({ kind: 'book', page: 0, pages: 13 }))).toBe('At the title page');
 		expect(placeText(place({ kind: 'book' }))).toBe('Begun');
 		expect(placeText(place({ kind: 'book', done: true }))).toBe('Read to the end');
+	});
+
+	it('turns a place into a 0..100 percentage for the progress bar', () => {
+		expect(placePercent(undefined)).toBe(0);
+		expect(placePercent(place({ kind: 'book', page: 0, pages: 11 }))).toBe(0);
+		expect(placePercent(place({ kind: 'book', page: 5, pages: 11 }))).toBe(50);
+		expect(placePercent(place({ kind: 'book', done: true }))).toBe(100);
+		expect(placePercent(place({ kind: 'audiobook', index: 3 }), 6)).toBe(50);
 	});
 });

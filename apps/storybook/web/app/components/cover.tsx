@@ -1,3 +1,4 @@
+import { AspectRatio } from '~/components/ui/aspect-ratio';
 import { mediaUrl } from '~/lib/media';
 import { cn } from '~/lib/utils';
 
@@ -14,24 +15,42 @@ export function Cover({ path, className, eager = false, whole = false }: { path:
 }
 
 /**
- * A printed picture-book cover, shown whole (its title and the line at its foot are part of it) in a 3:4 frame on the
- * leaf, at its own proportions.
+ * A printed picture-book cover, shown whole (its title and border are part of it) inside a uniform 3:4 matted frame
+ * using shadcn's AspectRatio, so portrait and landscape covers align cleanly on every shelf.
  */
-export function BookCover({ path, width, height, className, eager = false }: { path: string; width: number; height: number; className?: string; eager?: boolean }) {
-	// A cover taller than the frame fills its height; a wider one, its width.
-	const tall = width / height < 3 / 4;
+export function BookCover({
+	path,
+	width,
+	height,
+	compact = false,
+	className,
+	eager = false
+}: {
+	path: string;
+	width: number;
+	height: number;
+	compact?: boolean;
+	className?: string;
+	eager?: boolean;
+}) {
 	return (
-		<span className={cn('flex aspect-[3/4] items-center justify-center', className)}>
+		<AspectRatio
+			ratio={3 / 4}
+			className={cn(
+				'w-full overflow-hidden border border-border/70 bg-leaf shadow-lift',
+				compact ? 'rounded-sm p-1 shadow-xs' : 'rounded-md p-1.5',
+				className
+			)}
+		>
 			<img
 				src={mediaUrl(path)}
 				alt=""
 				width={width}
 				height={height}
-				style={{ aspectRatio: `${width} / ${height}` }}
 				loading={eager ? 'eager' : 'lazy'}
 				decoding="async"
-				className={cn('cover-print block rounded-sm bg-muted object-cover shadow-lift', tall ? 'h-full w-auto' : 'h-auto w-full')}
+				className="cover-print block size-full object-contain object-center"
 			/>
-		</span>
+		</AspectRatio>
 	);
 }

@@ -93,9 +93,9 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 	const p = book.pages[page];
 	const playing = following && player.playing;
 	return (
-		<main id="main" className="mx-auto flex min-h-[calc(100dvh-var(--header-h,3.5rem)-var(--dock-h,0px))] w-full max-w-6xl flex-col px-4 pt-2 sm:px-6 sm:pt-4">
+		<main id="main" className="mx-auto flex min-h-full w-full max-w-6xl flex-1 flex-col px-4 pt-2 sm:px-6 sm:pt-4">
 			<div className="flex min-h-11 items-center gap-2">
-				<Link to={`/shelf/${book.shelf}`} className={cn(buttonVariants({ variant: 'ghost' }), 'h-11 shrink-0 gap-2 px-2 text-base text-muted-foreground')} aria-label="Back to the shelf">
+				<Link to={`/?shelf=${book.shelf}`} className={cn(buttonVariants({ variant: 'ghost' }), 'h-11 shrink-0 gap-2 px-2 text-base text-muted-foreground')} aria-label="Back to the shelf">
 					<PixelIcon name="left" />
 					<span className="hidden sm:inline">Shelf</span>
 				</Link>
@@ -220,7 +220,7 @@ function Controls({
 }) {
 	const last = book.pages.length - 1;
 	return (
-		<div className="sticky bottom-(--dock-h,0px) z-30 -mx-4 mt-auto border-t-[3px] border-double border-gold bg-paper px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] sm:-mx-6 sm:px-6">
+		<div className="sticky bottom-0 z-30 -mx-4 mt-auto border-t-[3px] border-double border-gold bg-paper px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] sm:-mx-6 sm:px-6">
 			{book.readings.length > 1 && (
 				<ToggleGroup
 					value={[String(reading)]}

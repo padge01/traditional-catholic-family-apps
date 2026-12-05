@@ -3,6 +3,7 @@ import * as v from 'valibot';
 
 const Match = v.union([
 	v.strictObject({ slugPrefix: v.pipe(v.string(), v.nonEmpty()) }),
+	v.strictObject({ slugPrefixes: v.pipe(v.array(v.pipe(v.string(), v.nonEmpty())), v.minLength(1)) }),
 	v.strictObject({ author: v.pipe(v.string(), v.nonEmpty()) }),
 	v.strictObject({ slugs: v.pipe(v.array(v.string()), v.minLength(1)) }),
 	v.strictObject({ rest: v.literal(true) })
@@ -29,11 +30,13 @@ export function shelfOf(book: Shelvable, rules: ShelfRules): string {
 	const found = rules.shelves.find(({ match: m }) =>
 		'slugPrefix' in m
 			? book.slug.startsWith(m.slugPrefix)
-			: 'author' in m
-				? book.author === m.author
-				: 'slugs' in m
-					? m.slugs.includes(book.slug)
-					: true
+			: 'slugPrefixes' in m
+				? m.slugPrefixes.some((p) => book.slug.startsWith(p))
+				: 'author' in m
+					? book.author === m.author
+					: 'slugs' in m
+						? m.slugs.includes(book.slug)
+						: true
 	);
 	return found!.id; // the last shelf matches everything
 }

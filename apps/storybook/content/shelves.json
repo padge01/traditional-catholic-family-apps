@@ -1,12 +1,22 @@
 {
 	"$comment": "The front page's shelves, in order. A book goes on the first shelf whose rule it matches; the last shelf takes the rest. Within a shelf, the books in `first` lead and the others follow by slug.",
 	"shelves": [
-		{ "id": "in-gods-garden", "label": "In God’s Garden", "by": "Amy Steedman", "match": { "slugPrefix": "in-gods-garden-" } },
-		{ "id": "saints-and-friendly-beasts", "label": "Saints and Friendly Beasts", "by": "Abbie Farwell Brown", "match": { "slugPrefix": "saints-and-friendly-beasts-" } },
+		{
+			"id": "saints",
+			"label": "Saints & Bible",
+			"match": { "slugPrefixes": ["in-gods-garden-", "saints-and-friendly-beasts-"] }
+		},
 		{ "id": "beatrix-potter", "label": "Beatrix Potter", "match": { "author": "Beatrix Potter" } },
 		{ "id": "leslie-brooke", "label": "L. Leslie Brooke", "match": { "author": "L. Leslie Brooke" } },
-		{ "id": "rhymes", "label": "Rhymes & Poems", "match": { "slugs": ["mother-goose", "childs-garden-of-verses"] } },
-		{ "id": "stories", "label": "Stories", "match": { "rest": true } }
+		{ "id": "classics", "label": "Fables & Classics", "match": { "rest": true } }
 	],
-	"first": ["peter-rabbit", "aesop", "mother-goose"]
+	"first": [
+		"in-gods-garden-christopher",
+		"in-gods-garden-francis",
+		"in-gods-garden-nicholas",
+		"saints-and-friendly-beasts-francis",
+		"peter-rabbit",
+		"aesop",
+		"mother-goose"
+	]
 }

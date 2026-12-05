@@ -6,14 +6,14 @@ import { arrange, ShelfRules, shelfOf } from './shelves.ts';
 const rules = v.parse(ShelfRules, JSON.parse(readFileSync(new URL('../shelves.json', import.meta.url), 'utf8')));
 
 describe('shelves.json', () => {
-	it('puts each series on its own shelf, by slug or author, and the rest on Stories', () => {
+	it('places books into the four balanced collections by prefix, author, or fallback', () => {
 		const on = (slug: string, author: string) => shelfOf({ slug, author }, rules);
-		expect(on('in-gods-garden-george', 'Amy Steedman')).toBe('in-gods-garden');
-		expect(on('saints-and-friendly-beasts-bridget', 'Abbie Farwell Brown')).toBe('saints-and-friendly-beasts');
+		expect(on('in-gods-garden-george', 'Amy Steedman')).toBe('saints');
+		expect(on('saints-and-friendly-beasts-bridget', 'Abbie Farwell Brown')).toBe('saints');
 		expect(on('peter-rabbit', 'Beatrix Potter')).toBe('beatrix-potter');
 		expect(on('three-bears', 'L. Leslie Brooke')).toBe('leslie-brooke');
-		expect(on('mother-goose', 'Blanche Fisher Wright, pictures')).toBe('rhymes');
-		expect(on('aesop', 'Aesop')).toBe('stories');
+		expect(on('mother-goose', 'Blanche Fisher Wright, pictures')).toBe('classics');
+		expect(on('aesop', 'Aesop')).toBe('classics');
 	});
 });
 
@@ -33,12 +33,12 @@ describe('arrange', () => {
 			{ slug: 'tom-kitten', author: 'Beatrix Potter', shelf: 'beatrix-potter' },
 			{ slug: 'peter-rabbit', author: 'Beatrix Potter', shelf: 'beatrix-potter' },
 			{ slug: 'benjamin-bunny', author: 'Beatrix Potter', shelf: 'beatrix-potter' },
-			{ slug: 'velveteen-rabbit', author: 'Margery Williams', shelf: 'stories' },
-			{ slug: 'aesop', author: 'Aesop', shelf: 'stories' }
+			{ slug: 'velveteen-rabbit', author: 'Margery Williams', shelf: 'classics' },
+			{ slug: 'aesop', author: 'Aesop', shelf: 'classics' }
 		];
 		expect(arrange(books, rules)).toEqual([
 			{ id: 'beatrix-potter', label: 'Beatrix Potter', books: ['peter-rabbit', 'benjamin-bunny', 'tom-kitten'] },
-			{ id: 'stories', label: 'Stories', books: ['aesop', 'velveteen-rabbit'] }
+			{ id: 'classics', label: 'Fables & Classics', books: ['aesop', 'velveteen-rabbit'] }
 		]);
 	});
 });

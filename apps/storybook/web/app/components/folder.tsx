@@ -1,25 +1,44 @@
-import { Link } from 'react-router';
+import { Card, CardContent } from '~/components/ui/card';
 import { cn } from '~/lib/utils';
 
 /**
- * A folder on the front page: four of its pictures in a 2×2 grid on a card, with its name and what it holds in words
- * underneath. The whole folder is one link.
+ * A shelf folder on the front page built on shadcn Card: four uniform matted covers in a 2×2 grid, with its title and
+ * book count underneath. Pressing it pops the shelf open in a Sheet.
  */
-export function Folder({ to, name, count, pictures, badge, className }: { to: string; name: string; count: string; pictures: React.ReactNode[]; badge?: React.ReactNode; className?: string }) {
+export function Folder({
+	name,
+	count,
+	pictures,
+	onOpen,
+	className
+}: {
+	name: string;
+	count: string;
+	pictures: React.ReactNode[];
+	onOpen: () => void;
+	className?: string;
+}) {
 	return (
-		<Link to={to} className={cn('group flex min-w-0 flex-col gap-2.5 rounded-lg p-1.5 outline-offset-2 hover:bg-card/70', className)}>
-			<span className="relative grid aspect-square grid-cols-2 grid-rows-2 gap-1.5 rounded-md border border-border bg-card p-2 shadow-lift transition-shadow group-hover:shadow-lift-high sm:gap-2 sm:p-2.5">
-				{pictures.slice(0, 4).map((p, i) => (
-					<span key={i} className="flex min-h-0 min-w-0 items-center justify-center overflow-hidden">
-						{p}
-					</span>
-				))}
-				{badge}
-			</span>
-			<span className="flex min-w-0 flex-col px-0.5">
-				<span className="text-lg leading-tight text-foreground group-hover:text-rubric sm:text-xl">{name}</span>
-				<span className="text-[0.9375rem] text-muted-foreground">{count}</span>
-			</span>
-		</Link>
+		<button
+			type="button"
+			onClick={onOpen}
+			className={cn('group flex w-full min-w-0 flex-col text-left focus-visible:outline-none', className)}
+		>
+			<Card className="w-full gap-0 rounded-xl border border-border bg-card p-2.5 shadow-lift ring-0 transition-all duration-150 group-hover:border-gold group-hover:shadow-lift-high group-focus-visible:ring-2 group-focus-visible:ring-ring sm:p-3">
+				<CardContent className="gap-2.5 p-0">
+					<div className="grid grid-cols-2 gap-1.5 rounded-lg bg-muted/55 p-1.5 sm:gap-2 sm:p-2">
+						{pictures.slice(0, 4).map((p, i) => (
+							<div key={i} className="min-w-0">
+								{p}
+							</div>
+						))}
+					</div>
+					<div className="flex min-w-0 flex-col gap-0.5 px-0.5 pt-0.5">
+						<span className="line-clamp-2 text-lg leading-tight text-foreground group-hover:text-rubric sm:text-xl">{name}</span>
+						<span className="text-[0.9375rem] text-muted-foreground">{count}</span>
+					</div>
+				</CardContent>
+			</Card>
+		</button>
 	);
 }

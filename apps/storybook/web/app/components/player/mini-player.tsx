@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Moon, Pause, Play, X } from 'lucide-react';
 import { usePlayer, useCurrentTime } from '~/audio/player';
@@ -13,9 +13,8 @@ function onOwnPage(href: string, pathname: string) {
 }
 
 /**
- * The player docked at the foot of every other page while something is loaded: its picture, what it is, play or
- * pause, and a cross to put it away. Pressing the picture or title goes back to the book (the music opens its full
- * controls). A thin bar along its top shows how far it has played.
+ * The player docked at the foot of the app frame whenever something is loaded on another page: its picture, what it is,
+ * play or pause, and a cross to put it away. A thin bar along its top shows how far it has played.
  */
 export function MiniPlayer() {
 	const player = usePlayer();
@@ -24,16 +23,14 @@ export function MiniPlayer() {
 	const { program, track } = player;
 	const visible = Boolean(program && track && !onOwnPage(program.href, pathname));
 	const sleep = useSleepStatus(program?.kind === 'audiobook' ? 'chapter' : 'piece');
-	// Its height, for anything else held at the foot of the page (the reader's controls sit just above it).
-	useEffect(() => {
-		document.documentElement.style.setProperty('--dock-h', visible ? 'calc(var(--spacing-dock) + 3px + env(safe-area-inset-bottom, 0px))' : '0px');
-	}, [visible]);
 	return (
 		<>
-			{/* Room at the foot of the page, so the player never covers its end. */}
-			{visible && <div className="h-[calc(var(--spacing-dock)+3px+env(safe-area-inset-bottom,0px))]" aria-hidden="true" />}
 			{visible && program && track && (
-				<section aria-label="Now playing" className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-double border-gold bg-paper pb-safe" data-testid="mini-player">
+				<section
+					aria-label="Now playing"
+					className="relative z-40 shrink-0 border-t-[3px] border-double border-gold bg-paper pb-safe"
+					data-testid="mini-player"
+				>
 					<Progress />
 					<div className="mx-auto flex h-dock max-w-6xl items-center gap-3 px-3 sm:px-6">
 						{(() => {

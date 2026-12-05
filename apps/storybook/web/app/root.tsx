@@ -1,11 +1,12 @@
-import { useEffect } from 'react';
-import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { isRouteErrorResponse, Link, Links, Meta, Outlet, Scripts, useLocation } from 'react-router';
 import type { Route } from './+types/root';
 import { AudioPlayerProvider } from '~/audio/player';
 import { Notice } from '~/components/notice';
 import { MiniPlayer } from '~/components/player/mini-player';
 import { SiteHeader } from '~/components/site-header';
 import { buttonVariants } from '~/components/ui/button';
+import { ScrollArea } from '~/components/ui/scroll-area';
 import { PAPER, THEME_SCRIPT } from '~/lib/theme';
 import './app.css';
 
@@ -14,7 +15,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 		<html lang="en" suppressHydrationWarning>
 			<head>
 				<meta charSet="utf-8" />
-				<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<meta name="color-scheme" content="light dark" />
 				<meta name="theme-color" content={PAPER.day} />
 				<meta name="mobile-web-app-capable" content="yes" />
@@ -27,9 +28,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				<Meta />
 				<Links />
 			</head>
-			<body className="min-h-dvh antialiased">
+			<body className="h-dvh overflow-hidden antialiased">
 				{children}
-				<ScrollRestoration />
 				<Scripts />
 			</body>
 		</html>
@@ -49,21 +49,46 @@ function useServiceWorker() {
 	}, []);
 }
 
-/** Every page: the header, the page, and the player that outlives them all. */
+/**
+ * The fixed app frame: a non-scrolling header at top, a Base UI ScrollArea in the middle, and the docked mini-player
+ * at the foot. Keeping window non-scrolling avoids iOS Safari's top scroll-edge blur overlapping the header.
+ */
+function AppFrame({ children }: { children: React.ReactNode }) {
+	const { pathname } = useLocation();
+	const viewportRef = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		viewportRef.current?.scrollTo({ top: 0 });
+	}, [pathname]);
+	return (
+		<div className="flex h-dvh flex-col overflow-hidden bg-paper">
+			<SiteHeader />
+			<ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1">
+				{children}
+			</ScrollArea>
+			<MiniPlayer />
+		</div>
+	);
+}
+
+/** Every page: the header, the scrolling page, and the player that outlives them all. */
 export default function App() {
 	useServiceWorker();
 	return (
 		<AudioPlayerProvider>
-			<SiteHeader />
-			<Outlet />
-			<MiniPlayer />
+			<AppFrame>
+				<Outlet />
+			</AppFrame>
 		</AudioPlayerProvider>
 	);
 }
 
-/** Before the library has loaded: the header, so the page never opens blank and nothing moves when it arrives. */
+/** Before the library has loaded: the header inside the app frame, so nothing shifts when the library arrives. */
 export function HydrateFallback() {
-	return <SiteHeader />;
+	return (
+		<div className="flex h-dvh flex-col overflow-hidden bg-paper">
+			<SiteHeader />
+		</div>
+	);
 }
 
 /** A page or book that is not here: still the header, so the shelves are a press away. */
@@ -72,18 +97,19 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 	const noLibrary = isRouteErrorResponse(error) && error.statusText === 'No library';
 	return (
 		<AudioPlayerProvider>
-			<SiteHeader />
-			{noLibrary ? (
-				<Notice title="No books yet" text="This Storybook has no library built. Add a media folder and run pnpm storybook:content." />
-			) : status === 404 ? (
-				<Notice title="Not found" text="That page or book is not in this Storybook.">
-					<Link to="/" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
-						Back to the books
-					</Link>
-				</Notice>
-			) : (
-				<Notice title="Something went wrong" text="Please reload the page." />
-			)}
+			<AppFrame>
+				{noLibrary ? (
+					<Notice title="No books yet" text="This Storybook has no library built. Add a media folder and run pnpm storybook:content." />
+				) : status === 404 ? (
+					<Notice title="Not found" text="That page or book is not in this Storybook.">
+						<Link to="/" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+							Back to the books
+						</Link>
+					</Notice>
+				) : (
+					<Notice title="Something went wrong" text="Please reload the page." />
+				)}
+			</AppFrame>
 		</AudioPlayerProvider>
 	);
 }

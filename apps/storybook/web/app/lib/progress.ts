@@ -98,3 +98,16 @@ export function placeText(place: Place): string {
 	if (place.page === undefined || place.pages === undefined) return 'Begun';
 	return place.page === 0 ? 'At the title page' : `Page ${place.page} of ${place.pages - 1}`;
 }
+
+/** Progress through a book or audiobook as a whole number 0..100 for the Progress bar. */
+export function placePercent(place: Place | undefined, totalChapters?: number): number {
+	if (!place) return 0;
+	if (place.done) return 100;
+	if (place.kind === 'book') {
+		const last = (place.pages ?? 1) - 1;
+		if (last <= 0 || place.page === undefined) return 0;
+		return Math.round(Math.min(1, Math.max(0, place.page / last)) * 100);
+	}
+	if (!totalChapters || totalChapters <= 0) return 0;
+	return Math.round(Math.min(1, Math.max(0, place.index / totalChapters)) * 100);
+}

@@ -73,6 +73,8 @@ export default defineConfig({
 			'@base-ui/react/button',
 			'@base-ui/react/dialog',
 			'@base-ui/react/merge-props',
+			'@base-ui/react/progress',
+			'@base-ui/react/scroll-area',
 			'@base-ui/react/slider',
 			'@base-ui/react/tabs',
 			'@base-ui/react/toggle',
