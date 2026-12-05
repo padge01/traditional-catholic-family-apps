@@ -88,3 +88,4 @@ export function loadMass(id: string | undefined): Promise<Mass | undefined> {
 
 export const dayMediaUri = (file: string) => `/media/${file}`;
 export const rosaryMediaUri = (art: string) => `/media/rosary/${art}`;
+export const jesseMediaUri = (art: string) => `/media/jesse-tree/${art}`;

@@ -12,6 +12,8 @@ const ICONS = {
 	check: { size: [12, 12], rects: [[2, 6, 1, 1], [3, 7, 1, 1], [4, 8, 1, 1], [5, 7, 1, 1], [6, 6, 1, 1], [7, 5, 1, 1], [8, 4, 1, 1], [9, 3, 1, 1]] },
 	/** A decade of the Rosary: ten beads, the medal, and the crucifix. */
 	beads: { size: [12, 12], rects: [[4, 0, 1, 1], [7, 0, 1, 1], [2, 1, 1, 1], [9, 1, 1, 1], [1, 3, 1, 1], [10, 3, 1, 1], [2, 5, 1, 1], [9, 5, 1, 1], [4, 6, 1, 1], [7, 6, 1, 1], [5, 7, 2, 1], [5, 8, 2, 4], [3, 9, 6, 1]] },
+	/** The Jesse Tree: a shoot rising from the stump of Jesse, with three leaves. */
+	tree: { size: [12, 12], rects: [[5, 0, 2, 1], [4, 1, 4, 1], [3, 2, 6, 2], [4, 4, 4, 1], [1, 4, 2, 1], [0, 5, 3, 1], [9, 4, 2, 1], [9, 5, 3, 1], [5, 5, 2, 4], [3, 6, 2, 1], [7, 6, 2, 1], [2, 9, 8, 1], [3, 10, 6, 2]] },
 	/** Abstinence: an outline fish, on the type's own pixel grid. */
 	fish: { size: [9, 6], rects: [[3, 0, 4, 1], [3, 5, 4, 1], [2, 1, 1, 1], [7, 1, 1, 1], [2, 4, 1, 1], [7, 4, 1, 1], [8, 2, 1, 2], [0, 1, 1, 1], [0, 4, 1, 1], [1, 2, 1, 2], [6, 2, 1, 1]] }
 } satisfies Record<string, { size: [number, number]; rects: Rect[] }>;

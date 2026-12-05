@@ -1,3 +1,4 @@
+import { JESSE_TREE, jesseDayForDate } from '@oremus/content/jesse-tree';
 import { collectOf, gospelOf } from '@oremus/content/readings';
 import type { Day, Picture } from '@oremus/content/schema';
 import { useState } from 'react';
@@ -142,8 +143,9 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 				</div>
 			)}
 
-			<div className="flex max-w-[64ch] flex-col gap-6 wide:py-10">
+			<div className="flex min-w-0 max-w-[64ch] flex-col gap-6 wide:py-10">
 				{d.title && <p className="-mb-2 font-heading text-[1.375rem] leading-tight text-muted-foreground">{d.title}</p>}
+				<JesseTreeLink date={date} />
 				{/* The day opens on the children's story and what to look for in the picture; the Gospel and Collect of the day's
 				    Mass are one press away. The two look like the Rosary's choice of mysteries: the one being read is filled in. */}
 				<Tabs defaultValue="story" className="gap-6">
@@ -208,6 +210,25 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 			</div>
 			<BottomRail date={date} next={next} mysteries={mysteries} />
 		</main>
+	);
+}
+
+/** From December 1 to 25, the day's Jesse Tree: its number and title, one press away. */
+function JesseTreeLink({ date }: { date: string }) {
+	const n = jesseDayForDate(date);
+	if (n === null) return null;
+	return (
+		<Link
+			to={date === today() ? '/jesse-tree' : `/jesse-tree?date=${date}`}
+			className={cn(buttonVariants({ variant: 'outline' }), 'h-11 w-fit max-w-full justify-start gap-2.5 px-3.5 text-base text-foreground')}
+		>
+			<PixelIcon name="tree" className="shrink-0 text-rubric" />
+			<span className="truncate">
+				<span className="text-rubric">Jesse Tree · Day {n}: </span>
+				{JESSE_TREE[n - 1].title}
+			</span>
+			<PixelIcon name="right" scale={1} className="shrink-0" />
+		</Link>
 	);
 }
 

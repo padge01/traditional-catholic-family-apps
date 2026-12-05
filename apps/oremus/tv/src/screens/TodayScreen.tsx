@@ -44,11 +44,20 @@ export interface TodayScreenProps {
 	onChangeDate: (iso: string) => void;
 	onOpenRosary: () => void;
 	onOpenCalendar: () => void;
+	onOpenJesseTree: () => void;
 	mode: Mode;
 	onToggleMode: () => void;
 }
 
-export function TodayScreen({ date, onChangeDate, onOpenRosary, onOpenCalendar, mode, onToggleMode }: TodayScreenProps) {
+export function TodayScreen({
+	date,
+	onChangeDate,
+	onOpenRosary,
+	onOpenCalendar,
+	onOpenJesseTree,
+	mode,
+	onToggleMode
+}: TodayScreenProps) {
 	const isScreenFocused = useIsFocused();
 	const [day, setDay] = useState<Day | null>(null);
 	const [nextDay, setNextDay] = useState<Day | null>(null);
@@ -141,6 +150,7 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, onOpenCalendar, 
 									<PixelIcon name="calendar" className="bg-foreground" scale={2} />
 									<Text className="text-[17px] text-foreground">Calendar</Text>
 								</Button>
+								<Button variant="ghost" size="sm" label="Jesse Tree" onPress={onOpenJesseTree} />
 								<Button
 									variant="ghost"
 									size="sm"

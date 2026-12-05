@@ -7,6 +7,8 @@
 @font-face { font-family: 'Alagard'; src: url('./assets/AlagardLectern.ttf') format('truetype'); font-display: block; }
 
 @custom-variant dark (&:is(.dark *));
+/* A computer screen tall enough for a list under a picture (the Jesse Tree's 25 days); shorter ones open the list in a sheet. */
+@custom-variant tall (@media (min-width: 67.5rem) and (min-height: 50rem));
 
 @theme inline {
   --font-heading: 'Jacquard', Georgia, serif;
