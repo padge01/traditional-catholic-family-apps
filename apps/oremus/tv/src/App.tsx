@@ -14,7 +14,7 @@ import { Text } from './components/ui/text';
 import { loadDay, validIso } from './content';
 import { configureTVRemote, emitRemoteAction, type RemoteAction } from './lib/remote';
 import { cn } from './lib/utils';
-import { MassScreen } from './screens/MassScreen';
+import { CalendarScreen } from './screens/CalendarScreen';
 import { RosaryScreen } from './screens/RosaryScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { FONTS, type Mode } from './theme';
@@ -36,13 +36,13 @@ function initialDateFromUrl(): string {
 function initialScreenFromUrl(): keyof RootStackParamList {
 	if (Platform.OS !== 'web' || typeof window === 'undefined') return 'Today';
 	const screen = new URLSearchParams(window.location.search).get('screen');
-	return screen === 'rosary' ? 'Rosary' : screen === 'mass' ? 'Mass' : 'Today';
+	return screen === 'rosary' ? 'Rosary' : screen === 'calendar' ? 'Calendar' : 'Today';
 }
 
 type RootStackParamList = {
 	Today: undefined;
 	Rosary: undefined;
-	Mass: undefined;
+	Calendar: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -103,7 +103,7 @@ export default function App() {
 							date={date}
 							onChangeDate={setDate}
 							onOpenRosary={() => navigation.navigate('Rosary')}
-							onOpenMass={() => navigation.navigate('Mass')}
+							onOpenCalendar={() => navigation.navigate('Calendar')}
 							mode={mode}
 							onToggleMode={() => setMode((m) => (m === 'dark' ? 'light' : 'dark'))}
 						/>
@@ -121,15 +121,20 @@ export default function App() {
 						/>
 					)}
 				</Stack.Screen>
-				<Stack.Screen name="Mass">
-					{({ navigation }) => (
-						<MassScreen
-							date={date}
-							onBackToToday={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Today'))}
-							mode={mode}
-							onSetMode={setMode}
-						/>
-					)}
+				<Stack.Screen name="Calendar">
+					{({ navigation }) => {
+						const backToToday = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Today'));
+						return (
+							<CalendarScreen
+								date={date}
+								onOpenDay={(iso) => {
+									setDate(iso);
+									backToToday();
+								}}
+								onBack={backToToday}
+							/>
+						);
+					}}
 				</Stack.Screen>
 			</Stack.Navigator>
 		</NavigationContainer>

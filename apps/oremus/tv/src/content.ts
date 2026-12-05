@@ -50,6 +50,14 @@ export async function loadDay(iso: string): Promise<Day | undefined> {
 	return (await loadYear(y)).get(iso);
 }
 
+/** Every day of one month (month 1–12), in date order; empty outside the bundled years. */
+export async function loadMonth(year: number, month: number): Promise<Day[]> {
+	if (year < 2026 || year > 2040) return [];
+	const prefix = `${year}-${String(month).padStart(2, '0')}-`;
+	const days = [...(await loadYear(year)).values()].filter((d) => d.date.startsWith(prefix));
+	return days.sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function loadPicture(id: string | undefined): Promise<Picture | undefined> {
 	if (!id) return Promise.resolve(undefined);
 	if (!picturesPromise) {

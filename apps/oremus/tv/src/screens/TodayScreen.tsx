@@ -43,12 +43,12 @@ export interface TodayScreenProps {
 	date: string;
 	onChangeDate: (iso: string) => void;
 	onOpenRosary: () => void;
-	onOpenMass: () => void;
+	onOpenCalendar: () => void;
 	mode: Mode;
 	onToggleMode: () => void;
 }
 
-export function TodayScreen({ date, onChangeDate, onOpenRosary, onOpenMass, mode, onToggleMode }: TodayScreenProps) {
+export function TodayScreen({ date, onChangeDate, onOpenRosary, onOpenCalendar, mode, onToggleMode }: TodayScreenProps) {
 	const isScreenFocused = useIsFocused();
 	const [day, setDay] = useState<Day | null>(null);
 	const [nextDay, setNextDay] = useState<Day | null>(null);
@@ -137,6 +137,10 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, onOpenMass, mode
 								{!isToday && (
 									<Button variant="ghost" size="sm" label="Today" onPress={() => onChangeDate(todayIso())} />
 								)}
+								<Button variant="ghost" size="sm" onPress={onOpenCalendar} accessibilityLabel="Calendar">
+									<PixelIcon name="calendar" className="bg-foreground" scale={2} />
+									<Text className="text-[17px] text-foreground">Calendar</Text>
+								</Button>
 								<Button
 									variant="ghost"
 									size="sm"
@@ -199,39 +203,28 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, onOpenMass, mode
 										) : null}
 									</View>
 
-									{/* Reading choice + the way into the full Mass, in one horizontal focus row */}
-									<SpatialNavigationView direction="horizontal">
-										<View className="flex-row items-center justify-between gap-3">
-											<View className="flex-row items-center gap-3">
-												{gospel ? (
-													<ToggleGroup
-														options={READING_TABS}
-														value={tab}
-														onValueChange={(next) => {
-															setTab(next);
-															setGospelPage(0);
-														}}
-														compact
-														accessibilityLabel="Reading view"
-													/>
-												) : (
-													<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
-												)}
-												{mass ? (
-													<Button variant="outline" size="sm" onPress={onOpenMass} accessibilityLabel="Full Mass of the day">
-														<Text className="text-[17px] text-foreground">Full Mass</Text>
-														<PixelIcon name="right" className="bg-foreground" scale={2} />
-													</Button>
-												) : null}
-											</View>
+									<View className="flex-row items-center justify-between gap-3">
+										{gospel ? (
+											<ToggleGroup
+												options={READING_TABS}
+												value={tab}
+												onValueChange={(next) => {
+													setTab(next);
+													setGospelPage(0);
+												}}
+												compact
+												accessibilityLabel="Reading view"
+											/>
+										) : (
+											<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
+										)}
 
-											{tab === 'gospel' && gospelPages.length > 1 && (
-												<Text className="text-[17px] text-muted-foreground">
-													Page {clampedGospelPage + 1} of {gospelPages.length}
-												</Text>
-											)}
-										</View>
-									</SpatialNavigationView>
+										{tab === 'gospel' && gospelPages.length > 1 && (
+											<Text className="text-[17px] text-muted-foreground">
+												Page {clampedGospelPage + 1} of {gospelPages.length}
+											</Text>
+										)}
+									</View>
 
 									{/* Story or Gospel content */}
 									{tab === 'story' ? (

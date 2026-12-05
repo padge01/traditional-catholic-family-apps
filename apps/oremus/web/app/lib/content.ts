@@ -30,6 +30,11 @@ export async function day(iso: string): Promise<Day | undefined> {
 	return (await year(Number(iso.slice(0, 4)))).get(iso);
 }
 
+/** Every day of a month (`yyyy-MM`) in the Ordo, in order. */
+export async function monthDays(month: string): Promise<Day[]> {
+	return [...(await year(Number(month.slice(0, 4)))).values()].filter((d) => d.date.startsWith(`${month}-`)).sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export function picture(id: string | undefined): Promise<Picture | undefined> {
 	if (!pictures) {
 		pictures = json('pictures.json').then((d) => v.parse(Pictures, d));
