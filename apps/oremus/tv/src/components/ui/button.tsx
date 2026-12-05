@@ -58,7 +58,8 @@ export interface ButtonProps extends VariantProps<typeof buttonVariants> {
 
 /**
  * React Native Reusables Button wired directly to `react-tv-space-navigation`:
- * - `SpatialNavigationFocusableView` owns focus, click/select, and button accessibility role (no nested buttons).
+ * - Always keeps its `SpatialNavigationFocusableView` mounted (even when disabled, acting as a no-op) so LRUD
+ *   never reorders sibling focus slots or bounces focus unexpectedly when a control disables on the last page.
  * - Focused buttons wear a crisp 2px outer focus ring + subtle surface lift with zero layout shift.
  */
 export function Button({
@@ -73,44 +74,35 @@ export function Button({
 	textClassName,
 	accessibilityLabel
 }: ButtonProps) {
-	const renderInner = (isFocused: boolean) => (
-		<View
-			className={cn(
-				'rounded-[7px] border-2 p-[2px]',
-				isFocused && !disabled ? 'border-ring' : 'border-transparent',
-				disabled && 'opacity-35'
-			)}
-		>
-			<TextClassContext.Provider value={cn(buttonTextVariants({ variant, size }), textClassName)}>
-				<View
-					className={cn(
-						buttonVariants({ variant, size }),
-						isFocused && !disabled && variant !== 'default' && 'border-transparent bg-focus-bg',
-						className
-					)}
-				>
-					{children ?? <Text numberOfLines={1}>{label}</Text>}
-				</View>
-			</TextClassContext.Provider>
-		</View>
-	);
-
-	if (disabled) {
-		return (
-			<View accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityState={{ disabled: true }}>
-				{renderInner(false)}
-			</View>
-		);
-	}
-
 	const node = (
 		<SpatialNavigationFocusableView
-			onSelect={onPress}
+			onSelect={disabled ? undefined : onPress}
 			viewProps={{
-				accessibilityLabel: accessibilityLabel ?? label
+				accessibilityLabel: accessibilityLabel ?? label,
+				accessibilityState: { disabled }
 			}}
 		>
-			{({ isFocused }) => renderInner(isFocused)}
+			{({ isFocused }) => (
+				<View
+					className={cn(
+						'rounded-[7px] border-2 p-[2px]',
+						isFocused ? 'border-ring' : 'border-transparent',
+						disabled && 'opacity-45'
+					)}
+				>
+					<TextClassContext.Provider value={cn(buttonTextVariants({ variant, size }), textClassName)}>
+						<View
+							className={cn(
+								buttonVariants({ variant, size }),
+								isFocused && !disabled && variant !== 'default' && 'border-transparent bg-focus-bg',
+								className
+							)}
+						>
+							{children ?? <Text numberOfLines={1}>{label}</Text>}
+						</View>
+					</TextClassContext.Provider>
+				</View>
+			)}
 		</SpatialNavigationFocusableView>
 	);
 

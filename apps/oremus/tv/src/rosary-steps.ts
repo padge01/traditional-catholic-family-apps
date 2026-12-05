@@ -91,12 +91,12 @@ export function nextStepLabel(plan: RosaryPlan, stepIndex: number): string {
 	if (next.partIndex !== cur.partIndex) {
 		return `Next: ${plan.parts[next.partIndex].label}`;
 	}
-	if (next.kind === 'opening-hail-mary') return `Hail Mary (${next.bead} of 3)`;
-	if (next.kind === 'decade-hail-mary') return `Hail Mary (${next.bead} of 10)`;
-	if (next.kind === 'decade-glory-fatima') return 'Glory Be & Fatima';
-	if (next.kind === 'opening-glory-be') return 'Glory Be';
-	if (next.kind === 'opening-our-father') return 'Our Father';
-	if (next.kind === 'salve-page') return 'Closing prayer';
-	if (next.kind === 'after-page') return `Next page (${next.pageIndex + 1}/${next.totalPages})`;
-	return next.label;
+	if (next.kind === 'opening-hail-mary') return `Next: Hail Mary ${next.bead} of 3`;
+	if (next.kind === 'decade-hail-mary') return `Next: Hail Mary ${next.bead} of 10`;
+	if (next.kind === 'decade-glory-fatima') return 'Next: Glory Be & Fatima';
+	if (next.kind === 'opening-glory-be') return 'Next: Glory Be';
+	if (next.kind === 'opening-our-father') return 'Next: Our Father';
+	if (next.kind === 'salve-page') return 'Next: Closing prayer';
+	if (next.kind === 'after-page') return `Next: Page ${next.pageIndex + 1} of ${next.totalPages}`;
+	return `Next: ${next.label}`;
 }

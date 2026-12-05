@@ -47,19 +47,23 @@ export function configureTVRemote() {
 					if (e.altKey || e.ctrlKey || e.metaKey) return;
 					if (e.key === 'Escape' || e.key === 'Backspace') {
 						e.preventDefault();
+						e.stopPropagation();
 						dispatchBack();
 						return;
 					}
 					const dir = WEB_KEY_TO_DIRECTION[e.key];
 					if (dir) {
 						e.preventDefault();
+						e.stopPropagation();
+						// Keep browser focus clear so Enter/Space only fires LRUD's onSelect, never a stale DOM button click.
+						if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 						lrudCb(dir);
 					}
 				};
-				window.addEventListener('keydown', onKeyDown);
+				window.addEventListener('keydown', onKeyDown, true);
 				return () => {
 					lrudListeners.delete(lrudCb);
-					window.removeEventListener('keydown', onKeyDown);
+					window.removeEventListener('keydown', onKeyDown, true);
 				};
 			}
 

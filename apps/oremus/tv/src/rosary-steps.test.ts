@@ -14,7 +14,7 @@ describe('buildRosaryPlan', () => {
 		// Next label transitions cleanly from bead 10 to Glory Be & Fatima, then to Second decade
 		const dec1Bead10 = plan.partStartIndex['mystery-1'] + 10;
 		expect(plan.steps[dec1Bead10].kind).toBe('decade-hail-mary');
-		expect(nextStepLabel(plan, dec1Bead10)).toBe('Glory Be & Fatima');
+		expect(nextStepLabel(plan, dec1Bead10)).toBe('Next: Glory Be & Fatima');
 		expect(nextStepLabel(plan, dec1Bead10 + 1)).toBe('Next: Second decade');
 	});
 

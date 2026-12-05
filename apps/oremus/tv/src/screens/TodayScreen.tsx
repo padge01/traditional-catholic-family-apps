@@ -160,7 +160,7 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, mode, onToggleMo
 	const season = seasonLabel(day);
 	const gospel = mass ? gospelOf(mass) : undefined;
 	const collect = mass ? collectOf(mass) : undefined;
-	const gospelPages = gospel ? paginateMissalLines(gospel.lines, 520) : [];
+	const gospelPages = gospel ? paginateMissalLines(gospel.lines, 500) : [];
 	const clampedGospelPage = Math.min(gospelPage, Math.max(0, gospelPages.length - 1));
 
 	const prevIso = shiftIso(date, -1);
@@ -177,9 +177,9 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, mode, onToggleMo
 				<Ribbon color={day.color} />
 
 				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-					{/* Top Header — balanced with hanging liturgical ribbon at top-left */}
+					{/* Top Header with TV overscan safe margin */}
 					<SpatialNavigationView direction="horizontal">
-						<View className="w-full flex-row items-center justify-between py-2.5 pl-[74px] pr-6">
+						<View className="w-full flex-row items-center justify-between py-3 pl-[76px] pr-9">
 							<View className="flex-row items-center gap-4">
 								<View className="flex-row items-center gap-1">
 									<Image source={oremusO} style={{ width: 28, height: 28 }} resizeMode="contain" />
@@ -208,12 +208,12 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, mode, onToggleMo
 
 					<GoldRule />
 
-					{/* Main 2-column stage */}
-					<View className="flex-1 flex-row gap-11 px-11 py-6">
-						{/* Left column: Gilded framed art */}
-						<View className="h-full w-[42%]">
-							{art ? (
-								<SpatialNavigationView direction="horizontal" style={{ flex: 1 }}>
+					{/* Main 2-column stage wrapped in a horizontal spatial view so Right from Painting reaches Story/Gospel */}
+					<SpatialNavigationView direction="horizontal" style={{ flex: 1 }}>
+						<View className="flex-1 flex-row gap-11 px-11 py-5">
+							{/* Left column: Gilded framed art */}
+							<View className="h-full w-[42%]">
+								{art ? (
 									<Frame
 										uri={dayMediaUri(art.file)}
 										width={art.w}
@@ -222,91 +222,94 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, mode, onToggleMo
 										subtitle={art.by}
 										onPress={() => setArtOpen(true)}
 									/>
-								</SpatialNavigationView>
-							) : (
-								<View className="flex-1 items-center justify-center border border-gold bg-card">
-									<Text className="font-heading text-[32px] text-muted-foreground">{feastName(day)}</Text>
-								</View>
-							)}
-						</View>
-
-						{/* Right column: Feast details + Story / Gospel tabs */}
-						<View className="flex-1 justify-center gap-4 pr-2">
-							<View className="gap-1.5">
-								<Text numberOfLines={2} className="font-heading text-[42px] leading-[46px] text-foreground">
-									{feastName(day)}
-								</Text>
-								<View className="flex-row flex-wrap items-center gap-2">
-									<Text className="text-[18px] text-rubric">
-										{RANKS[day.rank]} · {COLORS[day.color]}
-									</Text>
-									{day.abstinence && (
-										<View className="flex-row items-center gap-1.5">
-											<PixelIcon name="fish" className="bg-rubric" scale={2} />
-											<Text className="text-[17px] text-rubric">Abstinence</Text>
-										</View>
-									)}
-									{day.fast && <Text className="text-[17px] text-rubric">· Fast</Text>}
-								</View>
-								{comms.length > 0 ? (
-									<Text numberOfLines={2} className="text-[16px] text-muted-foreground">
-										Commemoration: {comms.join(' · ')}
-									</Text>
-								) : null}
-							</View>
-
-							<View className="flex-row items-center justify-between gap-3">
-								{gospel ? (
-									<ToggleGroup
-										options={READING_TABS}
-										value={tab}
-										onValueChange={(next) => {
-											setTab(next);
-											setGospelPage(0);
-										}}
-										compact
-										accessibilityLabel="Reading view"
-									/>
 								) : (
-									<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
-								)}
-
-								{tab === 'gospel' && gospelPages.length > 1 && (
-									<Text className="text-[17px] text-muted-foreground">
-										Page {clampedGospelPage + 1} of {gospelPages.length}
-									</Text>
+									<View className="flex-1 items-center justify-center border border-gold bg-card">
+										<Text className="font-heading text-[32px] text-muted-foreground">{feastName(day)}</Text>
+									</View>
 								)}
 							</View>
 
-							{/* Story or Gospel content */}
-							{tab === 'story' ? (
-								<View className="gap-3.5">
-									{story ? (
-										<DropCapText text={story} />
-									) : collect ? (
-										<MissalBlock lines={collect} withInitial />
-									) : (
-										<Text className="text-[21px] text-muted-foreground">No story is written for this day.</Text>
-									)}
-									{art?.note ? (
-										<View className="mt-1 border-t border-border pt-3">
-											<Text className="text-[19px] leading-[28px] text-foreground">
-												<Text className="text-rubric">Look closely: </Text>
-												{art.note}
+							{/* Right column: Feast details + Story / Gospel tabs + always-ordered pagination slot */}
+							<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
+								<View className="flex-1 justify-start gap-4 pr-2 pt-3">
+									<View className="gap-1.5">
+										<Text numberOfLines={2} className="font-heading text-[40px] leading-[44px] text-foreground">
+											{feastName(day)}
+										</Text>
+										<View className="flex-row flex-wrap items-center gap-2">
+											<Text className="text-[18px] text-rubric">
+												{RANKS[day.rank]} · {COLORS[day.color]}
 											</Text>
+											{day.abstinence && (
+												<View className="flex-row items-center gap-1.5">
+													<PixelIcon name="fish" className="bg-rubric" scale={2} />
+													<Text className="text-[17px] text-rubric">Abstinence</Text>
+												</View>
+											)}
+											{day.fast && <Text className="text-[17px] text-rubric">· Fast</Text>}
 										</View>
-									) : null}
-								</View>
-							) : (
-								<View className="gap-3.5">
-									{gospelPages[clampedGospelPage] ? (
-										<MissalBlock lines={gospelPages[clampedGospelPage]} withInitial={clampedGospelPage === 0} />
+										{comms.length > 0 ? (
+											<Text numberOfLines={2} className="text-[16px] text-muted-foreground">
+												Commemoration: {comms.join(' · ')}
+											</Text>
+										) : null}
+									</View>
+
+									<View className="flex-row items-center justify-between gap-3">
+										{gospel ? (
+											<ToggleGroup
+												options={READING_TABS}
+												value={tab}
+												onValueChange={(next) => {
+													setTab(next);
+													setGospelPage(0);
+												}}
+												compact
+												accessibilityLabel="Reading view"
+											/>
+										) : (
+											<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
+										)}
+
+										{tab === 'gospel' && gospelPages.length > 1 && (
+											<Text className="text-[17px] text-muted-foreground">
+												Page {clampedGospelPage + 1} of {gospelPages.length}
+											</Text>
+										)}
+									</View>
+
+									{/* Story or Gospel content */}
+									{tab === 'story' ? (
+										<View className="gap-3.5">
+											{story ? (
+												<DropCapText text={story} />
+											) : collect ? (
+												<MissalBlock lines={collect} withInitial />
+											) : (
+												<Text className="text-[21px] text-muted-foreground">No story is written for this day.</Text>
+											)}
+											{art?.note ? (
+												<View className="mt-1 border-t border-border pt-3">
+													<Text className="text-[19px] leading-[28px] text-foreground">
+														<Text className="text-rubric">Look closely: </Text>
+														{art.note}
+													</Text>
+												</View>
+											) : null}
+										</View>
 									) : (
-										<Text className="text-[21px] text-muted-foreground">No Gospel text is bundled for this feast.</Text>
+										<View className="gap-3">
+											{gospelPages[clampedGospelPage] ? (
+												<MissalBlock lines={gospelPages[clampedGospelPage]} withInitial={clampedGospelPage === 0} />
+											) : (
+												<Text className="text-[21px] text-muted-foreground">No Gospel text is bundled for this feast.</Text>
+											)}
+										</View>
 									)}
 
-									{gospelPages.length > 1 && (
-										<SpatialNavigationView direction="horizontal">
+									{/* Permanently mounted pagination container right below the text so LRUD keeps exact top-to-bottom order */}
+									<SpatialNavigationView direction="horizontal">
+										{tab === 'gospel' && gospelPages.length > 1 ? (
 											<View className="flex-row items-center gap-3 pt-1">
 												<Button
 													variant="outline"
@@ -323,18 +326,20 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, mode, onToggleMo
 													onPress={() => setGospelPage((p) => Math.min(gospelPages.length - 1, p + 1))}
 												/>
 											</View>
-										</SpatialNavigationView>
-									)}
+										) : (
+											<View />
+										)}
+									</SpatialNavigationView>
 								</View>
-							)}
+							</SpatialNavigationView>
 						</View>
-					</View>
+					</SpatialNavigationView>
 
 					<GoldRule />
 
-					{/* Calm bottom rail — equal-width left/right wings so the primary Rosary CTA stays dead-center */}
+					{/* Bottom rail with TV overscan safe margin and equal-width left/right wings */}
 					<SpatialNavigationView direction="horizontal">
-						<View className="w-full flex-row items-center px-6 py-2">
+						<View className="w-full flex-row items-center px-9 py-3">
 							<View className="flex-1 items-start">
 								<Button variant="ghost" disabled={!hasPrev} onPress={() => onChangeDate(prevIso)} accessibilityLabel="Yesterday">
 									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
@@ -384,24 +389,29 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, mode, onToggleMo
 					</SpatialNavigationView>
 				</SpatialNavigationView>
 
-				{/* Full-screen art lightbox built on @rn-primitives/dialog */}
+				{/* Full-screen art lightbox strictly clamped inside the 1280×720 stage */}
 				{art && (
-					<TVDialog open={artOpen} onOpenChange={setArtOpen} contentClassName="flex-row items-center gap-9 p-10">
-						<View className="h-full flex-1">
+					<TVDialog
+						open={artOpen}
+						onOpenChange={setArtOpen}
+						backdrop="dark"
+						contentClassName="flex-row items-center gap-9 px-10 py-8"
+					>
+						<View className="min-h-0 h-full flex-1">
 							<Frame uri={dayMediaUri(art.file)} width={art.w} height={art.h} title={art.title} subtitle={art.by} />
 						</View>
-						<View className="w-[420px] justify-center gap-5">
+						<View className="w-[410px] justify-center gap-5">
 							<View className="gap-3">
-								<Text className="font-heading text-[36px] leading-[40px] text-foreground">{art.title}</Text>
+								<Text className="font-heading text-[34px] leading-[38px] text-foreground">{art.title}</Text>
 								{art.by ? <Text className="text-[18px] text-muted-foreground">{art.by}</Text> : null}
 								{art.kept ? <Text className="text-[16px] text-muted-foreground">{art.kept}</Text> : null}
 								{art.caption ? (
-									<Text className="mt-1.5 text-[20px] leading-[30px] text-foreground">{art.caption}</Text>
+									<Text className="mt-1 text-[19px] leading-[28px] text-foreground">{art.caption}</Text>
 								) : null}
 								{art.note ? (
-									<View className="mt-1 gap-3">
+									<View className="mt-1 gap-2.5">
 										<Separator />
-										<Text className="text-[20px] leading-[30px] text-foreground">
+										<Text className="text-[19px] leading-[28px] text-foreground">
 											<Text className="text-rubric">Look closely: </Text>
 											{art.note}
 										</Text>

@@ -15,6 +15,12 @@ import {
 	type Litany,
 	type RosarySetId
 } from '@oremus/content/rosary';
+import {
+	defaultVoiceId,
+	loadRosaryAudioCatalog,
+	voiceLang,
+	type RosaryAudioCatalog
+} from '../audio';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
 import { PaperBackground } from '../components/Paper';
@@ -25,12 +31,6 @@ import { TVDialog } from '../components/ui/dialog';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { ToggleGroup } from '../components/ui/toggle-group';
-import {
-	defaultVoiceId,
-	loadRosaryAudioCatalog,
-	voiceLang,
-	type RosaryAudioCatalog
-} from '../audio';
 import { rosaryMediaUri } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
@@ -39,7 +39,6 @@ import { buildRosaryPlan, nextStepLabel, type RosaryStep } from '../rosary-steps
 import type { Mode } from '../theme';
 
 const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth'] as const;
-const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const;
 const MARK = { V: '℣.', R: '℟.', all: '' } as const;
 
 type PrayerLines = { role: string; en: string; la: string }[];
@@ -194,8 +193,9 @@ function LitanyPageView({ litany, pageIndex, lang }: { litany: Litany; pageIndex
 }
 
 /**
- * Visual Rosary decade strand: Our Father bead — 10 Hail Mary beads — Glory Be bead.
- * Active bead wears a crisp gold ring and is always paired with an explicit text label (colour is never the only sign).
+ * Visual Rosary decade strand: Our Father bead — 10 Hail Mary beads — Glory Be diamond bead.
+ * The active bead is distinguished by shape (double-ringed with contrasting core dot) AND explicit text label,
+ * so colour is never the only sign in either Evening or Day mode.
  */
 function DecadeBeadStrand({ step }: { step: Extract<RosaryStep, { mysteryIndex: number }> }) {
 	const isOF = step.kind === 'decade-our-father';
@@ -205,16 +205,18 @@ function DecadeBeadStrand({ step }: { step: Extract<RosaryStep, { mysteryIndex: 
 	const label = isOF ? 'Our Father' : isGB ? 'Glory Be & Fatima' : `Hail Mary ${step.bead} of 10`;
 
 	return (
-		<View className="gap-2.5 border-y border-border py-3.5">
+		<View className="gap-2 border-y border-border py-3">
 			<View className="flex-row items-center justify-between">
 				<View className="flex-row items-center">
 					{/* Large Our Father bead */}
 					<View
 						className={cn(
 							'h-6 w-6 items-center justify-center rounded-full border-2',
-							isOF ? 'border-ring bg-gold' : 'border-gold bg-gold opacity-80'
+							isOF ? 'border-foreground bg-gold' : 'border-gold bg-gold opacity-80'
 						)}
-					/>
+					>
+						{isOF && <View className="h-2 w-2 rounded-full bg-background" />}
+					</View>
 					<View className="h-[1px] w-3.5 bg-gold opacity-55" />
 
 					{/* Ten Hail Mary beads */}
@@ -228,25 +230,29 @@ function DecadeBeadStrand({ step }: { step: Extract<RosaryStep, { mysteryIndex: 
 									className={cn(
 										'items-center justify-center rounded-full border-2',
 										active
-											? 'h-[22px] w-[22px] border-ring bg-primary'
+											? 'h-6 w-6 border-foreground bg-primary'
 											: done
 												? 'h-[18px] w-[18px] border-rubric bg-rubric'
 												: 'h-[18px] w-[18px] border-rubric bg-transparent opacity-60'
 									)}
-								/>
+								>
+									{active && <View className="h-2 w-2 rounded-full bg-primary-foreground" />}
+								</View>
 							);
 						})}
 					</View>
 
 					<View className="h-[1px] w-3.5 bg-gold opacity-55" />
 
-					{/* Glory Be & Fatima closing bead */}
+					{/* Glory Be & Fatima closing diamond bead */}
 					<View
 						className={cn(
-							'h-5 w-5 rotate-45 border-2',
-							isGB ? 'border-ring bg-gold' : 'border-gold bg-transparent opacity-70'
+							'h-5 w-5 rotate-45 items-center justify-center border-2',
+							isGB ? 'border-foreground bg-gold' : 'border-gold bg-transparent opacity-70'
 						)}
-					/>
+					>
+						{isGB && <View className="h-1.5 w-1.5 bg-background" />}
+					</View>
 				</View>
 
 				<Text className="text-[19px] text-rubric">{label}</Text>
@@ -261,19 +267,24 @@ function OpeningBeadStrand({ bead }: { bead: 1 | 2 | 3 }) {
 	return (
 		<View className="flex-row items-center justify-between border-y border-border py-3">
 			<View className="flex-row items-center gap-3">
-				{([1, 2, 3] as const).map((n) => (
-					<View
-						key={n}
-						className={cn(
-							'rounded-full border-2',
-							n === bead
-								? 'h-[22px] w-[22px] border-ring bg-primary'
-								: n < bead
-									? 'h-[18px] w-[18px] border-rubric bg-rubric'
-									: 'h-[18px] w-[18px] border-rubric bg-transparent opacity-60'
-						)}
-					/>
-				))}
+				{([1, 2, 3] as const).map((n) => {
+					const active = n === bead;
+					return (
+						<View
+							key={n}
+							className={cn(
+								'items-center justify-center rounded-full border-2',
+								active
+									? 'h-6 w-6 border-foreground bg-primary'
+									: n < bead
+										? 'h-[18px] w-[18px] border-rubric bg-rubric'
+										: 'h-[18px] w-[18px] border-rubric bg-transparent opacity-60'
+							)}
+						>
+							{active && <View className="h-2 w-2 rounded-full bg-primary-foreground" />}
+						</View>
+					);
+				})}
 			</View>
 			<Text className="text-[19px] text-rubric">
 				Hail Mary {bead} of 3 · for {virtues[bead - 1]}
@@ -371,9 +382,9 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 		<SpatialNavigationRoot isActive={isScreenFocused}>
 			<PaperBackground>
 				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-					{/* Truly centered top bar: equal flex-1 wings guarantee the title is mathematically dead-center */}
+					{/* Truly centered top bar with TV overscan safe margin */}
 					<SpatialNavigationView direction="horizontal">
-						<View className="w-full flex-row items-center px-6 py-2">
+						<View className="w-full flex-row items-center px-9 py-3">
 							<View className="flex-1 items-start">
 								<Button variant="ghost" size="sm" onPress={onBackToToday} accessibilityLabel="Back to Today">
 									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
@@ -402,11 +413,11 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 
 					<GoldRule />
 
-					{/* Main 2-column prayer room */}
-					<View className="flex-1 flex-row gap-11 px-10 py-5">
-						{/* Left column: Full-height mystery painting + quiet chapter bar */}
-						<View className="h-full w-[41%] justify-between gap-2.5">
-							<View className="flex-1">
+					{/* Main 2-column prayer room — right column is top-aligned so headings never jump between steps */}
+					<View className="flex-1 flex-row gap-11 px-11 py-4">
+						{/* Left column: Full-height mystery painting + crisp Arabic-numeral chapter bar */}
+						<View className="h-full w-[41%] justify-between gap-2">
+							<View className="min-h-0 flex-1">
 								<Frame
 									uri={rosaryMediaUri(painting.art)}
 									width={painting.w}
@@ -421,7 +432,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 								{['opening', 'mystery-1', 'mystery-2', 'mystery-3', 'mystery-4', 'mystery-5', 'after'].map((slot, idx) => {
 									const isActive = slot === 'after' ? part.group === 'after' : part.id === slot;
 									const isDone = slot === 'after' ? false : step.partIndex > idx;
-									const tag = slot === 'opening' ? 'Open' : slot === 'after' ? 'After' : ROMAN[idx - 1];
+									const tag = slot === 'opening' ? 'Open' : slot === 'after' ? 'After' : String(idx);
 									return (
 										<View
 											key={slot}
@@ -451,49 +462,49 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 							</View>
 						</View>
 
-						{/* Right column: Full guided prayer book page — never hidden in a modal */}
-						<View className="flex-1 justify-center pr-2">
+						{/* Right column: Top-aligned full guided prayer book page (steady heading Y across every step) */}
+						<View className="flex-1 justify-start pr-2 pt-3">
 							{/* OPENING PRAYERS */}
 							{step.kind === 'opening-creed' && (
-								<View className="gap-3.5">
+								<View className="gap-3">
 									<View className="gap-1">
-										<Text className="font-heading text-[36px] text-foreground">The opening prayers</Text>
+										<Text className="font-heading text-[34px] text-foreground">The opening prayers</Text>
 										<Text className="text-[18px] text-rubric">Sign of the Cross & Apostles’ Creed</Text>
 									</View>
-									<PrayerParagraphs lines={P.sign} lang={lang} sizeClass="text-[20px] leading-[28px]" />
+									<PrayerParagraphs lines={P.sign} lang={lang} sizeClass="text-[19px] leading-[27px]" />
 									<Separator />
-									<PrayerParagraphs lines={P.creed} lang={lang} sizeClass="text-[19px] leading-[27px]" />
+									<PrayerParagraphs lines={P.creed} lang={lang} sizeClass="text-[18px] leading-[26px]" />
 								</View>
 							)}
 
 							{step.kind === 'opening-our-father' && (
 								<View className="gap-4">
 									<View className="gap-1">
-										<Text className="font-heading text-[36px] text-foreground">Our Father</Text>
+										<Text className="font-heading text-[34px] text-foreground">Our Father</Text>
 										<Text className="text-[18px] text-rubric">Opening prayers · for the intentions of the Sovereign Pontiff</Text>
 									</View>
-									<PrayerParagraphs lines={P.ourFather} lang={lang} sizeClass="text-[23px] leading-[34px]" />
+									<PrayerParagraphs lines={P.ourFather} lang={lang} sizeClass="text-[22px] leading-[33px]" />
 								</View>
 							)}
 
 							{step.kind === 'opening-hail-mary' && (
 								<View className="gap-4">
 									<View className="gap-1">
-										<Text className="font-heading text-[36px] text-foreground">Three Hail Marys</Text>
+										<Text className="font-heading text-[34px] text-foreground">Three Hail Marys</Text>
 										<Text className="text-[18px] text-rubric">For an increase of Faith, Hope, and Charity</Text>
 									</View>
 									<OpeningBeadStrand bead={step.bead} />
-									<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[23px] leading-[34px]" />
+									<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[22px] leading-[33px]" />
 								</View>
 							)}
 
 							{step.kind === 'opening-glory-be' && (
 								<View className="gap-4">
 									<View className="gap-1">
-										<Text className="font-heading text-[36px] text-foreground">Glory Be</Text>
+										<Text className="font-heading text-[34px] text-foreground">Glory Be</Text>
 										<Text className="text-[18px] text-rubric">Concluding the opening prayers</Text>
 									</View>
-									<PrayerParagraphs lines={P.gloryBe} lang={lang} sizeClass="text-[24px] leading-[36px]" />
+									<PrayerParagraphs lines={P.gloryBe} lang={lang} sizeClass="text-[23px] leading-[35px]" />
 								</View>
 							)}
 
@@ -510,7 +521,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 								return (
 									<View className="gap-3.5">
 										<View className="gap-1">
-											<Text className="font-heading text-[34px] leading-[39px] text-foreground">{heading}</Text>
+											<Text className="font-heading text-[33px] leading-[38px] text-foreground">{heading}</Text>
 											<Text className="text-[19px] text-foreground">
 												<Text className="text-rubric">Fruit: </Text>
 												{m.fruit}
@@ -532,7 +543,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 
 										{step.kind === 'decade-hail-mary' && (
 											<View className="gap-3.5">
-												<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[23px] leading-[34px]" />
+												<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[22px] leading-[33px]" />
 												<Separator />
 												<Text className="text-[18px] leading-[26px] text-muted-foreground">
 													<Text className="text-rubric">For the children: </Text>
@@ -542,7 +553,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 										)}
 
 										{step.kind === 'decade-glory-fatima' && (
-											<View className="gap-3.5">
+											<View className="gap-3">
 												<View className="gap-1">
 													<Text className="font-heading text-[24px] text-rubric">Glory Be</Text>
 													<PrayerParagraphs lines={P.gloryBe} lang={lang} sizeClass="text-[21px] leading-[30px]" />
@@ -562,7 +573,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 							{step.kind === 'salve-page' && (
 								<View className="gap-4">
 									<View className="gap-1">
-										<Text className="font-heading text-[36px] text-foreground">Hail Holy Queen</Text>
+										<Text className="font-heading text-[34px] text-foreground">Hail Holy Queen</Text>
 										<Text className="text-[18px] text-rubric">
 											{step.pageIndex === 0 ? 'Salve Regina (1 of 2)' : 'Versicle & Closing Prayer (2 of 2)'}
 										</Text>
@@ -577,7 +588,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 
 							{/* AFTER THE ROSARY */}
 							{step.kind === 'after-page' && (
-								<View className="gap-3.5">
+								<View className="gap-3">
 									<View className="gap-0.5">
 										<Text className="font-heading text-[34px] text-foreground">
 											{step.prayer.litany ? step.prayer.litany.title[lang] : step.prayer.title}
@@ -588,7 +599,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 									{step.prayer.litany ? (
 										<LitanyPageView litany={step.prayer.litany} pageIndex={step.pageIndex} lang={lang} />
 									) : (
-										<View className="gap-3.5">
+										<View className="gap-3">
 											<AfterPageView blocks={step.prayer.pages[step.pageIndex] ?? []} lang={lang} />
 											{step.partId === 'divine-assistance' && step.pageIndex === step.totalPages - 1 && (
 												<View className="gap-1.5 border-t border-border pt-3">
@@ -603,22 +614,27 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 						</View>
 					</View>
 
-					{/* Optional steady Rosary audio strip (only shown when local audio catalog is present and a voice is chosen) */}
-					{activeVoice && (
-						<View className="px-10 pb-2">
-							<RosaryAudioBar
-								voice={activeVoice}
-								setId={setId}
-								onOpenVoiceMenu={() => setMenuOpen(true)}
-							/>
-						</View>
-					)}
+					{/* Permanently mounted Audio slot BEFORE Bottom Rail so LRUD always orders Up/Down cleanly */}
+					<SpatialNavigationView direction="horizontal">
+						{activeVoice ? (
+							<View className="w-full px-11 pb-2">
+								<RosaryAudioBar
+									voice={activeVoice}
+									setId={setId}
+									isActive={isScreenFocused}
+									onOpenVoiceMenu={() => setMenuOpen(true)}
+								/>
+							</View>
+						) : (
+							<View />
+						)}
+					</SpatialNavigationView>
 
 					<GoldRule />
 
-					{/* One-thumb TV remote rail: Previous | PRIMARY NEXT BEAD (DefaultFocus!) | Skip to next part */}
+					{/* One-thumb TV remote rail with overscan safe margin */}
 					<SpatialNavigationView direction="horizontal">
-						<View className="w-full flex-row items-center px-6 py-2">
+						<View className="w-full flex-row items-center px-9 py-3">
 							<View className="flex-1 items-start">
 								<Button variant="ghost" onPress={goPrevStep} accessibilityLabel="Previous bead">
 									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
@@ -647,15 +663,17 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 					</SpatialNavigationView>
 				</SpatialNavigationView>
 
-				{/* Order & Options Dialog built on @rn-primitives/dialog + @rn-primitives/toggle-group + SpatialNavigationRoot */}
-				<TVDialog
-					open={menuOpen}
-					onOpenChange={setMenuOpen}
-					title="Order of the Rosary & Options"
-					headerRight={<Button variant="outline" size="sm" label="Close" onPress={() => setMenuOpen(false)} />}
-				>
-					<SpatialNavigationView direction="vertical" style={{ flex: 1, justifyContent: 'space-between', paddingTop: 14 }}>
-						{/* Options rows safely tucked inside the dialog, away from accidental D-pad clicks while praying */}
+				{/* Order & Options Dialog inheriting Evening/Day paper tokens, with full LRUD spatial navigation */}
+				<TVDialog open={menuOpen} onOpenChange={setMenuOpen} backdrop="paper">
+					<SpatialNavigationView direction="vertical" style={{ flex: 1, justifyContent: 'space-between' }}>
+						<SpatialNavigationView direction="horizontal">
+							<View className="w-full flex-row items-center justify-between gap-4">
+								<Text className="font-heading text-[34px] text-foreground">Order of the Rosary & Options</Text>
+								<Button variant="outline" size="sm" label="Close" onPress={() => setMenuOpen(false)} />
+							</View>
+						</SpatialNavigationView>
+
+						{/* Options rows safely tucked inside the dialog */}
 						<View className="w-full gap-3 border-y border-border py-3.5">
 							<SpatialNavigationView direction="horizontal">
 								<View className="w-full flex-row items-center justify-between gap-4">
@@ -696,7 +714,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 						</View>
 
 						{/* Full chapel-card Order in 2 columns */}
-						<SpatialNavigationView direction="horizontal" style={{ flex: 1, paddingTop: 14 }}>
+						<SpatialNavigationView direction="horizontal" style={{ flex: 1, paddingTop: 12 }}>
 							<View className="flex-1 flex-row gap-9">
 								{[
 									{ title: 'The Rosary', items: plan.parts.filter((p) => p.group === 'rosary') },
@@ -704,7 +722,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 								].map((group) => (
 									<SpatialNavigationView key={group.title} direction="vertical" style={{ flex: 1 }}>
 										<View className="flex-1 gap-1">
-											<Text className="mb-1.5 pl-3.5 text-[18px] text-rubric">{group.title}</Text>
+											<Text className="mb-1 pl-3.5 text-[18px] text-rubric">{group.title}</Text>
 											{group.items.map((item) => {
 												const idx = plan.parts.findIndex((x) => x.id === item.id);
 												const here = idx === step.partIndex;
