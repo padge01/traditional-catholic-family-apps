@@ -1,0 +1,14 @@
+.git
+node_modules
+**/node_modules
+**/build
+**/.react-router
+**/.expo
+**/dist
+**/test-results
+**/playwright-report
+apps/*/web/public/media
+apps/*/web/public/content
+apps/*/content/.cache
+apps/*/tv/public
+.DS_Store
