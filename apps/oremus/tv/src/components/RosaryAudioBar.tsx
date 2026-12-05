@@ -1,5 +1,5 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useEffect, useRef } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { View } from 'react-native';
 import type { RosarySetId } from '@oremus/content/rosary';
 import { audioTrackUri, formatAudioTime, type RosaryVoice } from '../audio';
@@ -7,10 +7,18 @@ import { PixelIcon } from './PixelIcon';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
 
+export interface RosaryAudioHandle {
+	seekTo: (seconds: number) => void;
+	pause: () => void;
+}
+
 export interface RosaryAudioBarProps {
 	voice: RosaryVoice;
 	setId: RosarySetId;
 	isActive: boolean;
+	synced?: boolean;
+	extraLabel?: string | null;
+	onTimeUpdate?: (currentTime: number, playing: boolean) => void;
 	onOpenVoiceMenu: () => void;
 }
 
@@ -18,12 +26,29 @@ export interface RosaryAudioBarProps {
  * Calm living-room Rosary audio bar powered by Expo's official `expo-audio` package.
  * - Only calls `player.replace()` when the URI actually changes (no double-load on mount).
  * - Automatically pauses when the Rosary screen loses navigation focus.
+ * - Reports live playback position so cued recordings auto-advance beads and paintings hands-free.
  */
-export function RosaryAudioBar({ voice, setId, isActive, onOpenVoiceMenu }: RosaryAudioBarProps) {
+export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>(function RosaryAudioBar(
+	{ voice, setId, isActive, synced = false, extraLabel = null, onTimeUpdate, onOpenVoiceMenu },
+	ref
+) {
 	const uri = audioTrackUri(voice, setId);
 	const player = useAudioPlayer({ uri }, { updateInterval: 500 });
 	const status = useAudioPlayerStatus(player);
 	const lastUriRef = useRef(uri);
+
+	useImperativeHandle(
+		ref,
+		() => ({
+			seekTo: (seconds: number) => {
+				player.seekTo(Math.max(0, seconds));
+			},
+			pause: () => {
+				player.pause();
+			}
+		}),
+		[player]
+	);
 
 	useEffect(() => {
 		if (lastUriRef.current !== uri) {
@@ -40,6 +65,10 @@ export function RosaryAudioBar({ voice, setId, isActive, onOpenVoiceMenu }: Rosa
 	const duration = status.duration > 0 ? status.duration : 0;
 	const current = Math.max(0, status.currentTime ?? 0);
 	const pct = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
+
+	useEffect(() => {
+		onTimeUpdate?.(current, status.playing);
+	}, [current, status.playing, onTimeUpdate]);
 
 	const togglePlay = () => {
 		if (status.playing) player.pause();
@@ -89,6 +118,11 @@ export function RosaryAudioBar({ voice, setId, isActive, onOpenVoiceMenu }: Rosa
 					<Text numberOfLines={1} className="text-[16px] text-foreground">
 						{voice.label}
 						{voice.detail ? <Text className="text-muted-foreground"> · {voice.detail}</Text> : null}
+						{extraLabel ? (
+							<Text className="text-rubric"> · {extraLabel}</Text>
+						) : synced ? (
+							<Text className="text-rubric"> · Synced</Text>
+						) : null}
 					</Text>
 					<Text className="text-[15px] text-muted-foreground">
 						{formatAudioTime(current)}
@@ -109,4 +143,4 @@ export function RosaryAudioBar({ voice, setId, isActive, onOpenVoiceMenu }: Rosa
 			/>
 		</View>
 	);
-}
+});

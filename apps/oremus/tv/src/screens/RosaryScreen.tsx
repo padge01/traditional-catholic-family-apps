@@ -1,5 +1,5 @@
 import { useIsFocused } from '@react-navigation/native';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
 import {
@@ -16,16 +16,21 @@ import {
 	type RosarySetId
 } from '@oremus/content/rosary';
 import {
+	audioTimeForStep,
 	defaultVoiceId,
+	extraLabelForAudioTime,
 	loadRosaryAudioCatalog,
+	loadVoiceCues,
+	stepIndexForAudioTime,
 	voiceLang,
-	type RosaryAudioCatalog
+	type RosaryAudioCatalog,
+	type VoiceCues
 } from '../audio';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
-import { RosaryAudioBar } from '../components/RosaryAudioBar';
+import { RosaryAudioBar, type RosaryAudioHandle } from '../components/RosaryAudioBar';
 import { Button } from '../components/ui/button';
 import { TVDialog } from '../components/ui/dialog';
 import { GoldRule, Separator } from '../components/ui/separator';
@@ -311,6 +316,11 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [audioCatalog, setAudioCatalog] = useState<RosaryAudioCatalog | null>(null);
 	const [voiceId, setVoiceId] = useState<string>('off');
+	const [voiceCues, setVoiceCues] = useState<VoiceCues | null>(null);
+	const [extraLabel, setExtraLabel] = useState<string | null>(null);
+	const audioRef = useRef<RosaryAudioHandle | null>(null);
+	// Suppresses audio->screen auto-sync briefly after a manual jump so an in-flight tick never snaps back.
+	const seekLockUntilRef = useRef(0);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -330,6 +340,23 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 		[audioCatalog, voiceId]
 	);
 
+	useEffect(() => {
+		let cancelled = false;
+		if (!activeVoice) {
+			setVoiceCues(null);
+			setExtraLabel(null);
+			return;
+		}
+		loadVoiceCues(activeVoice.id).then((cues) => {
+			if (!cancelled) setVoiceCues(cues);
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, [activeVoice]);
+
+	const setCues = voiceCues?.[setId] ?? null;
+
 	const chooseVoice = (next: string) => {
 		setVoiceId(next);
 		const matchedLang = voiceLang(audioCatalog, next === 'off' ? null : next);
@@ -348,6 +375,39 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 	const { mysteryIndex, pastDecades } = paintingForPart(part);
 	const painting = set.mysteries[mysteryIndex];
 
+	// Navigate to a specific step AND seek the cued recording straight to that bead/decade (or pause for After prayers).
+	const jumpToStep = useCallback(
+		(targetIndex: number) => {
+			const clamped = Math.max(0, Math.min(targetIndex, plan.steps.length - 1));
+			setStepIndex(clamped);
+			if (!setCues) return;
+			const targetStep = plan.steps[clamped];
+			const targetTime = audioTimeForStep(targetStep, setCues);
+			seekLockUntilRef.current = Date.now() + 900;
+			if (targetTime !== null) {
+				audioRef.current?.seekTo(targetTime);
+			} else if (targetStep.kind === 'after-page') {
+				audioRef.current?.pause();
+			}
+		},
+		[plan.steps, setCues]
+	);
+
+	// Auto-advance beads and mystery paintings hands-free while a cued recording plays.
+	const handleAudioTimeUpdate = useCallback(
+		(currentTime: number, playing: boolean) => {
+			if (!setCues) return;
+			const nextExtra = playing ? extraLabelForAudioTime(plan.steps, setCues, currentTime) : null;
+			setExtraLabel((prev) => (prev === nextExtra ? prev : nextExtra));
+			if (!playing || Date.now() < seekLockUntilRef.current) return;
+			const syncedIdx = stepIndexForAudioTime(plan.steps, setCues, currentTime);
+			if (syncedIdx !== null) {
+				setStepIndex((prev) => (prev === syncedIdx ? prev : syncedIdx));
+			}
+		},
+		[plan.steps, setCues]
+	);
+
 	// Back button returns to Today when no dialog is open (TVDialog claims Back while open).
 	useEffect(() => {
 		if (!isScreenFocused) return;
@@ -359,18 +419,18 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 	}, [isScreenFocused, menuOpen, onBackToToday]);
 
 	const goNextStep = () => {
-		if (clampedStepIndex < plan.steps.length - 1) setStepIndex(clampedStepIndex + 1);
+		if (clampedStepIndex < plan.steps.length - 1) jumpToStep(clampedStepIndex + 1);
 		else onBackToToday();
 	};
 
 	const goPrevStep = () => {
-		if (clampedStepIndex > 0) setStepIndex(clampedStepIndex - 1);
+		if (clampedStepIndex > 0) jumpToStep(clampedStepIndex - 1);
 		else onBackToToday();
 	};
 
 	const nextPart = step.partIndex < plan.parts.length - 1 ? plan.parts[step.partIndex + 1] : null;
 	const skipToNextPart = () => {
-		if (nextPart) setStepIndex(plan.partStartIndex[nextPart.id]);
+		if (nextPart) jumpToStep(plan.partStartIndex[nextPart.id]);
 		else onBackToToday();
 	};
 
@@ -619,9 +679,13 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 						{activeVoice ? (
 							<View className="w-full px-11 pb-2">
 								<RosaryAudioBar
+									ref={audioRef}
 									voice={activeVoice}
 									setId={setId}
 									isActive={isScreenFocused}
+									synced={Boolean(setCues)}
+									extraLabel={extraLabel}
+									onTimeUpdate={handleAudioTimeUpdate}
 									onOpenVoiceMenu={() => setMenuOpen(true)}
 								/>
 							</View>
@@ -734,7 +798,7 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 														variant={here ? 'default' : 'ghost'}
 														defaultFocus={here}
 														onPress={() => {
-															setStepIndex(plan.partStartIndex[item.id]);
+															jumpToStep(plan.partStartIndex[item.id]);
 															setMenuOpen(false);
 														}}
 														className="w-full justify-between"
