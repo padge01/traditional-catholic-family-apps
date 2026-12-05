@@ -1,0 +1,26 @@
+import { describe, expect, it } from 'vitest';
+import { buildRosaryPlan, nextStepLabel } from './rosary-steps';
+
+describe('buildRosaryPlan', () => {
+	it('builds the complete guided bead sequence in chapel-card order', () => {
+		const plan = buildRosaryPlan(12, false);
+		// Opening has 6 steps (Sign+Creed, OF, 3x HM, GB)
+		expect(plan.partStartIndex['opening']).toBe(0);
+		expect(plan.partStartIndex['mystery-1']).toBe(6);
+		// Each decade has 12 steps (OF + 10 HM + Glory Be & Fatima)
+		expect(plan.partStartIndex['mystery-2']).toBe(18);
+		expect(plan.partStartIndex['mystery-5']).toBe(54);
+		expect(plan.partStartIndex['salve']).toBe(66);
+		// Next label transitions cleanly from bead 10 to Glory Be & Fatima, then to Second decade
+		const dec1Bead10 = plan.partStartIndex['mystery-1'] + 10;
+		expect(plan.steps[dec1Bead10].kind).toBe('decade-hail-mary');
+		expect(nextStepLabel(plan, dec1Bead10)).toBe('Glory Be & Fatima');
+		expect(nextStepLabel(plan, dec1Bead10 + 1)).toBe('Next: Second decade');
+	});
+
+	it('includes the 3-page Litany of Our Lady in October', () => {
+		const oct = buildRosaryPlan(10, false);
+		const litanySteps = oct.steps.filter((s) => s.kind === 'after-page' && s.prayer.litany);
+		expect(litanySteps).toHaveLength(3);
+	});
+});

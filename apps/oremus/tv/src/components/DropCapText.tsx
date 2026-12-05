@@ -1,46 +1,57 @@
-import { Image, Platform, Text, View } from 'react-native';
-import { FONTS, type Palette } from '../theme';
+import { Image, Platform, View } from 'react-native';
+import { cn } from '../lib/utils';
+import { Text } from './ui/text';
 
 /**
- * Opens a reading or children's story with Oremus's gilded pixel initial (matching web's MissalText).
+ * Opens a reading, story, or prayer with Oremus's gilded pixel initial (matching web's MissalText).
  * On web, floats the 56×56 pixel initial cleanly inside the paragraph; on native, sets it cleanly beside the text.
  */
-export function DropCapText({ text, palette, fontSize = 22, lineHeight = 33 }: { text: string; palette: Palette; fontSize?: number; lineHeight?: number }) {
+export function DropCapText({
+	text,
+	className,
+	size = 56
+}: {
+	text: string;
+	className?: string;
+	size?: number;
+}) {
 	const first = text[0];
 	const letter = first && /^[A-Za-z]$/.test(first) ? first.toUpperCase() : null;
 	if (!letter) {
-		return <Text style={{ fontFamily: FONTS.sans, fontSize, lineHeight, color: palette.ink }}>{text}</Text>;
+		return <Text className={cn('text-[22px] leading-[33px] text-foreground', className)}>{text}</Text>;
 	}
 
 	const uri = `/initials/${letter}.png`;
 
 	if (Platform.OS === 'web') {
 		return (
-			<div style={{ fontFamily: FONTS.sans, fontSize, lineHeight: `${lineHeight}px`, color: palette.ink, overflow: 'hidden' }}>
-				<img
-					src={uri}
-					alt={first}
-					width={56}
-					height={56}
-					style={{
-						float: 'left',
-						width: 56,
-						height: 56,
-						marginTop: 5,
-						marginRight: 12,
-						marginBottom: 2,
-						imageRendering: 'pixelated'
-					}}
-				/>
-				{text.slice(1)}
-			</div>
+			<View className="overflow-hidden">
+				<Text className={cn('text-[22px] leading-[33px] text-foreground', className)}>
+					<img
+						src={uri}
+						alt={first}
+						width={size}
+						height={size}
+						style={{
+							float: 'left',
+							width: size,
+							height: size,
+							marginTop: 5,
+							marginRight: 12,
+							marginBottom: 2,
+							imageRendering: 'pixelated'
+						}}
+					/>
+					{text.slice(1)}
+				</Text>
+			</View>
 		);
 	}
 
 	return (
-		<View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>
-			<Image source={{ uri }} style={{ width: 56, height: 56, marginTop: 4 }} resizeMode="contain" accessibilityLabel={first} />
-			<Text style={{ flex: 1, fontFamily: FONTS.sans, fontSize, lineHeight, color: palette.ink }}>{text.slice(1)}</Text>
+		<View className="flex-row items-start gap-3">
+			<Image source={{ uri }} style={{ width: size, height: size, marginTop: 4 }} resizeMode="contain" accessibilityLabel={first} />
+			<Text className={cn('flex-1 text-[22px] leading-[33px] text-foreground', className)}>{text.slice(1)}</Text>
 		</View>
 	);
 }

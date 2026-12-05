@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Image, Platform, Pressable, Text, View, type ViewStyle } from 'react-native';
-import { FONTS, type Palette } from '../theme';
+import { Image, View } from 'react-native';
+import { DefaultFocus, SpatialNavigationFocusableView } from 'react-tv-space-navigation';
+import { cn } from '../lib/utils';
+import { Text } from './ui/text';
 
 export interface FrameProps {
 	uri: string;
@@ -8,18 +10,16 @@ export interface FrameProps {
 	height: number;
 	title: string;
 	subtitle?: string;
-	palette: Palette;
 	faded?: boolean;
 	onPress?: () => void;
-	preferred?: boolean;
+	defaultFocus?: boolean;
 }
 
 /**
- * Gilded double-gold picture frame on a vellum/plum mount, matching the web app's frame craft:
- * double gold rule, subtle paper offset shadow, exact aspect ratio with zero clipping.
+ * Gilded double-gold picture frame on a vellum/plum mount, sized precisely to its box with zero clipping.
+ * Uses `SpatialNavigationFocusableView` when pressable (full-screen art view), with no nested button elements.
  */
-export function Frame({ uri, width, height, title, subtitle, palette, faded = false, onPress, preferred = false }: FrameProps) {
-	const [focused, setFocused] = useState(false);
+export function Frame({ uri, width, height, title, subtitle, faded = false, onPress, defaultFocus = false }: FrameProps) {
 	const [box, setBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
 	let imgW = 0;
@@ -37,78 +37,49 @@ export function Frame({ uri, width, height, title, subtitle, palette, faded = fa
 		}
 	}
 
-	const frameContent = (
-		<View
-			style={[
-				{
-					padding: 2,
-					borderWidth: 1,
-					borderColor: focused ? palette.focusRing : palette.gold,
-					backgroundColor: palette.card,
-					opacity: faded ? 0.52 : 1
-				},
-				Platform.OS === 'web'
-					? ({
-							boxShadow: focused ? `0 0 0 2px ${palette.focusRing}` : `3px 3px 0 ${palette.border}`
-						} as unknown as ViewStyle)
-					: null
-			]}
-		>
-			<View style={{ padding: 7, borderWidth: 1, borderColor: palette.gold, backgroundColor: palette.card }}>
-				{imgW > 0 && imgH > 0 ? (
-					<Image source={{ uri }} style={{ width: imgW, height: imgH }} resizeMode="contain" accessibilityLabel={title} />
-				) : (
-					<View style={{ width: 160, height: 160 }} />
-				)}
+	const renderFrame = (isFocused: boolean) => (
+		<View className={cn('rounded-[2px] border-2 p-[2px]', isFocused ? 'border-ring' : 'border-transparent')}>
+			<View className={cn('border border-gold bg-card p-[2px]', faded && 'opacity-55')}>
+				<View className="border border-gold bg-card p-[7px]">
+					{imgW > 0 && imgH > 0 ? (
+						<Image source={{ uri }} style={{ width: imgW, height: imgH }} resizeMode="contain" accessibilityLabel={title} />
+					) : (
+						<View className="h-40 w-40" />
+					)}
+				</View>
 			</View>
 		</View>
 	);
 
-	const webProps =
-		Platform.OS === 'web' && onPress
-			? ({
-					dataSet: { tvFocusable: 'true', tvPreferred: preferred ? 'true' : 'false' },
-					tabIndex: 0
-				} as Record<string, unknown>)
-			: {};
+	const interactiveFrame = onPress ? (
+		<SpatialNavigationFocusableView
+			onSelect={onPress}
+			viewProps={{ accessibilityLabel: `${title}: open full screen` }}
+		>
+			{({ isFocused }) => renderFrame(isFocused)}
+		</SpatialNavigationFocusableView>
+	) : (
+		renderFrame(false)
+	);
 
 	return (
-		<View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+		<View className="flex-1 w-full items-center justify-center gap-2.5">
 			<View
-				style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', padding: 4 }}
+				className="flex-1 w-full items-center justify-center p-1"
 				onLayout={(e) => {
 					const { width: w, height: h } = e.nativeEvent.layout;
 					if (Math.abs(w - box.w) > 2 || Math.abs(h - box.h) > 2) setBox({ w, h });
 				}}
 			>
-				{onPress ? (
-					<Pressable
-						onPress={onPress}
-						focusable
-						hasTVPreferredFocus={preferred}
-						onFocus={() => setFocused(true)}
-						onBlur={() => setFocused(false)}
-						accessibilityRole="button"
-						accessibilityLabel={`${title}: open full screen`}
-						{...webProps}
-						style={[
-							{ borderRadius: 2 },
-							Platform.OS === 'web' ? ({ outlineStyle: 'none', cursor: 'pointer' } as unknown as ViewStyle) : null
-						]}
-					>
-						{frameContent}
-					</Pressable>
-				) : (
-					frameContent
-				)}
+				{defaultFocus && onPress ? <DefaultFocus>{interactiveFrame}</DefaultFocus> : interactiveFrame}
 			</View>
 
-			<View style={{ width: '100%', alignItems: 'center', paddingHorizontal: 10 }}>
-				<Text numberOfLines={1} style={{ fontFamily: FONTS.heading, fontSize: 23, color: palette.ink, textAlign: 'center' }}>
+			<View className="w-full items-center px-2.5">
+				<Text numberOfLines={1} className="text-center font-heading text-[23px] text-foreground">
 					{title}
 				</Text>
 				{subtitle ? (
-					<Text numberOfLines={1} style={{ fontFamily: FONTS.sans, fontSize: 15, color: palette.muted, textAlign: 'center' }}>
+					<Text numberOfLines={1} className="text-center text-[15px] text-muted-foreground">
 						{subtitle}
 					</Text>
 				) : null}

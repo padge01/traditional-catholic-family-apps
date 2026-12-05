@@ -1,18 +1,30 @@
+import '../global.css';
+
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mysteriesFor } from '@oremus/content/liturgy';
+import { StagePortalContext } from './components/ui/dialog';
+import { Text } from './components/ui/text';
 import { loadDay, validIso } from './content';
-import { triggerRemoteKey, useWebRemoteKeys } from './focus';
+import { configureTVRemote, emitRemoteAction, type RemoteAction } from './lib/remote';
+import { cn } from './lib/utils';
 import { RosaryScreen } from './screens/RosaryScreen';
 import { TodayScreen } from './screens/TodayScreen';
-import { FONTS, PALETTES, type Mode } from './theme';
+import { FONTS, type Mode } from './theme';
+
+configureTVRemote();
 
 const TV_WIDTH = 1280;
 const TV_HEIGHT = 720;
 
-const eastertide = (season: string, feast: string) => ['paschatis', 'ascensionis', 'pentecostes'].includes(season) || feast === 'Holy Saturday';
+const eastertide = (season: string, feast: string) =>
+	['paschatis', 'ascensionis', 'pentecostes'].includes(season) || feast === 'Holy Saturday';
 
 function initialDateFromUrl(): string {
 	if (Platform.OS !== 'web' || typeof window === 'undefined') return validIso(null);
@@ -20,11 +32,18 @@ function initialDateFromUrl(): string {
 	return validIso(params.get('date'));
 }
 
-function initialScreenFromUrl(): 'today' | 'rosary' {
-	if (Platform.OS !== 'web' || typeof window === 'undefined') return 'today';
+function initialScreenFromUrl(): 'Today' | 'Rosary' {
+	if (Platform.OS !== 'web' || typeof window === 'undefined') return 'Today';
 	const params = new URLSearchParams(window.location.search);
-	return params.get('screen') === 'rosary' ? 'rosary' : 'today';
+	return params.get('screen') === 'rosary' ? 'Rosary' : 'Today';
 }
+
+type RootStackParamList = {
+	Today: undefined;
+	Rosary: undefined;
+};
+
+const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export default function App() {
 	const [fontsLoaded] = useFonts({
@@ -33,22 +52,21 @@ export default function App() {
 	});
 
 	const [mode, setMode] = useState<Mode>('dark');
-	const [screen, setScreen] = useState<'today' | 'rosary'>(initialScreenFromUrl);
 	const [date, setDate] = useState<string>(initialDateFromUrl);
+	const [stageEl, setStageEl] = useState<HTMLElement | null>(null);
 	const [rosaryMeta, setRosaryMeta] = useState<{ set: 'joyful' | 'sorrowful' | 'glorious'; month: number; easter: boolean }>({
 		set: 'sorrowful',
 		month: Number(date.slice(5, 7)),
 		easter: false
 	});
 
-	useWebRemoteKeys();
-
 	// Keep Lectern's pixel fonts razor-sharp on web preview, matching apps/oremus/web/app/app.css.
 	useEffect(() => {
 		if (Platform.OS !== 'web' || typeof document === 'undefined') return;
 		document.documentElement.style.setProperty('-webkit-font-smoothing', 'none');
 		document.body.style.backgroundColor = '#0e0911';
-	}, []);
+		document.documentElement.classList.toggle('dark', mode === 'dark');
+	}, [mode]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -66,40 +84,53 @@ export default function App() {
 	}, [date]);
 
 	const { width: winW, height: winH } = useWindowDimensions();
-	const palette = PALETTES[mode];
 
 	if (!fontsLoaded) {
-		return <View style={{ flex: 1, backgroundColor: palette.bg }} />;
+		return <View className={cn(mode === 'dark' && 'dark', 'flex-1 bg-background')} />;
 	}
 
-	const appContent =
-		screen === 'today' ? (
-			<TodayScreen
-				date={date}
-				onChangeDate={setDate}
-				onOpenRosary={() => setScreen('rosary')}
-				mode={mode}
-				onToggleMode={() => setMode((m) => (m === 'dark' ? 'light' : 'dark'))}
-				palette={palette}
-			/>
-		) : (
-			<RosaryScreen
-				initialSet={rosaryMeta.set}
-				month={rosaryMeta.month}
-				eastertide={rosaryMeta.easter}
-				onBackToToday={() => setScreen('today')}
-				mode={mode}
-				onToggleMode={() => setMode((m) => (m === 'dark' ? 'light' : 'dark'))}
-				palette={palette}
-			/>
-		);
+	const navigator = (
+		<NavigationContainer>
+			<Stack.Navigator
+				initialRouteName={initialScreenFromUrl()}
+				screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+			>
+				<Stack.Screen name="Today">
+					{({ navigation }) => (
+						<TodayScreen
+							date={date}
+							onChangeDate={setDate}
+							onOpenRosary={() => navigation.navigate('Rosary')}
+							mode={mode}
+							onToggleMode={() => setMode((m) => (m === 'dark' ? 'light' : 'dark'))}
+						/>
+					)}
+				</Stack.Screen>
+				<Stack.Screen name="Rosary">
+					{({ navigation }) => (
+						<RosaryScreen
+							initialSet={rosaryMeta.set}
+							month={rosaryMeta.month}
+							eastertide={rosaryMeta.easter}
+							onBackToToday={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Today'))}
+							mode={mode}
+							onSetMode={setMode}
+						/>
+					)}
+				</Stack.Screen>
+			</Stack.Navigator>
+		</NavigationContainer>
+	);
 
 	if (Platform.OS !== 'web') {
 		return (
-			<View style={{ flex: 1, backgroundColor: palette.bg }}>
-				<StatusBar hidden />
-				{appContent}
-			</View>
+			<SafeAreaProvider>
+				<View className={cn(mode === 'dark' && 'dark', 'flex-1 bg-background')}>
+					<StatusBar hidden />
+					{navigator}
+					<PortalHost name="tv-stage" />
+				</View>
+			</SafeAreaProvider>
 		);
 	}
 
@@ -110,72 +141,56 @@ export default function App() {
 	const scaledW = Math.floor(TV_WIDTH * scale);
 	const scaledH = Math.floor(TV_HEIGHT * scale);
 
-	const remoteBtn = (label: string, onPress: () => void) => (
+	const remoteBtn = (label: string, action: RemoteAction) => (
 		<Pressable
 			key={label}
-			onPress={onPress}
-			style={{
-				paddingHorizontal: 11,
-				paddingVertical: 5,
-				borderRadius: 4,
-				borderWidth: 1,
-				borderColor: '#3a2b42',
-				backgroundColor: '#1c1220'
-			}}
+			onPress={() => emitRemoteAction(action)}
+			className="rounded-[4px] border border-[#3a2b42] bg-[#1c1220] px-2.5 py-1"
 		>
-			<Text style={{ fontFamily: FONTS.sans, fontSize: 14, color: '#eadfc8' }}>{label}</Text>
+			<Text className="text-[14px] text-[#eadfc8]">{label}</Text>
 		</Pressable>
 	);
 
 	return (
-		<View
-			style={{
-				flex: 1,
-				backgroundColor: '#0e0911',
-				alignItems: 'center',
-				justifyContent: 'center',
-				gap: 10,
-				padding: 10
-			}}
-		>
-			<View
-				style={{
-					width: scaledW,
-					height: scaledH,
-					overflow: 'hidden',
-					borderRadius: 4,
-					borderWidth: 1,
-					borderColor: '#3a2b42',
-					backgroundColor: palette.bg
-				}}
-			>
+		<SafeAreaProvider>
+			<View className="flex-1 items-center justify-center gap-2.5 bg-[#0e0911] p-2.5">
 				<View
-					style={
-						scale === 1
-							? { width: TV_WIDTH, height: TV_HEIGHT }
-							: ({
-									width: TV_WIDTH,
-									height: TV_HEIGHT,
-									transformOrigin: 'top left',
-									transform: [{ scale }]
-								} as any)
-					}
+					style={{ width: scaledW, height: scaledH }}
+					className="overflow-hidden rounded-[4px] border border-[#3a2b42] bg-background"
 				>
-					{appContent}
+					<View
+						ref={(node) => setStageEl(node as unknown as HTMLElement | null)}
+						className={cn(mode === 'dark' && 'dark', 'relative bg-background')}
+						style={
+							scale === 1
+								? { width: TV_WIDTH, height: TV_HEIGHT }
+								: ({
+										width: TV_WIDTH,
+										height: TV_HEIGHT,
+										transformOrigin: 'top left',
+										transform: [{ scale }]
+									} as any)
+						}
+					>
+						<StagePortalContext.Provider value={stageEl}>
+							{navigator}
+							<PortalHost name="tv-stage" />
+						</StagePortalContext.Provider>
+					</View>
+				</View>
+
+				<View className="flex-row flex-wrap items-center justify-center gap-1.5">
+					<Text className="mr-1.5 text-[14px] text-[#b9a88c]">
+						Oremus TV · 16:9 Preview (Arrows · Enter = OK · Esc = Back)
+					</Text>
+					{remoteBtn('←', 'left')}
+					{remoteBtn('↑', 'up')}
+					{remoteBtn('↓', 'down')}
+					{remoteBtn('→', 'right')}
+					{remoteBtn('OK', 'select')}
+					{remoteBtn('Back', 'back')}
 				</View>
 			</View>
-
-			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
-				<Text style={{ fontFamily: FONTS.sans, fontSize: 14, color: '#b9a88c', marginRight: 6 }}>
-					Oremus TV · 16:9 Preview (Arrows · Enter = OK · Esc = Back)
-				</Text>
-				{remoteBtn('←', () => triggerRemoteKey('left'))}
-				{remoteBtn('↑', () => triggerRemoteKey('up'))}
-				{remoteBtn('↓', () => triggerRemoteKey('down'))}
-				{remoteBtn('→', () => triggerRemoteKey('right'))}
-				{remoteBtn('OK', () => triggerRemoteKey('select'))}
-				{remoteBtn('Back', () => triggerRemoteKey('back'))}
-			</View>
-		</View>
+		</SafeAreaProvider>
 	);
 }

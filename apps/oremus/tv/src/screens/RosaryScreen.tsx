@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
+import { useEffect, useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
 import {
 	LAMB_OF_GOD,
 	LITANY_OPENING,
@@ -7,31 +9,68 @@ import {
 	ROSARY_SETS,
 	buildScript,
 	paintingForPart,
-	rosaryParts,
-	type AfterPrayer,
 	type Bi,
 	type Block,
 	type Lang,
 	type Litany,
-	type RosaryPart,
 	type RosarySetId
 } from '@oremus/content/rosary';
+import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
-import { GoldRule, PaperBackground } from '../components/Paper';
+import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
-import { SegmentedControl } from '../components/SegmentedControl';
-import { TVButton } from '../components/TVButton';
+import { RosaryAudioBar } from '../components/RosaryAudioBar';
+import { Button } from '../components/ui/button';
+import { TVDialog } from '../components/ui/dialog';
+import { GoldRule, Separator } from '../components/ui/separator';
+import { Text } from '../components/ui/text';
+import { ToggleGroup } from '../components/ui/toggle-group';
+import {
+	defaultVoiceId,
+	loadRosaryAudioCatalog,
+	voiceLang,
+	type RosaryAudioCatalog
+} from '../audio';
 import { rosaryMediaUri } from '../content';
-import { focusPreferred, useBackHandler } from '../focus';
+import { subscribeBack } from '../lib/remote';
+import { cn } from '../lib/utils';
 import { paginateLitany } from '../pagination';
-import { FONTS, type Mode, type Palette } from '../theme';
+import { buildRosaryPlan, nextStepLabel, type RosaryStep } from '../rosary-steps';
+import type { Mode } from '../theme';
 
 const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth'] as const;
-
-type PrayerLines = { role: string; en: string; la: string }[];
+const ROMAN = ['I', 'II', 'III', 'IV', 'V'] as const;
 const MARK = { V: '℣.', R: '℟.', all: '' } as const;
 
-function PrayerParagraphs({ lines, lang, palette, fontSize = 21 }: { lines: PrayerLines; lang: Lang; palette: Palette; fontSize?: number }) {
+type PrayerLines = { role: string; en: string; la: string }[];
+
+const SET_OPTIONS: { value: RosarySetId; label: string }[] = [
+	{ value: 'joyful', label: 'Joyful' },
+	{ value: 'sorrowful', label: 'Sorrowful' },
+	{ value: 'glorious', label: 'Glorious' }
+];
+
+const LANG_OPTIONS: { value: Lang; label: string }[] = [
+	{ value: 'en', label: 'English' },
+	{ value: 'la', label: 'Latin' }
+];
+
+const MODE_OPTIONS: { value: Mode; label: string }[] = [
+	{ value: 'dark', label: 'Evening' },
+	{ value: 'light', label: 'Day' }
+];
+
+function PrayerParagraphs({
+	lines,
+	lang,
+	dropCap = false,
+	sizeClass = 'text-[22px] leading-[32px]'
+}: {
+	lines: PrayerLines;
+	lang: Lang;
+	dropCap?: boolean;
+	sizeClass?: string;
+}) {
 	const paras: { role: 'V' | 'R' | 'all'; text: string }[] = [];
 	for (const l of lines) {
 		if (l.role === 'title') continue;
@@ -40,28 +79,34 @@ function PrayerParagraphs({ lines, lang, palette, fontSize = 21 }: { lines: Pray
 		if (last && last.role === role) last.text += ` ${l[lang]}`;
 		else paras.push({ role, text: l[lang] });
 	}
+
 	return (
-		<View style={{ gap: 10 }}>
-			{paras.map((p, i) => (
-				<Text key={i} style={{ fontFamily: FONTS.sans, fontSize, lineHeight: Math.round(fontSize * 1.44), color: palette.ink }}>
-					{p.role !== 'all' && <Text style={{ color: palette.rubric }}>{MARK[p.role]} </Text>}
-					{p.text}
-				</Text>
-			))}
+		<View className="gap-2.5">
+			{paras.map((p, i) => {
+				if (dropCap && i === 0 && p.role === 'all') {
+					return <DropCapText key={i} text={p.text} className={sizeClass} size={48} />;
+				}
+				return (
+					<Text key={i} className={cn('text-foreground', sizeClass)}>
+						{p.role !== 'all' && <Text className="text-rubric">{MARK[p.role]} </Text>}
+						{p.text}
+					</Text>
+				);
+			})}
 		</View>
 	);
 }
 
-function AfterPageView({ blocks, lang, palette }: { blocks: Block[]; lang: Lang; palette: Palette }) {
+function AfterPageView({ blocks, lang }: { blocks: Block[]; lang: Lang }) {
 	return (
-		<View style={{ gap: 12 }}>
+		<View className="gap-3">
 			{blocks.map((block, idx) => {
 				if (block.kind === 'lines') {
 					return (
-						<View key={idx} style={{ gap: 8 }}>
+						<View key={idx} className="gap-2">
 							{block.lines.map((l, j) => (
-								<Text key={j} style={{ fontFamily: FONTS.sans, fontSize: 21, lineHeight: 30, color: palette.ink, marginTop: l.gap && j > 0 ? 6 : 0 }}>
-									{l.role !== 'all' && <Text style={{ color: palette.rubric }}>{MARK[l.role]} </Text>}
+								<Text key={j} className={cn('text-[21px] leading-[30px] text-foreground', l.gap && j > 0 && 'mt-1.5')}>
+									{l.role !== 'all' && <Text className="text-rubric">{MARK[l.role]} </Text>}
 									{l.text[lang]}
 								</Text>
 							))}
@@ -72,15 +117,15 @@ function AfterPageView({ blocks, lang, palette }: { blocks: Block[]; lang: Lang;
 				const text = block.text[lang];
 				if (lead && text.startsWith(lead)) {
 					return (
-						<Text key={idx} style={{ fontFamily: FONTS.sans, fontSize: 21, lineHeight: 30, color: palette.ink }}>
-							<Text style={{ color: palette.rubric }}>{lead}</Text>
+						<Text key={idx} className="text-[21px] leading-[30px] text-foreground">
+							<Text className="text-rubric">{lead}</Text>
 							{text.slice(lead.length)}
 						</Text>
 					);
 				}
 				return (
-					<Text key={idx} style={{ fontFamily: FONTS.sans, fontSize: 21, lineHeight: 30, color: palette.ink }}>
-						{lead ? <Text style={{ color: palette.rubric }}>{lead} </Text> : null}
+					<Text key={idx} className="text-[21px] leading-[30px] text-foreground">
+						{lead ? <Text className="text-rubric">{lead} </Text> : null}
 						{text}
 					</Text>
 				);
@@ -89,32 +134,33 @@ function AfterPageView({ blocks, lang, palette }: { blocks: Block[]; lang: Lang;
 	);
 }
 
-function LitanyPageView({ litany, pageIndex, lang, palette }: { litany: Litany; pageIndex: number; lang: Lang; palette: Palette }) {
+function LitanyPageView({ litany, pageIndex, lang }: { litany: Litany; pageIndex: number; lang: Lang }) {
 	const pages = paginateLitany(litany);
 	const page = pages[Math.min(pageIndex, pages.length - 1)];
 
 	if (page.kind === 'closing') {
 		return (
-			<View style={{ gap: 14 }}>
-				<View style={{ gap: 6 }}>
+			<View className="gap-3.5">
+				<View className="gap-1.5">
 					{LAMB_OF_GOD.resps.map((resp, i) => (
-						<Text key={i} style={{ fontFamily: FONTS.sans, fontSize: 20, lineHeight: 28, color: palette.ink }}>
-							{LAMB_OF_GOD.call[lang]} <Text style={{ color: palette.rubric }}>{resp[lang]}</Text>
+						<Text key={i} className="text-[20px] leading-[28px] text-foreground">
+							{LAMB_OF_GOD.call[lang]} <Text className="text-rubric">{resp[lang]}</Text>
 						</Text>
 					))}
 				</View>
-				<View style={{ gap: 6, borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 10 }}>
-					<Text style={{ fontFamily: FONTS.sans, fontSize: 20, lineHeight: 28, color: palette.ink }}>
-						<Text style={{ color: palette.rubric }}>℣. </Text>
+				<Separator />
+				<View className="gap-1.5">
+					<Text className="text-[20px] leading-[28px] text-foreground">
+						<Text className="text-rubric">℣. </Text>
 						{litany.versicle.v[lang]}
 					</Text>
-					<Text style={{ fontFamily: FONTS.sans, fontSize: 20, lineHeight: 28, color: palette.ink }}>
-						<Text style={{ color: palette.rubric }}>℟. </Text>
+					<Text className="text-[20px] leading-[28px] text-foreground">
+						<Text className="text-rubric">℟. </Text>
 						{litany.versicle.r[lang]}
 					</Text>
 				</View>
-				<Text style={{ fontFamily: FONTS.sans, fontSize: 20, lineHeight: 29, color: palette.ink }}>
-					<Text style={{ color: palette.rubric }}>{lang === 'la' ? 'Orémus. ' : 'Let us pray. '}</Text>
+				<Text className="text-[20px] leading-[29px] text-foreground">
+					<Text className="text-rubric">{lang === 'la' ? 'Orémus. ' : 'Let us pray. '}</Text>
 					{litany.collect[lang]}
 				</Text>
 			</View>
@@ -126,13 +172,19 @@ function LitanyPageView({ litany, pageIndex, lang, palette }: { litany: Litany; 
 	const cols = Array.from({ length: page.columns }, (_, c) => rows.slice(c * perCol, (c + 1) * perCol));
 
 	return (
-		<View style={{ flexDirection: 'row', gap: 18 }}>
+		<View className="flex-row gap-4">
 			{cols.map((col, ci) => (
-				<View key={ci} style={{ flex: 1, gap: 4 }}>
+				<View key={ci} className="flex-1 gap-1">
 					{col.map((r, ri) => (
-						<Text key={ri} style={{ fontFamily: FONTS.sans, fontSize: page.columns === 3 ? 16 : 17, lineHeight: 21, color: palette.ink }}>
+						<Text
+							key={ri}
+							className={cn(
+								'text-foreground',
+								page.columns === 3 ? 'text-[16px] leading-[21px]' : 'text-[17px] leading-[22px]'
+							)}
+						>
 							{r.call[lang]}
-							{r.resp ? <Text style={{ color: palette.rubric }}> {r.resp[lang]}</Text> : null}
+							{r.resp ? <Text className="text-rubric"> {r.resp[lang]}</Text> : null}
 						</Text>
 					))}
 				</View>
@@ -141,15 +193,93 @@ function LitanyPageView({ litany, pageIndex, lang, palette }: { litany: Litany; 
 	);
 }
 
-function pageCountForPart(part: RosaryPart): number {
-	if (part.id === 'opening') return 4;
-	if ('mysteryIndex' in part) return 1;
-	if (part.id === 'salve') return 2;
-	if ('prayer' in part) {
-		if (part.prayer.litany) return 3;
-		return Math.max(1, part.prayer.pages.length);
-	}
-	return 1;
+/**
+ * Visual Rosary decade strand: Our Father bead — 10 Hail Mary beads — Glory Be bead.
+ * Active bead wears a crisp gold ring and is always paired with an explicit text label (colour is never the only sign).
+ */
+function DecadeBeadStrand({ step }: { step: Extract<RosaryStep, { mysteryIndex: number }> }) {
+	const isOF = step.kind === 'decade-our-father';
+	const hmBead = step.kind === 'decade-hail-mary' ? step.bead : step.kind === 'decade-glory-fatima' ? 11 : 0;
+	const isGB = step.kind === 'decade-glory-fatima';
+
+	const label = isOF ? 'Our Father' : isGB ? 'Glory Be & Fatima' : `Hail Mary ${step.bead} of 10`;
+
+	return (
+		<View className="gap-2.5 border-y border-border py-3.5">
+			<View className="flex-row items-center justify-between">
+				<View className="flex-row items-center">
+					{/* Large Our Father bead */}
+					<View
+						className={cn(
+							'h-6 w-6 items-center justify-center rounded-full border-2',
+							isOF ? 'border-ring bg-gold' : 'border-gold bg-gold opacity-80'
+						)}
+					/>
+					<View className="h-[1px] w-3.5 bg-gold opacity-55" />
+
+					{/* Ten Hail Mary beads */}
+					<View className="flex-row items-center gap-2">
+						{Array.from({ length: 10 }, (_, idx) => idx + 1).map((n) => {
+							const active = step.kind === 'decade-hail-mary' && n === step.bead;
+							const done = hmBead > n;
+							return (
+								<View
+									key={n}
+									className={cn(
+										'items-center justify-center rounded-full border-2',
+										active
+											? 'h-[22px] w-[22px] border-ring bg-primary'
+											: done
+												? 'h-[18px] w-[18px] border-rubric bg-rubric'
+												: 'h-[18px] w-[18px] border-rubric bg-transparent opacity-60'
+									)}
+								/>
+							);
+						})}
+					</View>
+
+					<View className="h-[1px] w-3.5 bg-gold opacity-55" />
+
+					{/* Glory Be & Fatima closing bead */}
+					<View
+						className={cn(
+							'h-5 w-5 rotate-45 border-2',
+							isGB ? 'border-ring bg-gold' : 'border-gold bg-transparent opacity-70'
+						)}
+					/>
+				</View>
+
+				<Text className="text-[19px] text-rubric">{label}</Text>
+			</View>
+		</View>
+	);
+}
+
+/** Opening three Hail Marys strand (for faith, hope, and charity). */
+function OpeningBeadStrand({ bead }: { bead: 1 | 2 | 3 }) {
+	const virtues = ['Faith', 'Hope', 'Charity'] as const;
+	return (
+		<View className="flex-row items-center justify-between border-y border-border py-3">
+			<View className="flex-row items-center gap-3">
+				{([1, 2, 3] as const).map((n) => (
+					<View
+						key={n}
+						className={cn(
+							'rounded-full border-2',
+							n === bead
+								? 'h-[22px] w-[22px] border-ring bg-primary'
+								: n < bead
+									? 'h-[18px] w-[18px] border-rubric bg-rubric'
+									: 'h-[18px] w-[18px] border-rubric bg-transparent opacity-60'
+						)}
+					/>
+				))}
+			</View>
+			<Text className="text-[19px] text-rubric">
+				Hail Mary {bead} of 3 · for {virtues[bead - 1]}
+			</Text>
+		</View>
+	);
 }
 
 export interface RosaryScreenProps {
@@ -158,600 +288,459 @@ export interface RosaryScreenProps {
 	eastertide: boolean;
 	onBackToToday: () => void;
 	mode: Mode;
-	onToggleMode: () => void;
-	palette: Palette;
+	onSetMode: (next: Mode) => void;
 }
 
-export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mode, onToggleMode, palette }: RosaryScreenProps) {
-	const [setId, setSetId] = useState<RosarySetId>(initialSet);
+export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mode, onSetMode }: RosaryScreenProps) {
+	const isScreenFocused = useIsFocused();
+	const [userSetId, setUserSetId] = useState<RosarySetId | null>(null);
+	const setId = userSetId ?? initialSet;
 	const [lang, setLang] = useState<Lang>('en');
-	const [partIndex, setPartIndex] = useState(0);
-	const [subPage, setSubPage] = useState(0);
-	const [beads, setBeads] = useState<Record<string, number>>({});
-	const [prayersOpen, setPrayersOpen] = useState(false);
-	const [orderOpen, setOrderOpen] = useState(false);
+	const [stepIndex, setStepIndex] = useState(0);
+	const [menuOpen, setMenuOpen] = useState(false);
+	const [audioCatalog, setAudioCatalog] = useState<RosaryAudioCatalog | null>(null);
+	const [voiceId, setVoiceId] = useState<string>('off');
 
-	const parts = rosaryParts(month, eastertide);
-	const clampedPartIndex = Math.min(partIndex, parts.length - 1);
-	const part = parts[clampedPartIndex];
-	const totalPages = pageCountForPart(part);
-	const clampedSubPage = Math.min(subPage, totalPages - 1);
+	useEffect(() => {
+		let cancelled = false;
+		loadRosaryAudioCatalog().then((cat) => {
+			if (cancelled || !cat) return;
+			setAudioCatalog(cat);
+			const def = defaultVoiceId(cat);
+			if (def) setVoiceId(def);
+		});
+		return () => {
+			cancelled = true;
+		};
+	}, []);
+
+	const activeVoice = useMemo(
+		() => (audioCatalog && voiceId !== 'off' ? audioCatalog.voices.find((v) => v.id === voiceId) ?? null : null),
+		[audioCatalog, voiceId]
+	);
+
+	const chooseVoice = (next: string) => {
+		setVoiceId(next);
+		const matchedLang = voiceLang(audioCatalog, next === 'off' ? null : next);
+		if (matchedLang) setLang(matchedLang);
+	};
+
+	const plan = useMemo(() => buildRosaryPlan(month, eastertide), [month, eastertide]);
+	const clampedStepIndex = Math.min(stepIndex, plan.steps.length - 1);
+	const step = plan.steps[clampedStepIndex];
+	const part = plan.parts[step.partIndex];
 	const set = ROSARY_SETS[setId];
-	const script = buildScript(set);
+	const script = useMemo(() => buildScript(set), [set]);
 	const P = PRAYER_LINES;
 	const adjective = setId[0].toUpperCase() + setId.slice(1);
-
-	const said = (id: string) => beads[`${setId}:${id}`] ?? 0;
-	const setSaid = (id: string, n: number) => setBeads((b) => ({ ...b, [`${setId}:${id}`]: n }));
 
 	const { mysteryIndex, pastDecades } = paintingForPart(part);
 	const painting = set.mysteries[mysteryIndex];
 
+	// Back button returns to Today when no dialog is open (TVDialog claims Back while open).
 	useEffect(() => {
-		focusPreferred(40);
-	}, [clampedPartIndex, clampedSubPage, prayersOpen, orderOpen]);
-
-	useBackHandler(
-		useCallback(() => {
-			if (prayersOpen) {
-				setPrayersOpen(false);
-				return true;
-			}
-			if (orderOpen) {
-				setOrderOpen(false);
-				return true;
-			}
+		if (!isScreenFocused) return;
+		return subscribeBack(() => {
+			if (menuOpen) return false;
 			onBackToToday();
 			return true;
-		}, [prayersOpen, orderOpen, onBackToToday])
-	);
+		});
+	}, [isScreenFocused, menuOpen, onBackToToday]);
 
-	const goNext = () => {
-		if (clampedSubPage < totalPages - 1) {
-			setSubPage(clampedSubPage + 1);
-		} else if (clampedPartIndex < parts.length - 1) {
-			setPartIndex(clampedPartIndex + 1);
-			setSubPage(0);
-		} else {
-			onBackToToday();
-		}
+	const goNextStep = () => {
+		if (clampedStepIndex < plan.steps.length - 1) setStepIndex(clampedStepIndex + 1);
+		else onBackToToday();
 	};
 
-	const goPrev = () => {
-		if (clampedSubPage > 0) {
-			setSubPage(clampedSubPage - 1);
-		} else if (clampedPartIndex > 0) {
-			const prevIdx = clampedPartIndex - 1;
-			setPartIndex(prevIdx);
-			setSubPage(pageCountForPart(parts[prevIdx]) - 1);
-		} else {
-			onBackToToday();
-		}
+	const goPrevStep = () => {
+		if (clampedStepIndex > 0) setStepIndex(clampedStepIndex - 1);
+		else onBackToToday();
 	};
 
-	const nextPart = clampedPartIndex < parts.length - 1 ? parts[clampedPartIndex + 1] : null;
-	const prevPart = clampedPartIndex > 0 ? parts[clampedPartIndex - 1] : null;
-	const isDecade = 'mysteryIndex' in part;
-	const decadeBeads = isDecade ? said(part.id) : 0;
-	const decadeDone = isDecade && decadeBeads >= 10;
+	const nextPart = step.partIndex < plan.parts.length - 1 ? plan.parts[step.partIndex + 1] : null;
+	const skipToNextPart = () => {
+		if (nextPart) setStepIndex(plan.partStartIndex[nextPart.id]);
+		else onBackToToday();
+	};
 
-	const nextLabel =
-		clampedSubPage < totalPages - 1
-			? `Next page (${clampedSubPage + 2}/${totalPages})`
-			: nextPart
-				? `Next: ${nextPart.label}`
-				: 'Finish · Back to Today';
-
-	const prevLabel = clampedSubPage > 0 ? `Page ${clampedSubPage}` : prevPart ? prevPart.label : 'Today';
+	const primaryLabel = nextStepLabel(plan, clampedStepIndex);
+	const canSkipPart = Boolean(nextPart && plan.partStartIndex[nextPart.id] > clampedStepIndex + 1);
+	const skipLabel = nextPart ? nextPart.label : '';
 
 	return (
-		<PaperBackground palette={palette}>
-			{/* Calm top Rosary bar */}
-			<View
-				style={{
-					flexDirection: 'row',
-					alignItems: 'center',
-					justifyContent: 'space-between',
-					paddingHorizontal: 24,
-					paddingVertical: 10,
-					gap: 12
-				}}
-			>
-				<TVButton variant="ghost" compact onPress={onBackToToday} palette={palette} accessibilityLabel="Back to Today">
-					<PixelIcon name="left" color={palette.muted} scale={2} />
-					<Text style={{ fontFamily: FONTS.sans, fontSize: 18, color: palette.muted }}>Today</Text>
-				</TVButton>
+		<SpatialNavigationRoot isActive={isScreenFocused}>
+			<PaperBackground>
+				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
+					{/* Truly centered top bar: equal flex-1 wings guarantee the title is mathematically dead-center */}
+					<SpatialNavigationView direction="horizontal">
+						<View className="w-full flex-row items-center px-6 py-2">
+							<View className="flex-1 items-start">
+								<Button variant="ghost" size="sm" onPress={onBackToToday} accessibilityLabel="Back to Today">
+									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
+									<Text className="text-[18px] text-muted-foreground">Today</Text>
+								</Button>
+							</View>
 
-				<SegmentedControl
-					options={[
-						{ value: 'joyful' as RosarySetId, label: 'Joyful' },
-						{ value: 'sorrowful' as RosarySetId, label: 'Sorrowful' },
-						{ value: 'glorious' as RosarySetId, label: 'Glorious' }
-					]}
-					value={setId}
-					onChange={setSetId}
-					palette={palette}
-					compact
-				/>
+							<View className="shrink-0 items-center">
+								<Text className="font-heading text-[32px] leading-[36px] text-foreground">{set.name}</Text>
+							</View>
 
-				<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-					<TVButton
-						label={lang === 'la' ? 'Latin' : 'English'}
-						variant="ghost"
-						compact
-						onPress={() => setLang((l) => (l === 'la' ? 'en' : 'la'))}
-						palette={palette}
-						accessibilityLabel={`Language: ${lang === 'la' ? 'Latin' : 'English'}. Press to switch.`}
-					/>
-					<Text style={{ fontFamily: FONTS.sans, fontSize: 16, color: palette.muted }}>
-						Step {clampedPartIndex + 1} of {parts.length}
-					</Text>
-					<TVButton
-						variant="ghost"
-						compact
-						onPress={onToggleMode}
-						palette={palette}
-						accessibilityLabel={mode === 'dark' ? 'Switch to Day pages' : 'Switch to Evening pages'}
-					>
-						<PixelIcon name={mode === 'dark' ? 'sun' : 'moon'} color={palette.ink} scale={2} />
-					</TVButton>
-				</View>
-			</View>
-
-			<GoldRule palette={palette} />
-
-			{/* Main 2-column stage */}
-			<View style={{ flex: 1, flexDirection: 'row', paddingHorizontal: 40, paddingVertical: 20, gap: 44 }}>
-				{/* Left column: Full-height painting + quiet inline progress markers */}
-				<View style={{ width: '41%', height: '100%', justifyContent: 'space-between', gap: 10 }}>
-					<View style={{ flex: 1 }}>
-						<Frame
-							uri={rosaryMediaUri(painting.art)}
-							width={painting.w}
-							height={painting.h}
-							title={painting.title}
-							subtitle={painting.artCredit}
-							palette={palette}
-							faded={pastDecades}
-						/>
-					</View>
-
-					{/* Quiet missal progress line (no heavy borders around every item) */}
-					<View
-						style={{
-							flexDirection: 'row',
-							alignItems: 'center',
-							justifyContent: 'center',
-							gap: 10,
-							paddingTop: 8,
-							borderTopWidth: 1,
-							borderTopColor: palette.border
-						}}
-					>
-						{['opening', 'mystery-1', 'mystery-2', 'mystery-3', 'mystery-4', 'mystery-5', 'after'].map((slot, idx) => {
-							const isActive = slot === 'after' ? part.group === 'after' : part.id === slot;
-							const beadTarget = slot === 'opening' ? 3 : slot.startsWith('mystery-') ? 10 : 0;
-							const done = beadTarget > 0 && said(slot) >= beadTarget;
-							const tag = slot === 'opening' ? 'Open' : slot === 'after' ? 'After' : String(idx);
-							return (
-								<View
-									key={slot}
-									style={{
-										flexDirection: 'row',
-										alignItems: 'center',
-										gap: 4,
-										paddingHorizontal: isActive ? 9 : 4,
-										paddingVertical: 3,
-										borderRadius: 4,
-										backgroundColor: isActive ? palette.primary : 'transparent'
-									}}
+							<View className="flex-1 items-end">
+								<Button
+									variant="ghost"
+									size="sm"
+									onPress={() => setMenuOpen(true)}
+									accessibilityLabel="Order and Options"
 								>
-									<Text
-										style={{
-											fontFamily: FONTS.sans,
-											fontSize: 16,
-											color: isActive ? palette.primaryInk : done ? palette.ink : palette.muted
-										}}
-									>
-										{tag}
+									<Text className="text-[18px] text-foreground">
+										Order & Options · {lang === 'la' ? 'LA' : 'EN'}
 									</Text>
-									{done && <PixelIcon name="check" color={isActive ? palette.primaryInk : palette.rubric} scale={1} />}
-								</View>
-							);
-						})}
-					</View>
-				</View>
-
-				{/* Right column: Centered, well-proportioned single part (zero dead voids) */}
-				<View style={{ flex: 1, justifyContent: 'center', paddingRight: 10 }}>
-					{/* 1. OPENING PRAYERS */}
-					{part.id === 'opening' && (
-						<View style={{ gap: 16 }}>
-							<View style={{ gap: 4 }}>
-								<Text style={{ fontFamily: FONTS.heading, fontSize: 36, color: palette.ink }}>The opening prayers</Text>
-								<Text style={{ fontFamily: FONTS.sans, fontSize: 18, color: palette.rubric }}>
-									{clampedSubPage === 0
-										? 'The Most Holy Rosary of the Blessed Virgin Mary · Sign of the Cross & Creed'
-										: clampedSubPage === 1
-											? 'Our Father'
-											: clampedSubPage === 2
-												? 'Three Hail Marys · for faith, hope and charity'
-												: 'Glory Be'}
-								</Text>
-							</View>
-
-							{clampedSubPage === 0 && (
-								<View style={{ gap: 12 }}>
-									<PrayerParagraphs lines={P.sign} lang={lang} palette={palette} fontSize={20} />
-									<View style={{ borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 10 }}>
-										<PrayerParagraphs lines={P.creed} lang={lang} palette={palette} fontSize={19} />
-									</View>
-								</View>
-							)}
-							{clampedSubPage === 1 && <PrayerParagraphs lines={P.ourFather} lang={lang} palette={palette} fontSize={22} />}
-							{clampedSubPage === 2 && (
-								<View style={{ gap: 18 }}>
-									<PrayerParagraphs lines={P.hailMary} lang={lang} palette={palette} fontSize={22} />
-									<View
-										style={{
-											flexDirection: 'row',
-											alignItems: 'center',
-											justifyContent: 'space-between',
-											borderTopWidth: 1,
-											borderBottomWidth: 1,
-											borderColor: palette.border,
-											paddingVertical: 14
-										}}
-									>
-										<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-											{[1, 2, 3].map((n) => (
-												<View
-													key={n}
-													style={{
-														width: 22,
-														height: 22,
-														borderRadius: 11,
-														borderWidth: 2,
-														borderColor: palette.rubric,
-														backgroundColor: n <= said('opening') ? palette.rubric : 'transparent'
-													}}
-												/>
-											))}
-											<Text style={{ fontFamily: FONTS.sans, fontSize: 20, color: palette.ink, marginLeft: 4 }}>
-												{said('opening')} of 3{said('opening') >= 3 ? ' · Done' : ''}
-											</Text>
-										</View>
-										<View style={{ flexDirection: 'row', gap: 8 }}>
-											<TVButton
-												label="+1 Hail Mary"
-												variant="primary"
-												preferred={said('opening') < 3}
-												disabled={said('opening') >= 3}
-												onPress={() => setSaid('opening', Math.min(3, said('opening') + 1))}
-												palette={palette}
-											/>
-											<TVButton
-												label="Undo"
-												variant="outline"
-												disabled={said('opening') === 0}
-												onPress={() => setSaid('opening', Math.max(0, said('opening') - 1))}
-												palette={palette}
-											/>
-										</View>
-									</View>
-								</View>
-							)}
-							{clampedSubPage === 3 && <PrayerParagraphs lines={P.gloryBe} lang={lang} palette={palette} fontSize={23} />}
-						</View>
-					)}
-
-					{/* 2. FIVE DECADES */}
-					{'mysteryIndex' in part && (() => {
-						const i = part.mysteryIndex;
-						const m = set.mysteries[i];
-						const announce = script.find((s) => s.id === `m${i + 1}:of`)!.lines[0];
-						const heading = lang === 'la' ? announce.la : `The ${ORDINALS[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}`;
-						return (
-							<View style={{ gap: 18 }}>
-								<View style={{ gap: 6 }}>
-									<Text style={{ fontFamily: FONTS.heading, fontSize: 35, lineHeight: 40, color: palette.ink }}>{heading}</Text>
-									<Text style={{ fontFamily: FONTS.sans, fontSize: 20, color: palette.ink }}>
-										<Text style={{ color: palette.rubric }}>Fruit of the mystery: </Text>
-										{m.fruit}
-									</Text>
-									<Text style={{ fontFamily: FONTS.sans, fontSize: 19, lineHeight: 27, color: palette.muted }}>{m.verse}</Text>
-								</View>
-
-								<View style={{ borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 14 }}>
-									<Text style={{ fontFamily: FONTS.sans, fontSize: 21, lineHeight: 30, color: palette.ink }}>
-										<Text style={{ color: palette.rubric }}>For the children: </Text>
-										{m.toddlerLine} {m.lookFor}
-									</Text>
-								</View>
-
-								{/* Quiet hairlined bead counter band (replaces thick boxy card) */}
-								<View
-									style={{
-										borderTopWidth: 1,
-										borderBottomWidth: 1,
-										borderColor: palette.border,
-										paddingVertical: 16,
-										gap: 14
-									}}
-								>
-									<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-										<View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-											{Array.from({ length: 10 }, (_, idx) => idx + 1).map((n) => (
-												<View
-													key={n}
-													style={{
-														width: 22,
-														height: 22,
-														borderRadius: 11,
-														borderWidth: 2,
-														borderColor: palette.rubric,
-														backgroundColor: n <= decadeBeads ? palette.rubric : 'transparent'
-													}}
-												/>
-											))}
-										</View>
-										<Text style={{ fontFamily: FONTS.sans, fontSize: 21, color: palette.ink }}>
-											{decadeBeads} of 10{decadeDone ? ' · Done' : ''}
-										</Text>
-									</View>
-
-									<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-										<View style={{ flexDirection: 'row', gap: 8 }}>
-											<TVButton
-												label="+1 Hail Mary"
-												variant="primary"
-												preferred={!decadeDone}
-												disabled={decadeDone}
-												onPress={() => setSaid(part.id, Math.min(10, decadeBeads + 1))}
-												palette={palette}
-											/>
-											<TVButton
-												label="Undo"
-												variant="outline"
-												disabled={decadeBeads === 0}
-												onPress={() => setSaid(part.id, Math.max(0, decadeBeads - 1))}
-												palette={palette}
-											/>
-										</View>
-										<TVButton label="Read prayers" variant="ghost" onPress={() => setPrayersOpen(true)} palette={palette} />
-									</View>
-								</View>
-							</View>
-						);
-					})()}
-
-					{/* 3. HAIL HOLY QUEEN */}
-					{part.id === 'salve' && (
-						<View style={{ gap: 16 }}>
-							<Text style={{ fontFamily: FONTS.heading, fontSize: 36, color: palette.ink }}>Hail Holy Queen</Text>
-							{clampedSubPage === 0 ? (
-								<PrayerParagraphs lines={P.salveRegina} lang={lang} palette={palette} fontSize={22} />
-							) : (
-								<PrayerParagraphs lines={P.closing} lang={lang} palette={palette} fontSize={22} />
-							)}
-						</View>
-					)}
-
-					{/* 4. AFTER THE ROSARY */}
-					{'prayer' in part && (() => {
-						const prayer: AfterPrayer = part.prayer;
-						const title = prayer.litany ? prayer.litany.title[lang] : prayer.title;
-						return (
-							<View style={{ gap: 14 }}>
-								<View>
-									<Text style={{ fontFamily: FONTS.heading, fontSize: 34, color: palette.ink }}>{title}</Text>
-									{part.note ? <Text style={{ fontFamily: FONTS.sans, fontSize: 17, color: palette.rubric }}>{part.note}</Text> : null}
-								</View>
-								{prayer.litany ? (
-									<LitanyPageView litany={prayer.litany} pageIndex={clampedSubPage} lang={lang} palette={palette} />
-								) : (
-									<View style={{ gap: 14 }}>
-										<AfterPageView blocks={prayer.pages[clampedSubPage] ?? []} lang={lang} palette={palette} />
-										{part.id === 'divine-assistance' && clampedSubPage === totalPages - 1 && (
-											<View style={{ borderTopWidth: 1, borderTopColor: palette.border, paddingTop: 12 }}>
-												<Text style={{ fontFamily: FONTS.heading, fontSize: 22, color: palette.rubric, marginBottom: 4 }}>
-													Sign of the Cross
-												</Text>
-												<PrayerParagraphs lines={P.sign} lang={lang} palette={palette} fontSize={21} />
-											</View>
-										)}
-									</View>
-								)}
-							</View>
-						);
-					})()}
-				</View>
-			</View>
-
-			<GoldRule palette={palette} />
-
-			{/* Calm bottom step rail */}
-			<View
-				style={{
-					flexDirection: 'row',
-					alignItems: 'center',
-					justifyContent: 'space-between',
-					paddingHorizontal: 24,
-					paddingVertical: 8,
-					gap: 16
-				}}
-			>
-				<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-					<TVButton variant="ghost" onPress={goPrev} palette={palette} accessibilityLabel={`Previous: ${prevLabel}`}>
-						<PixelIcon name="left" color={palette.muted} scale={2} />
-						<Text style={{ fontFamily: FONTS.sans, fontSize: 18, color: palette.muted }}>{prevLabel}</Text>
-					</TVButton>
-					<TVButton label="Order" variant="ghost" onPress={() => setOrderOpen(true)} palette={palette} />
-				</View>
-
-				<Text style={{ fontFamily: FONTS.sans, fontSize: 16, color: palette.muted }}>
-					{totalPages > 1 ? `Page ${clampedSubPage + 1} of ${totalPages}` : part.label}
-				</Text>
-
-				<TVButton
-					variant={decadeDone || !isDecade ? 'primary' : 'ghost'}
-					preferred={decadeDone || (!isDecade && !(part.id === 'opening' && clampedSubPage === 2 && said('opening') < 3))}
-					onPress={goNext}
-					palette={palette}
-					accessibilityLabel={nextLabel}
-				>
-					<Text
-						style={{
-							fontFamily: FONTS.sans,
-							fontSize: 19,
-							color: decadeDone || !isDecade ? palette.primaryInk : palette.ink
-						}}
-					>
-						{nextLabel}
-					</Text>
-					<PixelIcon name="right" color={decadeDone || !isDecade ? palette.primaryInk : palette.muted} scale={2} />
-				</TVButton>
-			</View>
-
-			{/* Decade Prayers Modal */}
-			{prayersOpen && (
-				<View
-					{...(Platform.OS === 'web' ? ({ dataSet: { tvScope: 'modal' } } as Record<string, unknown>) : {})}
-					style={{
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						right: 0,
-						bottom: 0,
-						zIndex: 50,
-						backgroundColor: palette.overlay,
-						padding: 40,
-						justifyContent: 'space-between'
-					}}
-				>
-					<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-						<Text style={{ fontFamily: FONTS.heading, fontSize: 36, color: '#eadfc8' }}>
-							Prayers of the Decade ({lang === 'la' ? 'Latin' : 'English'})
-						</Text>
-						<TVButton
-							variant="primary"
-							preferred
-							label="Close"
-							onPress={() => setPrayersOpen(false)}
-							palette={{ ...palette, primary: '#e0675a', primaryInk: '#1c1220', focusRing: '#f4e1a1' }}
-						/>
-					</View>
-
-					<View style={{ flexDirection: 'row', gap: 36, flex: 1, paddingVertical: 24 }}>
-						<View style={{ flex: 1, gap: 20 }}>
-							<View style={{ gap: 6 }}>
-								<Text style={{ fontFamily: FONTS.heading, fontSize: 24, color: '#e0675a' }}>Our Father</Text>
-								<PrayerParagraphs lines={P.ourFather} lang={lang} palette={{ ...palette, ink: '#eadfc8', rubric: '#e0675a' }} fontSize={19} />
-							</View>
-							<View style={{ gap: 6 }}>
-								<Text style={{ fontFamily: FONTS.heading, fontSize: 24, color: '#e0675a' }}>Hail Mary</Text>
-								<PrayerParagraphs lines={P.hailMary} lang={lang} palette={{ ...palette, ink: '#eadfc8', rubric: '#e0675a' }} fontSize={19} />
+								</Button>
 							</View>
 						</View>
-						<View style={{ flex: 1, gap: 20 }}>
-							<View style={{ gap: 6 }}>
-								<Text style={{ fontFamily: FONTS.heading, fontSize: 24, color: '#e0675a' }}>Glory Be</Text>
-								<PrayerParagraphs lines={P.gloryBe} lang={lang} palette={{ ...palette, ink: '#eadfc8', rubric: '#e0675a' }} fontSize={19} />
-							</View>
-							<View style={{ gap: 6 }}>
-								<Text style={{ fontFamily: FONTS.heading, fontSize: 24, color: '#e0675a' }}>O my Jesus (Fatima Prayer)</Text>
-								<PrayerParagraphs lines={P.fatima} lang={lang} palette={{ ...palette, ink: '#eadfc8', rubric: '#e0675a' }} fontSize={19} />
-							</View>
-						</View>
-					</View>
-				</View>
-			)}
+					</SpatialNavigationView>
 
-			{/* Order of the Rosary Jump Modal */}
-			{orderOpen && (
-				<View
-					{...(Platform.OS === 'web' ? ({ dataSet: { tvScope: 'modal' } } as Record<string, unknown>) : {})}
-					style={{
-						position: 'absolute',
-						top: 0,
-						left: 0,
-						right: 0,
-						bottom: 0,
-						zIndex: 50,
-						backgroundColor: palette.overlay,
-						padding: 40,
-						justifyContent: 'space-between'
-					}}
-				>
-					<View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-						<Text style={{ fontFamily: FONTS.heading, fontSize: 36, color: '#eadfc8' }}>Order of the Rosary</Text>
-						<TVButton
-							variant="ghost"
-							label="Close"
-							onPress={() => setOrderOpen(false)}
-							palette={{ ...palette, ink: '#eadfc8', focusRing: '#f4e1a1', focusBg: '#372842' }}
-						/>
-					</View>
+					<GoldRule />
 
-					<View style={{ flexDirection: 'row', gap: 36, flex: 1, paddingVertical: 18 }}>
-						{[
-							{ title: 'The Rosary', items: parts.filter((p) => p.group === 'rosary') },
-							{ title: 'After the decades', items: parts.filter((p) => p.group === 'after') }
-						].map((group) => (
-							<View key={group.title} style={{ flex: 1, gap: 4 }}>
-								<Text style={{ fontFamily: FONTS.sans, fontSize: 18, color: '#e0675a', marginBottom: 6, paddingLeft: 14 }}>
-									{group.title}
-								</Text>
-								{group.items.map((item) => {
-									const idx = parts.findIndex((x) => x.id === item.id);
-									const here = idx === clampedPartIndex;
-									const count = 'beads' in item ? said(item.id) : 0;
-									const done = 'beads' in item && count >= item.beads;
+					{/* Main 2-column prayer room */}
+					<View className="flex-1 flex-row gap-11 px-10 py-5">
+						{/* Left column: Full-height mystery painting + quiet chapter bar */}
+						<View className="h-full w-[41%] justify-between gap-2.5">
+							<View className="flex-1">
+								<Frame
+									uri={rosaryMediaUri(painting.art)}
+									width={painting.w}
+									height={painting.h}
+									title={painting.title}
+									subtitle={painting.artCredit}
+									faded={pastDecades}
+								/>
+							</View>
+
+							<View className="flex-row items-center justify-center gap-2.5 border-t border-border pt-2">
+								{['opening', 'mystery-1', 'mystery-2', 'mystery-3', 'mystery-4', 'mystery-5', 'after'].map((slot, idx) => {
+									const isActive = slot === 'after' ? part.group === 'after' : part.id === slot;
+									const isDone = slot === 'after' ? false : step.partIndex > idx;
+									const tag = slot === 'opening' ? 'Open' : slot === 'after' ? 'After' : ROMAN[idx - 1];
 									return (
-										<TVButton
-											key={item.id}
-											compact
-											variant={here ? 'primary' : 'ghost'}
-											preferred={here}
-											onPress={() => {
-												setPartIndex(idx);
-												setSubPage(0);
-												setOrderOpen(false);
-											}}
-											palette={{
-												...palette,
-												ink: '#eadfc8',
-												muted: '#b9a88c',
-												primary: '#e0675a',
-												primaryInk: '#1c1220',
-												focusRing: '#f4e1a1',
-												focusBg: '#2b1f33'
-											}}
-											style={{ justifyContent: 'space-between' }}
+										<View
+											key={slot}
+											className={cn(
+												'flex-row items-center gap-1 rounded-[4px] py-0.5',
+												isActive ? 'bg-primary px-2.5' : 'px-1.5'
+											)}
 										>
-											<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-												{here && <PixelIcon name="right" color="#1c1220" scale={1} />}
-												<Text style={{ fontFamily: FONTS.sans, fontSize: 19, color: here ? '#1c1220' : '#eadfc8' }}>
-													{item.label}
-												</Text>
-											</View>
-											{'beads' in item && count > 0 ? (
-												done ? (
-													<PixelIcon name="check" color={here ? '#1c1220' : '#e0675a'} scale={1} />
-												) : (
-													<Text style={{ fontFamily: FONTS.sans, fontSize: 16, color: here ? '#1c1220' : '#b9a88c' }}>
-														{count}/{item.beads}
-													</Text>
-												)
-											) : null}
-										</TVButton>
+											<Text
+												className={cn(
+													'text-[16px]',
+													isActive ? 'text-primary-foreground' : isDone ? 'text-foreground' : 'text-muted-foreground'
+												)}
+											>
+												{tag}
+											</Text>
+											{isDone && (
+												<PixelIcon
+													name="check"
+													className={isActive ? 'bg-primary-foreground' : 'bg-rubric'}
+													scale={1}
+												/>
+											)}
+										</View>
 									);
 								})}
 							</View>
-						))}
+						</View>
+
+						{/* Right column: Full guided prayer book page — never hidden in a modal */}
+						<View className="flex-1 justify-center pr-2">
+							{/* OPENING PRAYERS */}
+							{step.kind === 'opening-creed' && (
+								<View className="gap-3.5">
+									<View className="gap-1">
+										<Text className="font-heading text-[36px] text-foreground">The opening prayers</Text>
+										<Text className="text-[18px] text-rubric">Sign of the Cross & Apostles’ Creed</Text>
+									</View>
+									<PrayerParagraphs lines={P.sign} lang={lang} sizeClass="text-[20px] leading-[28px]" />
+									<Separator />
+									<PrayerParagraphs lines={P.creed} lang={lang} sizeClass="text-[19px] leading-[27px]" />
+								</View>
+							)}
+
+							{step.kind === 'opening-our-father' && (
+								<View className="gap-4">
+									<View className="gap-1">
+										<Text className="font-heading text-[36px] text-foreground">Our Father</Text>
+										<Text className="text-[18px] text-rubric">Opening prayers · for the intentions of the Sovereign Pontiff</Text>
+									</View>
+									<PrayerParagraphs lines={P.ourFather} lang={lang} sizeClass="text-[23px] leading-[34px]" />
+								</View>
+							)}
+
+							{step.kind === 'opening-hail-mary' && (
+								<View className="gap-4">
+									<View className="gap-1">
+										<Text className="font-heading text-[36px] text-foreground">Three Hail Marys</Text>
+										<Text className="text-[18px] text-rubric">For an increase of Faith, Hope, and Charity</Text>
+									</View>
+									<OpeningBeadStrand bead={step.bead} />
+									<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[23px] leading-[34px]" />
+								</View>
+							)}
+
+							{step.kind === 'opening-glory-be' && (
+								<View className="gap-4">
+									<View className="gap-1">
+										<Text className="font-heading text-[36px] text-foreground">Glory Be</Text>
+										<Text className="text-[18px] text-rubric">Concluding the opening prayers</Text>
+									</View>
+									<PrayerParagraphs lines={P.gloryBe} lang={lang} sizeClass="text-[24px] leading-[36px]" />
+								</View>
+							)}
+
+							{/* FIVE DECADES — full mystery meditation + visual bead strand + actual current prayer */}
+							{'mysteryIndex' in step && (() => {
+								const i = step.mysteryIndex;
+								const m = set.mysteries[i];
+								const announce = script.find((s) => s.id === `m${i + 1}:of`)!.lines[0];
+								const heading =
+									lang === 'la'
+										? announce.la
+										: `The ${ORDINALS[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}`;
+
+								return (
+									<View className="gap-3.5">
+										<View className="gap-1">
+											<Text className="font-heading text-[34px] leading-[39px] text-foreground">{heading}</Text>
+											<Text className="text-[19px] text-foreground">
+												<Text className="text-rubric">Fruit: </Text>
+												{m.fruit}
+												<Text className="text-muted-foreground"> · {m.verse}</Text>
+											</Text>
+										</View>
+
+										<DecadeBeadStrand step={step} />
+
+										{step.kind === 'decade-our-father' && (
+											<View className="gap-3">
+												<Text className="text-[18px] leading-[26px] text-muted-foreground">
+													<Text className="text-rubric">For the children: </Text>
+													{m.toddlerLine} {m.lookFor}
+												</Text>
+												<PrayerParagraphs lines={P.ourFather} lang={lang} sizeClass="text-[21px] leading-[30px]" />
+											</View>
+										)}
+
+										{step.kind === 'decade-hail-mary' && (
+											<View className="gap-3.5">
+												<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[23px] leading-[34px]" />
+												<Separator />
+												<Text className="text-[18px] leading-[26px] text-muted-foreground">
+													<Text className="text-rubric">For the children: </Text>
+													{m.toddlerLine} {m.lookFor}
+												</Text>
+											</View>
+										)}
+
+										{step.kind === 'decade-glory-fatima' && (
+											<View className="gap-3.5">
+												<View className="gap-1">
+													<Text className="font-heading text-[24px] text-rubric">Glory Be</Text>
+													<PrayerParagraphs lines={P.gloryBe} lang={lang} sizeClass="text-[21px] leading-[30px]" />
+												</View>
+												<Separator />
+												<View className="gap-1">
+													<Text className="font-heading text-[24px] text-rubric">O my Jesus (Fatima Prayer)</Text>
+													<PrayerParagraphs lines={P.fatima} lang={lang} sizeClass="text-[21px] leading-[30px]" />
+												</View>
+											</View>
+										)}
+									</View>
+								);
+							})()}
+
+							{/* HAIL HOLY QUEEN */}
+							{step.kind === 'salve-page' && (
+								<View className="gap-4">
+									<View className="gap-1">
+										<Text className="font-heading text-[36px] text-foreground">Hail Holy Queen</Text>
+										<Text className="text-[18px] text-rubric">
+											{step.pageIndex === 0 ? 'Salve Regina (1 of 2)' : 'Versicle & Closing Prayer (2 of 2)'}
+										</Text>
+									</View>
+									{step.pageIndex === 0 ? (
+										<PrayerParagraphs lines={P.salveRegina} lang={lang} dropCap sizeClass="text-[22px] leading-[32px]" />
+									) : (
+										<PrayerParagraphs lines={P.closing} lang={lang} sizeClass="text-[22px] leading-[32px]" />
+									)}
+								</View>
+							)}
+
+							{/* AFTER THE ROSARY */}
+							{step.kind === 'after-page' && (
+								<View className="gap-3.5">
+									<View className="gap-0.5">
+										<Text className="font-heading text-[34px] text-foreground">
+											{step.prayer.litany ? step.prayer.litany.title[lang] : step.prayer.title}
+										</Text>
+										{step.note ? <Text className="text-[17px] text-rubric">{step.note}</Text> : null}
+									</View>
+
+									{step.prayer.litany ? (
+										<LitanyPageView litany={step.prayer.litany} pageIndex={step.pageIndex} lang={lang} />
+									) : (
+										<View className="gap-3.5">
+											<AfterPageView blocks={step.prayer.pages[step.pageIndex] ?? []} lang={lang} />
+											{step.partId === 'divine-assistance' && step.pageIndex === step.totalPages - 1 && (
+												<View className="gap-1.5 border-t border-border pt-3">
+													<Text className="font-heading text-[22px] text-rubric">Sign of the Cross</Text>
+													<PrayerParagraphs lines={P.sign} lang={lang} sizeClass="text-[21px] leading-[30px]" />
+												</View>
+											)}
+										</View>
+									)}
+								</View>
+							)}
+						</View>
 					</View>
-				</View>
-			)}
-		</PaperBackground>
+
+					{/* Optional steady Rosary audio strip (only shown when local audio catalog is present and a voice is chosen) */}
+					{activeVoice && (
+						<View className="px-10 pb-2">
+							<RosaryAudioBar
+								voice={activeVoice}
+								setId={setId}
+								onOpenVoiceMenu={() => setMenuOpen(true)}
+							/>
+						</View>
+					)}
+
+					<GoldRule />
+
+					{/* One-thumb TV remote rail: Previous | PRIMARY NEXT BEAD (DefaultFocus!) | Skip to next part */}
+					<SpatialNavigationView direction="horizontal">
+						<View className="w-full flex-row items-center px-6 py-2">
+							<View className="flex-1 items-start">
+								<Button variant="ghost" onPress={goPrevStep} accessibilityLabel="Previous bead">
+									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
+									<Text className="text-[18px] text-muted-foreground">
+										{clampedStepIndex === 0 ? 'Today' : 'Previous'}
+									</Text>
+								</Button>
+							</View>
+
+							<View className="shrink-0">
+								<Button variant="default" defaultFocus onPress={goNextStep} accessibilityLabel={primaryLabel}>
+									<Text className="text-[20px] text-primary-foreground">{primaryLabel}</Text>
+									<PixelIcon name="right" className="bg-primary-foreground" scale={2} />
+								</Button>
+							</View>
+
+							<View className="flex-1 items-end">
+								{canSkipPart ? (
+									<Button variant="ghost" onPress={skipToNextPart} accessibilityLabel={`Skip to ${skipLabel}`}>
+										<Text className="text-[18px] text-muted-foreground">Skip: {skipLabel}</Text>
+										<PixelIcon name="right" className="bg-muted-foreground" scale={2} />
+									</Button>
+								) : null}
+							</View>
+						</View>
+					</SpatialNavigationView>
+				</SpatialNavigationView>
+
+				{/* Order & Options Dialog built on @rn-primitives/dialog + @rn-primitives/toggle-group + SpatialNavigationRoot */}
+				<TVDialog
+					open={menuOpen}
+					onOpenChange={setMenuOpen}
+					title="Order of the Rosary & Options"
+					headerRight={<Button variant="outline" size="sm" label="Close" onPress={() => setMenuOpen(false)} />}
+				>
+					<SpatialNavigationView direction="vertical" style={{ flex: 1, justifyContent: 'space-between', paddingTop: 14 }}>
+						{/* Options rows safely tucked inside the dialog, away from accidental D-pad clicks while praying */}
+						<View className="w-full gap-3 border-y border-border py-3.5">
+							<SpatialNavigationView direction="horizontal">
+								<View className="w-full flex-row items-center justify-between gap-4">
+									<View className="flex-row items-center gap-3">
+										<Text className="text-[17px] text-muted-foreground">Mysteries</Text>
+										<ToggleGroup options={SET_OPTIONS} value={setId} onValueChange={setUserSetId} compact />
+									</View>
+
+									<View className="flex-row items-center gap-3">
+										<Text className="text-[17px] text-muted-foreground">Language</Text>
+										<ToggleGroup options={LANG_OPTIONS} value={lang} onValueChange={setLang} compact />
+									</View>
+
+									<View className="flex-row items-center gap-3">
+										<Text className="text-[17px] text-muted-foreground">Pages</Text>
+										<ToggleGroup options={MODE_OPTIONS} value={mode} onValueChange={onSetMode} compact />
+									</View>
+								</View>
+							</SpatialNavigationView>
+
+							{audioCatalog && audioCatalog.voices.length > 0 && (
+								<SpatialNavigationView direction="horizontal">
+									<View className="w-full flex-row items-center gap-3 border-t border-border pt-3">
+										<Text className="text-[17px] text-muted-foreground">Audio</Text>
+										<ToggleGroup
+											options={[
+												{ value: 'off', label: 'Silent' },
+												...audioCatalog.voices.map((v) => ({ value: v.id, label: v.label }))
+											]}
+											value={voiceId}
+											onValueChange={chooseVoice}
+											compact
+											accessibilityLabel="Rosary audio recording"
+										/>
+									</View>
+								</SpatialNavigationView>
+							)}
+						</View>
+
+						{/* Full chapel-card Order in 2 columns */}
+						<SpatialNavigationView direction="horizontal" style={{ flex: 1, paddingTop: 14 }}>
+							<View className="flex-1 flex-row gap-9">
+								{[
+									{ title: 'The Rosary', items: plan.parts.filter((p) => p.group === 'rosary') },
+									{ title: 'After the decades', items: plan.parts.filter((p) => p.group === 'after') }
+								].map((group) => (
+									<SpatialNavigationView key={group.title} direction="vertical" style={{ flex: 1 }}>
+										<View className="flex-1 gap-1">
+											<Text className="mb-1.5 pl-3.5 text-[18px] text-rubric">{group.title}</Text>
+											{group.items.map((item) => {
+												const idx = plan.parts.findIndex((x) => x.id === item.id);
+												const here = idx === step.partIndex;
+												const done = idx < step.partIndex;
+												return (
+													<Button
+														key={item.id}
+														size="sm"
+														variant={here ? 'default' : 'ghost'}
+														defaultFocus={here}
+														onPress={() => {
+															setStepIndex(plan.partStartIndex[item.id]);
+															setMenuOpen(false);
+														}}
+														className="w-full justify-between"
+													>
+														<View className="flex-row items-center gap-2">
+															{here && <PixelIcon name="right" className="bg-primary-foreground" scale={1} />}
+															<Text className={cn('text-[19px]', here ? 'text-primary-foreground' : 'text-foreground')}>
+																{item.label}
+															</Text>
+														</View>
+														{done ? (
+															<PixelIcon name="check" className={here ? 'bg-primary-foreground' : 'bg-rubric'} scale={1} />
+														) : null}
+													</Button>
+												);
+											})}
+										</View>
+									</SpatialNavigationView>
+								))}
+							</View>
+						</SpatialNavigationView>
+					</SpatialNavigationView>
+				</TVDialog>
+			</PaperBackground>
+		</SpatialNavigationRoot>
 	);
 }
