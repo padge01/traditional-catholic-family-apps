@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mysteriesFor, plain } from './liturgy';
+import { mysteriesFor, plain, seasonDay, seasonLabel } from './liturgy';
 
 describe('plain', () => {
 	it('names the ferias by weekday and the Sundays in words', () => {
@@ -28,5 +28,31 @@ describe('mysteriesFor', () => {
 
 	it('keeps Christmas Day Joyful whatever the weekday', () => {
 		expect(mysteriesFor('2026-12-25', 'nativitatis').id).toBe('joyful');
+	});
+});
+
+describe('seasonDay and seasonLabel', () => {
+	it('reads the commemorated Advent or Lent day straight from the Ordo', () => {
+		expect(
+			seasonLabel({
+				season: 'adventus',
+				feast: 'St. Peter Chrysologus',
+				commemorations: ['Feria\u00a0VI after I Sunday of Advent', 'St. Barbara Virgin and Martyr']
+			})
+		).toBe('Friday after the First Sunday of Advent');
+
+		expect(
+			seasonLabel({
+				season: 'quadragesimae',
+				feast: 'St. Matthias the Apostle',
+				commemorations: ['Feria\u00a0III after the I Sunday of Lent']
+			})
+		).toBe('Tuesday after the First Sunday of Lent');
+	});
+
+	it('falls back to the season name when the feast itself is already the feria or outside Advent/Lent', () => {
+		expect(seasonDay({ season: 'adventus', feast: 'Feria III after I Sunday of Advent', commemorations: [] })).toBeUndefined();
+		expect(seasonLabel({ season: 'adventus', feast: 'Feria III after I Sunday of Advent', commemorations: [] })).toBe('Advent');
+		expect(seasonLabel({ season: 'postpentecosten', feast: 'St. Anne', commemorations: [] })).toBe('Time after Pentecost');
 	});
 });

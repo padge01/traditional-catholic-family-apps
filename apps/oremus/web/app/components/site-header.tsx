@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '~/components/ui/sheet';
 import { FIRST, LAST, iso, long, shift, short, today } from '~/lib/dates';
 import { titleSize } from '~/lib/feast-title';
-import { COLORS, RANKS, SEASONS, feastName } from '~/lib/liturgy';
+import { COLORS, RANKS, feastName, seasonLabel } from '~/lib/liturgy';
 import { SECTIONS } from '~/lib/sections';
 import { cn } from '~/lib/utils';
 
@@ -294,7 +294,7 @@ function DayNav({ date, day }: { date: string; day: Day }) {
 function rubric(day: Day, withColour = false): React.ReactNode[] {
 	return [
 		// The phone's ribbon is too small to carry the colour's name, so the phone writes it here.
-		`${withColour ? `${COLORS[day.color]} · ` : ''}${RANKS[day.rank]} · ${SEASONS[day.season] ?? day.season}`,
+		`${withColour ? `${COLORS[day.color]} · ` : ''}${RANKS[day.rank]} · ${seasonLabel(day)}`,
 		...observances(day)
 	];
 }

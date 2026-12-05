@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./schema": "./src/schema.ts",
+    "./liturgy": "./src/liturgy.ts",
     "./readings": "./src/readings.ts",
     "./stories": "./src/stories.ts",
     "./rosary": "./src/rosary/index.ts"
