@@ -6,6 +6,7 @@
  *   missal/<id>.json       each distinct Mass, Latin beside English, from Divinum Officium (see src/missal.ts)
  *   pictures.json          the day pictures' titles, artists and notes
  *   ../media/rosary/<file> each mystery's painting, from media/rosary/
+ *   ../media/jesse-tree/<file> each Jesse Tree day's painting, from media/jesse-tree/
  *   ../media/<file>        each picture the calendar uses, copied from media/ (the build stops if one is missing or not the size its record gives)
  *
  * The SSPX answers are cached in data/ordo/ so a rebuild needs no network: delete a year's file to fetch it again.
@@ -17,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { imageSize } from 'image-size';
 import * as v from 'valibot';
 import { missal } from './missal.ts';
+import { JESSE_TREE } from './jesse-tree.ts';
 import { ROSARY_SETS } from './rosary/mysteries.ts';
 import { gospelOf } from './readings.ts';
 import { Pictures, Stories, Year, type Day } from './schema.ts';
@@ -170,3 +172,15 @@ if (unlikePaintings.length) throw new Error(`Rosary paintings: ${unlikePaintings
 mkdirSync(join(media, 'rosary'), { recursive: true });
 for (const m of paintings) copyFileSync(join(root, 'media/rosary', m.art), join(media, 'rosary', m.art));
 console.log('Rosary paintings', paintings.length);
+
+// The Jesse Tree's paintings, one for each day of December 1 to 25, checked against the sizes the days give.
+const unlikeJesse = JESSE_TREE.flatMap((d) => {
+	const file = join(root, 'media/jesse-tree', d.art);
+	if (!existsSync(file)) return [`${d.art} is missing from content/media/jesse-tree`];
+	const { width, height } = imageSize(readFileSync(file));
+	return width === d.w && height === d.h ? [] : [`${d.art} is ${width}×${height}, not ${d.w}×${d.h}`];
+});
+if (unlikeJesse.length) throw new Error(`Jesse Tree paintings: ${unlikeJesse.join(', ')}`);
+mkdirSync(join(media, 'jesse-tree'), { recursive: true });
+for (const d of JESSE_TREE) copyFileSync(join(root, 'media/jesse-tree', d.art), join(media, 'jesse-tree', d.art));
+console.log('Jesse Tree paintings', JESSE_TREE.length);
