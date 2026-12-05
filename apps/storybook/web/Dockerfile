@@ -16,7 +16,7 @@ COPY apps/storybook/web apps/storybook/web
 
 ENV STORYBOOK_MEDIA=/nonexistent
 RUN pnpm --filter @storybook-app/web build
-RUN pnpm --filter @storybook-app/content deploy --legacy --prod /opt/storybook-content
+RUN pnpm --filter @storybook-app/content deploy --legacy --prod --ignore-scripts /opt/storybook-content
 
 FROM node:22-alpine AS runner
 
