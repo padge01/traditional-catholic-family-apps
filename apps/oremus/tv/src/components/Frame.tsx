@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Platform, Pressable, Text, View } from 'react-native';
+import { Image, Platform, Pressable, Text, View, type ViewStyle } from 'react-native';
 import { FONTS, type Palette } from '../theme';
 
 export interface FrameProps {
@@ -15,19 +15,18 @@ export interface FrameProps {
 }
 
 /**
- * Gilded double-gold picture frame sized cleanly inside its flex container without cropping or overflowing.
- * When `onPress` is provided, pressing OK opens the full-screen art view.
+ * Gilded double-gold picture frame on a vellum/plum mount, matching the web app's frame craft:
+ * double gold rule, subtle paper offset shadow, exact aspect ratio with zero clipping.
  */
 export function Frame({ uri, width, height, title, subtitle, palette, faded = false, onPress, preferred = false }: FrameProps) {
 	const [focused, setFocused] = useState(false);
 	const [box, setBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
-	// Fit the painting's true aspect ratio cleanly inside the measured box, leaving room for frame borders (20px).
 	let imgW = 0;
 	let imgH = 0;
-	if (box.w > 24 && box.h > 24 && width > 0 && height > 0) {
-		const maxW = box.w - 22;
-		const maxH = box.h - 22;
+	if (box.w > 28 && box.h > 28 && width > 0 && height > 0) {
+		const maxW = box.w - 28;
+		const maxH = box.h - 28;
 		const ratio = width / height;
 		if (maxW / maxH > ratio) {
 			imgH = maxH;
@@ -40,15 +39,22 @@ export function Frame({ uri, width, height, title, subtitle, palette, faded = fa
 
 	const frameContent = (
 		<View
-			style={{
-				padding: 3,
-				borderWidth: 3,
-				borderColor: focused ? palette.focusRing : palette.gold,
-				backgroundColor: palette.card,
-				opacity: faded ? 0.55 : 1
-			}}
+			style={[
+				{
+					padding: 2,
+					borderWidth: 1,
+					borderColor: focused ? palette.focusRing : palette.gold,
+					backgroundColor: palette.card,
+					opacity: faded ? 0.52 : 1
+				},
+				Platform.OS === 'web'
+					? ({
+							boxShadow: focused ? `0 0 0 2px ${palette.focusRing}` : `3px 3px 0 ${palette.border}`
+						} as unknown as ViewStyle)
+					: null
+			]}
 		>
-			<View style={{ padding: 5, borderWidth: 1, borderColor: palette.gold, backgroundColor: palette.card }}>
+			<View style={{ padding: 7, borderWidth: 1, borderColor: palette.gold, backgroundColor: palette.card }}>
 				{imgW > 0 && imgH > 0 ? (
 					<Image source={{ uri }} style={{ width: imgW, height: imgH }} resizeMode="contain" accessibilityLabel={title} />
 				) : (
@@ -67,7 +73,7 @@ export function Frame({ uri, width, height, title, subtitle, palette, faded = fa
 			: {};
 
 	return (
-		<View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+		<View style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
 			<View
 				style={{ flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center', padding: 4 }}
 				onLayout={(e) => {
@@ -86,8 +92,8 @@ export function Frame({ uri, width, height, title, subtitle, palette, faded = fa
 						accessibilityLabel={`${title}: open full screen`}
 						{...webProps}
 						style={[
-							{ borderRadius: 4, transform: [{ scale: focused ? 1.02 : 1 }] },
-							Platform.OS === 'web' ? ({ outlineStyle: 'none', cursor: 'pointer' } as any) : null
+							{ borderRadius: 2 },
+							Platform.OS === 'web' ? ({ outlineStyle: 'none', cursor: 'pointer' } as unknown as ViewStyle) : null
 						]}
 					>
 						{frameContent}
@@ -97,8 +103,8 @@ export function Frame({ uri, width, height, title, subtitle, palette, faded = fa
 				)}
 			</View>
 
-			<View style={{ width: '100%', alignItems: 'center', paddingHorizontal: 8 }}>
-				<Text numberOfLines={1} style={{ fontFamily: FONTS.heading, fontSize: 22, color: palette.ink, textAlign: 'center' }}>
+			<View style={{ width: '100%', alignItems: 'center', paddingHorizontal: 10 }}>
+				<Text numberOfLines={1} style={{ fontFamily: FONTS.heading, fontSize: 23, color: palette.ink, textAlign: 'center' }}>
 					{title}
 				</Text>
 				{subtitle ? (

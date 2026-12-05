@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Platform, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { FONTS, type Palette } from '../theme';
 
-export type TVButtonVariant = 'primary' | 'outline' | 'ghost' | 'tab';
+export type TVButtonVariant = 'primary' | 'outline' | 'ghost';
 
 export interface TVButtonProps {
 	label?: string;
@@ -10,7 +10,6 @@ export interface TVButtonProps {
 	onPress: () => void;
 	palette: Palette;
 	variant?: TVButtonVariant;
-	selected?: boolean;
 	disabled?: boolean;
 	preferred?: boolean;
 	accessibilityLabel?: string;
@@ -19,16 +18,17 @@ export interface TVButtonProps {
 }
 
 /**
- * Remote-first TV button with an unmistakable high-contrast focus ring (never colour alone)
- * and zero layout shift when focused.
+ * Calm missal TV button:
+ * - Unfocused `ghost` buttons wear no box at all (quiet typography & icons like a printed book).
+ * - Unfocused `outline` buttons wear only a delicate 1px hairline.
+ * - Focused buttons always show a crisp 2px high-contrast focus frame with subtle surface lift (never colour alone, zero layout shift).
  */
 export function TVButton({
 	label,
 	children,
 	onPress,
 	palette,
-	variant = 'outline',
-	selected = false,
+	variant = 'ghost',
 	disabled = false,
 	preferred = false,
 	accessibilityLabel,
@@ -37,24 +37,20 @@ export function TVButton({
 }: TVButtonProps) {
 	const [focused, setFocused] = useState(false);
 
-	const isFilled = variant === 'primary' || (variant === 'tab' && selected);
-	const bg = isFilled
+	const isPrimary = variant === 'primary';
+	const bg = isPrimary
 		? palette.primary
 		: focused
 			? palette.focusBg
-			: variant === 'ghost'
-				? 'transparent'
-				: palette.card;
+			: 'transparent';
 
-	const borderColor = focused
-		? palette.focusRing
-		: isFilled
-			? palette.primary
-			: variant === 'ghost'
-				? 'transparent'
-				: palette.border;
+	const innerBorderColor = isPrimary
+		? palette.primary
+		: variant === 'outline'
+			? palette.border
+			: 'transparent';
 
-	const textColor = isFilled ? palette.primaryInk : focused ? palette.ink : variant === 'tab' ? palette.muted : palette.ink;
+	const textColor = isPrimary ? palette.primaryInk : focused ? palette.ink : palette.ink;
 
 	const webProps =
 		Platform.OS === 'web'
@@ -77,37 +73,43 @@ export function TVButton({
 			onBlur={() => setFocused(false)}
 			accessibilityRole="button"
 			accessibilityLabel={accessibilityLabel ?? label}
-			accessibilityState={{ disabled, selected }}
+			accessibilityState={{ disabled }}
 			{...webProps}
 			style={[
 				{
-					flexDirection: 'row',
-					alignItems: 'center',
-					justifyContent: 'center',
-					gap: 8,
-					paddingHorizontal: compact ? 14 : 18,
-					paddingVertical: compact ? 8 : 11,
-					borderRadius: 6,
-					backgroundColor: bg,
-					borderWidth: 3,
-					borderColor,
-					opacity: disabled ? 0.38 : 1,
-					transform: [{ scale: focused && !disabled ? 1.03 : 1 }]
+					// Outer 2px halo reserved permanently so focusing never shifts layout by even 1px.
+					padding: 2,
+					borderRadius: 7,
+					borderWidth: 2,
+					borderColor: focused && !disabled ? palette.focusRing : 'transparent',
+					opacity: disabled ? 0.35 : 1
 				},
-				Platform.OS === 'web' ? ({ outlineStyle: 'none', cursor: disabled ? 'default' : 'pointer' } as unknown as ViewStyle) : null,
-				style
+				Platform.OS === 'web' ? ({ outlineStyle: 'none', cursor: disabled ? 'default' : 'pointer' } as unknown as ViewStyle) : null
 			]}
 		>
-			{children ?? (
-				<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-					{selected && variant === 'tab' && (
-						<View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: textColor }} />
-					)}
+			<View
+				style={[
+					{
+						flexDirection: 'row',
+						alignItems: 'center',
+						justifyContent: 'center',
+						gap: 8,
+						paddingHorizontal: compact ? 12 : 16,
+						paddingVertical: compact ? 6 : 9,
+						borderRadius: 4,
+						backgroundColor: bg,
+						borderWidth: 1,
+						borderColor: focused && !disabled ? 'transparent' : innerBorderColor
+					},
+					style
+				]}
+			>
+				{children ?? (
 					<Text numberOfLines={1} style={{ fontFamily: FONTS.sans, fontSize: compact ? 17 : 19, color: textColor }}>
 						{label}
 					</Text>
-				</View>
-			)}
+				)}
+			</View>
 		</Pressable>
 	);
 }

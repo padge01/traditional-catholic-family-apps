@@ -43,6 +43,13 @@ export default function App() {
 
 	useWebRemoteKeys();
 
+	// Keep Lectern's pixel fonts razor-sharp on web preview, matching apps/oremus/web/app/app.css.
+	useEffect(() => {
+		if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+		document.documentElement.style.setProperty('-webkit-font-smoothing', 'none');
+		document.body.style.backgroundColor = '#0e0911';
+	}, []);
+
 	useEffect(() => {
 		let cancelled = false;
 		loadDay(date).then((d) => {
@@ -87,7 +94,6 @@ export default function App() {
 			/>
 		);
 
-	// On native Android TV / Apple TV, fill the television screen directly.
 	if (Platform.OS !== 'web') {
 		return (
 			<View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -97,10 +103,10 @@ export default function App() {
 		);
 	}
 
-	// On web TV preview, fit the 1280×720 16:9 TV canvas cleanly inside the browser window with a subtle remote strip below.
-	const remoteBarH = 56;
-	const pad = 24;
-	const scale = Math.min((winW - pad) / TV_WIDTH, (winH - remoteBarH - pad) / TV_HEIGHT, 1.35);
+	// Render at crisp 1:1 native pixels whenever the window fits 1280×720; only scale down on smaller screens.
+	const remoteBarH = 52;
+	const pad = 20;
+	const scale = Math.min((winW - pad) / TV_WIDTH, (winH - remoteBarH - pad) / TV_HEIGHT, 1);
 	const scaledW = Math.floor(TV_WIDTH * scale);
 	const scaledH = Math.floor(TV_HEIGHT * scale);
 
@@ -109,12 +115,12 @@ export default function App() {
 			key={label}
 			onPress={onPress}
 			style={{
-				paddingHorizontal: 12,
-				paddingVertical: 6,
-				borderRadius: 5,
+				paddingHorizontal: 11,
+				paddingVertical: 5,
+				borderRadius: 4,
 				borderWidth: 1,
-				borderColor: '#4a3a4d',
-				backgroundColor: '#22172a'
+				borderColor: '#3a2b42',
+				backgroundColor: '#1c1220'
 			}}
 		>
 			<Text style={{ fontFamily: FONTS.sans, fontSize: 14, color: '#eadfc8' }}>{label}</Text>
@@ -128,36 +134,38 @@ export default function App() {
 				backgroundColor: '#0e0911',
 				alignItems: 'center',
 				justifyContent: 'center',
-				gap: 12,
-				padding: 12
+				gap: 10,
+				padding: 10
 			}}
 		>
-			{/* Crisp 16:9 TV frame */}
 			<View
 				style={{
 					width: scaledW,
 					height: scaledH,
 					overflow: 'hidden',
-					borderRadius: 8,
-					borderWidth: 2,
+					borderRadius: 4,
+					borderWidth: 1,
 					borderColor: '#3a2b42',
 					backgroundColor: palette.bg
 				}}
 			>
 				<View
-					style={{
-						width: TV_WIDTH,
-						height: TV_HEIGHT,
-						transformOrigin: 'top left',
-						transform: [{ scale }]
-					} as any}
+					style={
+						scale === 1
+							? { width: TV_WIDTH, height: TV_HEIGHT }
+							: ({
+									width: TV_WIDTH,
+									height: TV_HEIGHT,
+									transformOrigin: 'top left',
+									transform: [{ scale }]
+								} as any)
+					}
 				>
 					{appContent}
 				</View>
 			</View>
 
-			{/* Subtle remote strip (works with keyboard arrows/Enter/Esc or touch taps on a phone) */}
-			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+			<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
 				<Text style={{ fontFamily: FONTS.sans, fontSize: 14, color: '#b9a88c', marginRight: 6 }}>
 					Oremus TV · 16:9 Preview (Arrows · Enter = OK · Esc = Back)
 				</Text>
