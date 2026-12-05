@@ -107,7 +107,7 @@ test('the Today button goes back to today, and is not there on today', async ({ 
 	await page.goto('/');
 	const name = await page.locator('header h1').textContent();
 	await expect(todayButton(page)).toHaveCount(0);
-	await page.goto('/mass?date=2026-12-05');
+	await page.goto('/mass?date=2026-09-25');
 	await todayButton(page).click();
 	await expect(page).toHaveURL(/\/mass$/);
 	await expect(page.locator('header h1')).toHaveText(name!);

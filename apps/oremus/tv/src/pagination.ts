@@ -42,13 +42,19 @@ function splitLongText(text: string, maxChars: number): string[] {
 	return chunks;
 }
 
-/** Splits Missal lines into comfortable TV-sized reading pages without leaving an orphaned heading alone on a page. */
-export function paginateMissalLines(lines: Line[], maxChars = 480): Line[][] {
+/**
+ * Splits Missal lines into comfortable TV-sized reading pages without leaving an orphaned heading alone on a page.
+ * With `rowChars` (about how many characters fill one printed row), each line costs the whole rows it takes plus the gap
+ * after it, so short verse lines and rubrics are measured as the space they really use on screen.
+ */
+export function paginateMissalLines(lines: Line[], maxChars = 480, rowChars?: number): Line[][] {
+	// Measured in rows, a split paragraph also pays for its last part-row and gap, so it splits a little earlier.
+	const splitAt = rowChars ? Math.max(rowChars, maxChars - rowChars - Math.round(rowChars / 3)) : maxChars;
 	const expanded: Line[] = [];
 	for (const l of lines) {
 		if (l === 0) continue;
-		if (typeof l === 'string' && l.length > maxChars) {
-			expanded.push(...splitLongText(l, maxChars));
+		if (typeof l === 'string' && l.length > splitAt) {
+			expanded.push(...splitLongText(l, splitAt));
 		} else {
 			expanded.push(l);
 		}
@@ -59,10 +65,15 @@ export function paginateMissalLines(lines: Line[], maxChars = 480): Line[][] {
 	let current: Line[] = [];
 	let count = 0;
 
-	const len = (l: Line): number => {
+	const textLen = (l: Line): number => {
 		if (typeof l === 'string') return l.length;
 		if (Array.isArray(l)) return l.slice(1).join(' ').length;
 		return 0;
+	};
+	const len = (l: Line): number => {
+		const n = textLen(l);
+		if (!rowChars) return n;
+		return Math.max(1, Math.ceil(n / rowChars)) * rowChars + Math.round(rowChars / 3);
 	};
 	const isHeading = (l: Line) => Array.isArray(l) && l[0] === 'h';
 

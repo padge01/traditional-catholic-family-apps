@@ -14,6 +14,7 @@ import { Text } from './components/ui/text';
 import { loadDay, validIso } from './content';
 import { configureTVRemote, emitRemoteAction, type RemoteAction } from './lib/remote';
 import { cn } from './lib/utils';
+import { MassScreen } from './screens/MassScreen';
 import { RosaryScreen } from './screens/RosaryScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { FONTS, type Mode } from './theme';
@@ -32,15 +33,16 @@ function initialDateFromUrl(): string {
 	return validIso(params.get('date'));
 }
 
-function initialScreenFromUrl(): 'Today' | 'Rosary' {
+function initialScreenFromUrl(): keyof RootStackParamList {
 	if (Platform.OS !== 'web' || typeof window === 'undefined') return 'Today';
-	const params = new URLSearchParams(window.location.search);
-	return params.get('screen') === 'rosary' ? 'Rosary' : 'Today';
+	const screen = new URLSearchParams(window.location.search).get('screen');
+	return screen === 'rosary' ? 'Rosary' : screen === 'mass' ? 'Mass' : 'Today';
 }
 
 type RootStackParamList = {
 	Today: undefined;
 	Rosary: undefined;
+	Mass: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -101,6 +103,7 @@ export default function App() {
 							date={date}
 							onChangeDate={setDate}
 							onOpenRosary={() => navigation.navigate('Rosary')}
+							onOpenMass={() => navigation.navigate('Mass')}
 							mode={mode}
 							onToggleMode={() => setMode((m) => (m === 'dark' ? 'light' : 'dark'))}
 						/>
@@ -112,6 +115,16 @@ export default function App() {
 							initialSet={rosaryMeta.set}
 							month={rosaryMeta.month}
 							eastertide={rosaryMeta.easter}
+							onBackToToday={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Today'))}
+							mode={mode}
+							onSetMode={setMode}
+						/>
+					)}
+				</Stack.Screen>
+				<Stack.Screen name="Mass">
+					{({ navigation }) => (
+						<MassScreen
+							date={date}
 							onBackToToday={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Today'))}
 							mode={mode}
 							onSetMode={setMode}

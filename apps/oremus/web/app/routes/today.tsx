@@ -190,6 +190,13 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 								<MissalText lines={collect} className="text-[1.0625rem] leading-relaxed" />
 							</section>
 						)}
+						{/* The whole of the day's Mass, part by part, once its page is built. */}
+						{gospel && isBuilt('mass') && (
+							<Link to={date === today() ? '/mass' : `/mass?date=${date}`} className={cn(buttonVariants({ variant: 'outline' }), 'h-11 w-fit gap-2 px-4 text-base text-foreground')}>
+								Read the whole Mass
+								<PixelIcon name="right" scale={1} />
+							</Link>
+						)}
 					</TabsContent>
 				</Tabs>
 

@@ -82,7 +82,7 @@ test('a tablet gets one centred column', async ({ page }) => {
 });
 
 test('a page still being made has one way on: back to the same day', async ({ page }) => {
-	await page.goto('/mass?date=2026-12-08');
+	await page.goto('/office?date=2026-12-08');
 	await page.getByRole('main').getByRole('link').click();
 	await expect(page).toHaveURL(/\/\?date=2026-12-08$/);
 });

@@ -4,9 +4,10 @@ import { Image, View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
 import { COLORS, RANKS, feastName, mysteriesFor, plain, seasonLabel } from '@oremus/content/liturgy';
 import { collectOf, gospelOf } from '@oremus/content/readings';
-import type { Day, Line, Mass, Picture } from '@oremus/content/schema';
+import type { Day, Mass, Picture } from '@oremus/content/schema';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
+import { MissalBlock } from '../components/MissalBlock';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { Ribbon } from '../components/Ribbon';
@@ -38,73 +39,16 @@ const READING_TABS: { value: 'story' | 'gospel'; label: string }[] = [
 	{ value: 'gospel', label: 'Gospel' }
 ];
 
-function RichLine({ text, rubric }: { text: string; rubric?: boolean }) {
-	const parts = text.split(/\{\{(.*?)\}\}/);
-	return (
-		<>
-			{parts.map((part, i) =>
-				i % 2 ? (
-					<Text key={i} className={rubric ? 'text-foreground' : 'text-rubric'}>
-						{part}
-					</Text>
-				) : (
-					<Text key={i}>{part}</Text>
-				)
-			)}
-		</>
-	);
-}
-
-function MissalBlock({ lines, withInitial }: { lines: Line[]; withInitial?: boolean }) {
-	const firstTextIndex = withInitial ? lines.findIndex((l) => typeof l === 'string' && !l.includes('{{')) : -1;
-	return (
-		<View className="gap-2.5">
-			{lines.map((l, i) => {
-				if (l === 0) return null;
-				if (typeof l === 'string') {
-					if (i === firstTextIndex) {
-						return <DropCapText key={i} text={l} className="text-[21px] leading-[31px]" />;
-					}
-					return (
-						<Text key={i} className="text-[21px] leading-[31px] text-foreground">
-							<RichLine text={l} />
-						</Text>
-					);
-				}
-				if (l[0] === 'r') {
-					return (
-						<Text key={i} className="text-[18px] leading-[26px] text-rubric">
-							<RichLine text={l[1]} rubric />
-						</Text>
-					);
-				}
-				if (l[0] === 'm') {
-					return (
-						<Text key={i} className="text-[21px] leading-[31px] text-foreground">
-							<Text className="text-rubric">{l[1]} </Text>
-							<RichLine text={l[2]} />
-						</Text>
-					);
-				}
-				return (
-					<Text key={i} className={l[0] === 'h' ? 'text-[18px] leading-[26px] text-rubric' : 'text-[18px] leading-[26px] text-foreground'}>
-						<RichLine text={l[1]} />
-					</Text>
-				);
-			})}
-		</View>
-	);
-}
-
 export interface TodayScreenProps {
 	date: string;
 	onChangeDate: (iso: string) => void;
 	onOpenRosary: () => void;
+	onOpenMass: () => void;
 	mode: Mode;
 	onToggleMode: () => void;
 }
 
-export function TodayScreen({ date, onChangeDate, onOpenRosary, mode, onToggleMode }: TodayScreenProps) {
+export function TodayScreen({ date, onChangeDate, onOpenRosary, onOpenMass, mode, onToggleMode }: TodayScreenProps) {
 	const isScreenFocused = useIsFocused();
 	const [day, setDay] = useState<Day | null>(null);
 	const [nextDay, setNextDay] = useState<Day | null>(null);
@@ -255,28 +199,39 @@ export function TodayScreen({ date, onChangeDate, onOpenRosary, mode, onToggleMo
 										) : null}
 									</View>
 
-									<View className="flex-row items-center justify-between gap-3">
-										{gospel ? (
-											<ToggleGroup
-												options={READING_TABS}
-												value={tab}
-												onValueChange={(next) => {
-													setTab(next);
-													setGospelPage(0);
-												}}
-												compact
-												accessibilityLabel="Reading view"
-											/>
-										) : (
-											<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
-										)}
+									{/* Reading choice + the way into the full Mass, in one horizontal focus row */}
+									<SpatialNavigationView direction="horizontal">
+										<View className="flex-row items-center justify-between gap-3">
+											<View className="flex-row items-center gap-3">
+												{gospel ? (
+													<ToggleGroup
+														options={READING_TABS}
+														value={tab}
+														onValueChange={(next) => {
+															setTab(next);
+															setGospelPage(0);
+														}}
+														compact
+														accessibilityLabel="Reading view"
+													/>
+												) : (
+													<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
+												)}
+												{mass ? (
+													<Button variant="outline" size="sm" onPress={onOpenMass} accessibilityLabel="Full Mass of the day">
+														<Text className="text-[17px] text-foreground">Full Mass</Text>
+														<PixelIcon name="right" className="bg-foreground" scale={2} />
+													</Button>
+												) : null}
+											</View>
 
-										{tab === 'gospel' && gospelPages.length > 1 && (
-											<Text className="text-[17px] text-muted-foreground">
-												Page {clampedGospelPage + 1} of {gospelPages.length}
-											</Text>
-										)}
-									</View>
+											{tab === 'gospel' && gospelPages.length > 1 && (
+												<Text className="text-[17px] text-muted-foreground">
+													Page {clampedGospelPage + 1} of {gospelPages.length}
+												</Text>
+											)}
+										</View>
+									</SpatialNavigationView>
 
 									{/* Story or Gospel content */}
 									{tab === 'story' ? (

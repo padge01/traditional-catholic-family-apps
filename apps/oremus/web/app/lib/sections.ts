@@ -9,7 +9,7 @@ export const SECTIONS = [
 ];
 
 /** The sections not built yet; each moves to its own route file when it is made. */
-export const COMING = ['mass', 'office', 'prayers', 'calendar'];
+export const COMING = ['office', 'prayers', 'calendar'];
 
 /** Whether a section is built, so nothing leads to a page still being made except the sections' own names. */
 export const isBuilt = (section: string) => !COMING.includes(section);
