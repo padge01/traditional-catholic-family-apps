@@ -7,4 +7,9 @@ apps/*/web/public/content/missal
 apps/*/content/.cache
 apps/*/web/test-results
 apps/*/web/playwright-report
+apps/*/tv/.expo
+apps/*/tv/public
+apps/*/tv/android
+apps/*/tv/ios
+apps/*/tv/dist
 apps/storybook/web/public/content

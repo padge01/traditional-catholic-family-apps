@@ -1,0 +1,38 @@
+import { View } from 'react-native';
+
+type Rect = [number, number, number, number];
+
+/** Oremus's pixel icons, drawn on the exact same 12×12 (and 9×6) grid as the web app. */
+const ICONS = {
+	moon: { size: [12, 12], rects: [[4, 0, 4, 1], [2, 1, 3, 1], [1, 2, 3, 1], [1, 3, 2, 1], [0, 4, 3, 3], [1, 7, 3, 1], [10, 7, 1, 1], [1, 8, 4, 1], [8, 8, 3, 1], [2, 9, 8, 1], [4, 10, 4, 1]] },
+	sun: { size: [12, 12], rects: [[4, 3, 4, 6], [3, 4, 6, 4], [5, 0, 2, 2], [5, 10, 2, 2], [0, 5, 2, 2], [10, 5, 2, 2], [2, 2, 1, 1], [9, 2, 1, 1], [2, 9, 1, 1], [9, 9, 1, 1]] },
+	close: { size: [12, 12], rects: [[2, 2, 1, 1], [3, 3, 1, 1], [4, 4, 1, 1], [5, 5, 2, 2], [7, 7, 1, 1], [8, 8, 1, 1], [9, 9, 1, 1], [9, 2, 1, 1], [8, 3, 1, 1], [7, 4, 1, 1], [4, 7, 1, 1], [3, 8, 1, 1], [2, 9, 1, 1]] },
+	left: { size: [12, 12], rects: [[6, 2, 1, 1], [5, 3, 1, 1], [4, 4, 1, 1], [3, 5, 1, 2], [4, 7, 1, 1], [5, 8, 1, 1], [6, 9, 1, 1]] },
+	right: { size: [12, 12], rects: [[5, 2, 1, 1], [6, 3, 1, 1], [7, 4, 1, 1], [8, 5, 1, 2], [7, 7, 1, 1], [6, 8, 1, 1], [5, 9, 1, 1]] },
+	check: { size: [12, 12], rects: [[2, 6, 1, 1], [3, 7, 1, 1], [4, 8, 1, 1], [5, 7, 1, 1], [6, 6, 1, 1], [7, 5, 1, 1], [8, 4, 1, 1], [9, 3, 1, 1]] },
+	beads: { size: [12, 12], rects: [[4, 0, 1, 1], [7, 0, 1, 1], [2, 1, 1, 1], [9, 1, 1, 1], [1, 3, 1, 1], [10, 3, 1, 1], [2, 5, 1, 1], [9, 5, 1, 1], [4, 6, 1, 1], [7, 6, 1, 1], [5, 7, 2, 1], [5, 8, 2, 4], [3, 9, 6, 1]] },
+	fish: { size: [9, 6], rects: [[3, 0, 4, 1], [3, 5, 4, 1], [2, 1, 1, 1], [7, 1, 1, 1], [2, 4, 1, 1], [7, 4, 1, 1], [8, 2, 1, 2], [0, 1, 1, 1], [0, 4, 1, 1], [1, 2, 1, 2], [6, 2, 1, 1]] }
+} satisfies Record<string, { size: [number, number]; rects: Rect[] }>;
+
+export type PixelIconName = keyof typeof ICONS;
+
+export function PixelIcon({ name, color, scale = 2 }: { name: PixelIconName; color: string; scale?: number }) {
+	const { size, rects } = ICONS[name];
+	return (
+		<View style={{ width: size[0] * scale, height: size[1] * scale, position: 'relative' }} accessible={false}>
+			{rects.map(([x, y, w, h]) => (
+				<View
+					key={`${x},${y}`}
+					style={{
+						position: 'absolute',
+						left: x * scale,
+						top: y * scale,
+						width: w * scale,
+						height: h * scale,
+						backgroundColor: color
+					}}
+				/>
+			))}
+		</View>
+	);
+}

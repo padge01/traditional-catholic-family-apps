@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Oremus",
+    "slug": "oremus-tv",
+    "version": "0.1.0",
+    "orientation": "landscape",
+    "userInterfaceStyle": "dark",
+    "plugins": [
+      [
+        "@react-native-tvos/config-tv",
+        {
+          "isTV": true
+        }
+      ]
+    ],
+    "android": {
+      "package": "org.traditionalcatholicfamilyapps.oremus.tv"
+    },
+    "ios": {
+      "bundleIdentifier": "org.traditionalcatholicfamilyapps.oremus.tv"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

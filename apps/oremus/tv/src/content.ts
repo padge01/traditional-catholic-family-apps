@@ -1,0 +1,82 @@
+/**
+ * Reads the built Oremus content (calendar, pictures, stories, missal) checked against @oremus/content/schema.
+ */
+import { addDays, format, isValid, parseISO } from 'date-fns';
+import * as v from 'valibot';
+import { Mass, Pictures, Stories, Year, type Day, type Picture } from '@oremus/content/schema';
+import { storyOf } from '@oremus/content/stories';
+
+export const FIRST_ISO = '2026-01-01';
+export const LAST_ISO = '2040-12-31';
+
+export const todayIso = () => format(new Date(), 'yyyy-MM-dd');
+export const shiftIso = (iso: string, days: number) => format(addDays(parseISO(iso), days), 'yyyy-MM-dd');
+export const formatLongDate = (iso: string) => format(parseISO(iso), 'EEEE, MMMM d, yyyy');
+
+export function validIso(raw: string | null | undefined): string {
+	if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && isValid(parseISO(raw)) && raw >= FIRST_ISO && raw <= LAST_ISO) {
+		return raw;
+	}
+	return todayIso();
+}
+
+const years = new Map<number, Promise<Map<string, Day>>>();
+let picturesPromise: Promise<Record<string, Picture>> | undefined;
+let storiesPromise: Promise<Stories> | undefined;
+const masses = new Map<string, Promise<Mass>>();
+
+async function loadJson(path: string): Promise<unknown> {
+	const res = await fetch(`/content/${path}`);
+	if (!res.ok) throw new Error(`Could not load ${path} (${res.status})`);
+	return res.json();
+}
+
+function loadYear(year: number): Promise<Map<string, Day>> {
+	let found = years.get(year);
+	if (!found) {
+		found = loadJson(`calendar/${year}.json`).then((raw) => {
+			const parsed = v.parse(Year, raw);
+			return new Map(parsed.days.map((d) => [d.date, d]));
+		});
+		found.catch(() => years.delete(year));
+		years.set(year, found);
+	}
+	return found;
+}
+
+export async function loadDay(iso: string): Promise<Day | undefined> {
+	const y = Number(iso.slice(0, 4));
+	if (y < 2026 || y > 2040) return undefined;
+	return (await loadYear(y)).get(iso);
+}
+
+export function loadPicture(id: string | undefined): Promise<Picture | undefined> {
+	if (!id) return Promise.resolve(undefined);
+	if (!picturesPromise) {
+		picturesPromise = loadJson('pictures.json').then((raw) => v.parse(Pictures, raw));
+		picturesPromise.catch(() => (picturesPromise = undefined));
+	}
+	return picturesPromise.then((all) => all[id]);
+}
+
+export function loadStory(day: Pick<Day, 'feast' | 'season'>): Promise<string | undefined> {
+	if (!storiesPromise) {
+		storiesPromise = loadJson('stories.json').then((raw) => v.parse(Stories, raw));
+		storiesPromise.catch(() => (storiesPromise = undefined));
+	}
+	return storiesPromise.then((all) => storyOf(all, day));
+}
+
+export function loadMass(id: string | undefined): Promise<Mass | undefined> {
+	if (!id) return Promise.resolve(undefined);
+	let found = masses.get(id);
+	if (!found) {
+		found = loadJson(`missal/${id}.json`).then((raw) => v.parse(Mass, raw));
+		found.catch(() => masses.delete(id));
+		masses.set(id, found);
+	}
+	return found;
+}
+
+export const dayMediaUri = (file: string) => `/media/${file}`;
+export const rosaryMediaUri = (art: string) => `/media/rosary/${art}`;
