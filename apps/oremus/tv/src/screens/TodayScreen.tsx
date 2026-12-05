@@ -1,6 +1,6 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
+import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
 import { COLORS, RANKS, feastName, mysteriesFor, plain, seasonLabel } from '@oremus/content/liturgy';
 import { collectOf, gospelOf } from '@oremus/content/readings';
@@ -10,7 +10,7 @@ import { Frame } from '../components/Frame';
 import { MissalBlock } from '../components/MissalBlock';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
-import { Ribbon } from '../components/Ribbon';
+import { TVHeader, type TVSection } from '../components/TVHeader';
 import { Button } from '../components/ui/button';
 import { TVDialog } from '../components/ui/dialog';
 import { GoldRule, Separator } from '../components/ui/separator';
@@ -32,8 +32,6 @@ import { subscribeBack } from '../lib/remote';
 import { paginateMissalLines } from '../pagination';
 import { LITURGICAL_SWATCH, type Mode } from '../theme';
 
-const oremusO = require('../../assets/O.png');
-
 const READING_TABS: { value: 'story' | 'gospel'; label: string }[] = [
 	{ value: 'story', label: 'Story' },
 	{ value: 'gospel', label: 'Gospel' }
@@ -43,8 +41,7 @@ export interface TodayScreenProps {
 	date: string;
 	onChangeDate: (iso: string) => void;
 	onOpenRosary: () => void;
-	onOpenCalendar: () => void;
-	onOpenJesseTree: () => void;
+	onNavigate: (section: TVSection) => void;
 	mode: Mode;
 	onToggleMode: () => void;
 }
@@ -53,8 +50,7 @@ export function TodayScreen({
 	date,
 	onChangeDate,
 	onOpenRosary,
-	onOpenCalendar,
-	onOpenJesseTree,
+	onNavigate,
 	mode,
 	onToggleMode
 }: TodayScreenProps) {
@@ -127,44 +123,8 @@ export function TodayScreen({
 	return (
 		<SpatialNavigationRoot isActive={isScreenFocused}>
 			<PaperBackground>
-				<Ribbon color={day.color} />
-
 				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-					{/* Top Header with TV overscan safe margin */}
-					<SpatialNavigationView direction="horizontal">
-						<View className="w-full flex-row items-center justify-between py-3 pl-[76px] pr-9">
-							<View className="flex-row items-center gap-4">
-								<View className="flex-row items-center gap-1">
-									<Image source={oremusO} style={{ width: 28, height: 28 }} resizeMode="contain" />
-									<Text className="font-heading text-[34px] leading-[36px] text-rubric">remus</Text>
-								</View>
-								<Text className="text-[19px] text-muted-foreground">{formatLongDate(date)}</Text>
-								{season ? <Text className="text-[19px] text-muted-foreground">· {season}</Text> : null}
-							</View>
-
-							<View className="flex-row items-center gap-2">
-								{!isToday && (
-									<Button variant="ghost" size="sm" label="Today" onPress={() => onChangeDate(todayIso())} />
-								)}
-								<Button variant="ghost" size="sm" onPress={onOpenCalendar} accessibilityLabel="Calendar">
-									<PixelIcon name="calendar" className="bg-foreground" scale={2} />
-									<Text className="text-[17px] text-foreground">Calendar</Text>
-								</Button>
-								<Button variant="ghost" size="sm" label="Jesse Tree" onPress={onOpenJesseTree} />
-								<Button
-									variant="ghost"
-									size="sm"
-									onPress={onToggleMode}
-									accessibilityLabel={mode === 'dark' ? 'Switch to Day pages' : 'Switch to Evening pages'}
-								>
-									<PixelIcon name={mode === 'dark' ? 'sun' : 'moon'} className="bg-foreground" scale={2} />
-									<Text className="text-[17px] text-foreground">{mode === 'dark' ? 'Day' : 'Evening'}</Text>
-								</Button>
-							</View>
-						</View>
-					</SpatialNavigationView>
-
-					<GoldRule />
+					<TVHeader active="Today" ribbonColor={day.color} onNavigate={onNavigate} mode={mode} onToggleMode={onToggleMode} />
 
 					{/* Main 2-column stage wrapped in a horizontal spatial view so Right from Painting reaches Story/Gospel */}
 					<SpatialNavigationView direction="horizontal" style={{ flex: 1 }}>
@@ -189,8 +149,22 @@ export function TodayScreen({
 
 							{/* Right column: Feast details + Story / Gospel tabs + always-ordered pagination slot */}
 							<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-								<View className="flex-1 justify-start gap-4 pr-2 pt-3">
-									<View className="gap-1.5">
+								<View className="flex-1 justify-start gap-4 pr-2">
+									{/* The date and season, one steady line; "Today" joins it only on another day, after the date, so the
+									    line keeps its height and focus walks it in the order it is drawn. */}
+									<SpatialNavigationView direction="horizontal">
+										<View className="h-[44px] flex-row items-center gap-3">
+											<Text numberOfLines={1} className="shrink text-[18px] text-muted-foreground">
+												{formatLongDate(date)}
+												{season ? ` · ${season}` : ''}
+											</Text>
+											{!isToday ? (
+												<Button variant="outline" size="sm" label="Today" onPress={() => onChangeDate(todayIso())} accessibilityLabel="Go to today" />
+											) : null}
+										</View>
+									</SpatialNavigationView>
+
+									<View className="-mt-2 gap-1.5">
 										<Text numberOfLines={2} className="font-heading text-[40px] leading-[44px] text-foreground">
 											{feastName(day)}
 										</Text>

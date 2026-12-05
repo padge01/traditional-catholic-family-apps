@@ -8,20 +8,26 @@ import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
-import { Ribbon } from '../components/Ribbon';
+import { TVHeader, type TVSection } from '../components/TVHeader';
 import { Button } from '../components/ui/button';
 import { TVDialog } from '../components/ui/dialog';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
-import { jesseMediaUri, loadDay } from '../content';
+import { jesseMediaUri } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
+import type { Mode } from '../theme';
 
 export interface JesseTreeScreenProps {
-	/** The day open on Today: its liturgical colour hangs the ribbon, and in Advent it picks the Jesse Tree day. */
+	/** The day open on Today: in Advent it picks the Jesse Tree day. */
 	date: string;
+	/** The open day's liturgical colour, for the ribbon. */
+	dayColor: Day['color'];
 	/** Back, "Today", or "Finish": return to Today. */
 	onBack: () => void;
+	onNavigate: (section: TVSection) => void;
+	mode: Mode;
+	onToggleMode: () => void;
 }
 
 const GRID_COLS = 5;
@@ -62,26 +68,15 @@ function ProgressStrip({ day }: { day: number }) {
 	);
 }
 
-export function JesseTreeScreen({ date, onBack }: JesseTreeScreenProps) {
+export function JesseTreeScreen({ date, dayColor, onBack, onNavigate, mode, onToggleMode }: JesseTreeScreenProps) {
 	const isScreenFocused = useIsFocused();
 	const openingDay = jesseDayForDate(date) ?? 1;
 	const [dayNumber, setDayNumber] = useState(openingDay);
-	const [ribbonColor, setRibbonColor] = useState<Day['color'] | null>(null);
 	const [artOpen, setArtOpen] = useState(false);
 	const [listOpen, setListOpen] = useState(false);
 
 	useEffect(() => {
 		setDayNumber(jesseDayForDate(date) ?? 1);
-	}, [date]);
-
-	useEffect(() => {
-		let cancelled = false;
-		loadDay(date).then((d) => {
-			if (!cancelled && d) setRibbonColor(d.color);
-		});
-		return () => {
-			cancelled = true;
-		};
 	}, [date]);
 
 	// Back returns to Today; while a dialog is open the dialog claims Back and closes only itself.
@@ -94,51 +89,18 @@ export function JesseTreeScreen({ date, onBack }: JesseTreeScreenProps) {
 		});
 	}, [isScreenFocused, artOpen, listOpen, onBack]);
 
-	if (!ribbonColor) {
-		return (
-			<PaperBackground className="items-center justify-center">
-				<Text className="font-heading text-[34px] text-muted-foreground">Oremus…</Text>
-			</PaperBackground>
-		);
-	}
-
 	const jd = JESSE_TREE[dayNumber - 1];
 	const prev = dayNumber > 1 ? JESSE_TREE[dayNumber - 2] : null;
 	const next = dayNumber < 25 ? JESSE_TREE[dayNumber] : null;
 	const credit = splitCredit(jd.artCredit);
-	// The right wing only offers a way home to the opening day once the family has walked away from it.
-	const showHome = dayNumber !== openingDay;
+	// In Advent, the day that falls today: marked in the list of all 25 days, so it is one press away.
+	const todaysDay = jesseDayForDate(date);
 
 	return (
 		<SpatialNavigationRoot isActive={isScreenFocused}>
 			<PaperBackground>
-				<Ribbon color={ribbonColor} />
-
 				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-					{/* Top bar: Today on the left, the title dead centre, All 25 Days on the right. */}
-					<SpatialNavigationView direction="horizontal">
-						<View className="w-full flex-row items-center py-3 pl-[76px] pr-9">
-							<View className="flex-1 items-start">
-								<Button variant="ghost" size="sm" onPress={onBack} accessibilityLabel="Back to Today">
-									<PixelIcon name="left" className="bg-foreground" scale={2} />
-									<Text className="text-[17px] text-foreground">Today</Text>
-								</Button>
-							</View>
-
-							<View className="shrink-0 px-4">
-								<Text className="font-heading text-[32px] leading-[40px] text-foreground">The Jesse Tree</Text>
-							</View>
-
-							<View className="flex-1 items-end">
-								<Button variant="ghost" size="sm" onPress={() => setListOpen(true)} accessibilityLabel="All 25 days">
-									<PixelIcon name="calendar" className="bg-foreground" scale={2} />
-									<Text className="text-[17px] text-foreground">All 25 Days</Text>
-								</Button>
-							</View>
-						</View>
-					</SpatialNavigationView>
-
-					<GoldRule />
+					<TVHeader active="JesseTree" ribbonColor={dayColor} onNavigate={onNavigate} mode={mode} onToggleMode={onToggleMode} />
 
 					<SpatialNavigationView direction="horizontal" style={{ flex: 1 }}>
 						<View className="min-h-0 flex-1 flex-row gap-11 px-11 py-4">
@@ -214,19 +176,11 @@ export function JesseTreeScreen({ date, onBack }: JesseTreeScreenProps) {
 								</Button>
 							</View>
 
-							{/* Last in the row, so when it appears it joins focus in its visual place. */}
 							<View className="flex-1 items-end">
-								{showHome ? (
-									<Button
-										variant="ghost"
-										onPress={() => setDayNumber(openingDay)}
-										accessibilityLabel={jesseDayForDate(date) ? `Back to December ${openingDay}` : 'Back to Day 1'}
-									>
-										<Text className="text-[18px] text-muted-foreground">
-											{jesseDayForDate(date) ? `Back to Dec ${openingDay}` : 'Day 1'}
-										</Text>
-									</Button>
-								) : null}
+								<Button variant="ghost" onPress={() => setListOpen(true)} accessibilityLabel="All 25 days">
+									<PixelIcon name="calendar" className="bg-muted-foreground" scale={2} />
+									<Text className="text-[18px] text-muted-foreground">All 25 Days</Text>
+								</Button>
 							</View>
 						</View>
 					</SpatialNavigationView>
@@ -261,7 +215,7 @@ export function JesseTreeScreen({ date, onBack }: JesseTreeScreenProps) {
 																setDayNumber(d.day);
 																setListOpen(false);
 															}}
-															accessibilityLabel={`December ${d.day}: ${d.title}${here ? ', open now' : ''}`}
+															accessibilityLabel={`December ${d.day}: ${d.title}${d.day === todaysDay ? ', today' : ''}${here ? ', open now' : ''}`}
 															className="h-[86px] w-full items-start justify-start"
 														>
 															{here ? (
@@ -274,6 +228,7 @@ export function JesseTreeScreen({ date, onBack }: JesseTreeScreenProps) {
 																	className={cn('text-[15px]', here ? 'text-primary-foreground' : 'text-rubric')}
 																>
 																	Dec {d.day}
+																	{d.day === todaysDay ? ' · Today' : ''}
 																</Text>
 																<Text
 																	numberOfLines={2}

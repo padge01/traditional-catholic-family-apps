@@ -1,7 +1,7 @@
 import '../global.css';
 
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
@@ -9,6 +9,8 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mysteriesFor } from '@oremus/content/liturgy';
+import type { Day } from '@oremus/content/schema';
+import type { TVSection } from './components/TVHeader';
 import { StagePortalContext } from './components/ui/dialog';
 import { Text } from './components/ui/text';
 import { loadDay, validIso } from './content';
@@ -43,14 +45,26 @@ function initialScreenFromUrl(): keyof RootStackParamList {
 	return 'Today';
 }
 
-type RootStackParamList = {
-	Today: undefined;
-	Rosary: undefined;
-	Calendar: undefined;
-	JesseTree: undefined;
-};
+type RootStackParamList = Record<TVSection, undefined>;
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
+
+type StackNav = NativeStackNavigationProp<RootStackParamList>;
+
+/**
+ * The sections stand side by side, not on top of one another: the stack is only ever Today, or Today with one section
+ * above it, so Back from any section returns to Today. (In React Navigation 7, `navigate` to a screen that is not on
+ * top pushes another copy, so a switch between two sections replaces the one open instead.)
+ */
+function goToSection(navigation: StackNav, from: TVSection, to: TVSection) {
+	if (to === from) return;
+	if (to === 'Today') navigation.popTo('Today');
+	else if (from === 'Today') navigation.navigate(to);
+	else navigation.replace(to);
+}
+
+/** Back to Today, whatever the stack holds (a section opened from the address has no Today beneath it yet). */
+const backToToday = (navigation: StackNav) => navigation.popTo('Today');
 
 export default function App() {
 	const [fontsLoaded] = useFonts({
@@ -60,6 +74,8 @@ export default function App() {
 
 	const [mode, setMode] = useState<Mode>('dark');
 	const [date, setDate] = useState<string>(initialDateFromUrl);
+	// The open day's liturgical colour, for the ribbon on screens that do not load the day themselves.
+	const [dayColor, setDayColor] = useState<Day['color']>('albus');
 	const [stageEl, setStageEl] = useState<HTMLElement | null>(null);
 	const [rosaryMeta, setRosaryMeta] = useState<{ set: 'joyful' | 'sorrowful' | 'glorious'; month: number; easter: boolean }>({
 		set: 'sorrowful',
@@ -79,6 +95,7 @@ export default function App() {
 		let cancelled = false;
 		loadDay(date).then((d) => {
 			if (cancelled || !d) return;
+			setDayColor(d.color);
 			setRosaryMeta({
 				set: mysteriesFor(date, d.season).id,
 				month: Number(date.slice(5, 7)),
@@ -91,6 +108,7 @@ export default function App() {
 	}, [date]);
 
 	const { width: winW, height: winH } = useWindowDimensions();
+	const toggleMode = () => setMode((m) => (m === 'dark' ? 'light' : 'dark'));
 
 	if (!fontsLoaded) {
 		return <View className={cn(mode === 'dark' && 'dark', 'flex-1 bg-background')} />;
@@ -107,11 +125,10 @@ export default function App() {
 						<TodayScreen
 							date={date}
 							onChangeDate={setDate}
-							onOpenRosary={() => navigation.navigate('Rosary')}
-							onOpenCalendar={() => navigation.navigate('Calendar')}
-							onOpenJesseTree={() => navigation.navigate('JesseTree')}
+							onOpenRosary={() => goToSection(navigation, 'Today', 'Rosary')}
+							onNavigate={(to) => goToSection(navigation, 'Today', to)}
 							mode={mode}
-							onToggleMode={() => setMode((m) => (m === 'dark' ? 'light' : 'dark'))}
+							onToggleMode={toggleMode}
 						/>
 					)}
 				</Stack.Screen>
@@ -121,32 +138,39 @@ export default function App() {
 							initialSet={rosaryMeta.set}
 							month={rosaryMeta.month}
 							eastertide={rosaryMeta.easter}
-							onBackToToday={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Today'))}
+							dayColor={dayColor}
+							onBackToToday={() => backToToday(navigation)}
+							onNavigate={(to) => goToSection(navigation, 'Rosary', to)}
 							mode={mode}
-							onSetMode={setMode}
+							onToggleMode={toggleMode}
 						/>
 					)}
-				</Stack.Screen>
-				<Stack.Screen name="Calendar">
-					{({ navigation }) => {
-						const backToToday = () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Today'));
-						return (
-							<CalendarScreen
-								date={date}
-								onOpenDay={(iso) => {
-									setDate(iso);
-									backToToday();
-								}}
-								onBack={backToToday}
-							/>
-						);
-					}}
 				</Stack.Screen>
 				<Stack.Screen name="JesseTree">
 					{({ navigation }) => (
 						<JesseTreeScreen
 							date={date}
-							onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Today'))}
+							dayColor={dayColor}
+							onBack={() => backToToday(navigation)}
+							onNavigate={(to) => goToSection(navigation, 'JesseTree', to)}
+							mode={mode}
+							onToggleMode={toggleMode}
+						/>
+					)}
+				</Stack.Screen>
+				<Stack.Screen name="Calendar">
+					{({ navigation }) => (
+						<CalendarScreen
+							date={date}
+							dayColor={dayColor}
+							onOpenDay={(iso) => {
+								setDate(iso);
+								backToToday(navigation);
+							}}
+							onBack={() => backToToday(navigation)}
+							onNavigate={(to) => goToSection(navigation, 'Calendar', to)}
+							mode={mode}
+							onToggleMode={toggleMode}
 						/>
 					)}
 				</Stack.Screen>

@@ -23,22 +23,27 @@ import {
 } from '../calendar-grid';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
-import { Ribbon } from '../components/Ribbon';
+import { TVHeader, type TVSection } from '../components/TVHeader';
 import { Button } from '../components/ui/button';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { formatLongDate, loadMonth, todayIso } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
-import { LITURGICAL_SWATCH } from '../theme';
+import { LITURGICAL_SWATCH, type Mode } from '../theme';
 
 export interface CalendarScreenProps {
 	/** The day open on Today. */
 	date: string;
 	/** OK on a day: open it on Today. */
 	onOpenDay: (iso: string) => void;
-	/** Back or "Today": return without changing the date. */
+	/** Back: return to Today without changing the date. */
 	onBack: () => void;
+	/** The open day's liturgical colour, for the ribbon until a day in the grid is focused. */
+	dayColor: Day['color'];
+	onNavigate: (section: TVSection) => void;
+	mode: Mode;
+	onToggleMode: () => void;
 }
 
 /** The day's marks: Holy Day ✠, Fast F, Abstinence fish — each always paired with its word in the legend and card. */
@@ -132,7 +137,7 @@ function DayCell({
 		</SpatialNavigationFocusableView>
 	);
 	// A plain equal-width column holds the focusable, so all seven weekdays keep one width whatever their marks.
-	return <View className="h-[88px] flex-1">{defaultFocus ? <DefaultFocus>{node}</DefaultFocus> : node}</View>;
+	return <View className="h-[80px] flex-1">{defaultFocus ? <DefaultFocus>{node}</DefaultFocus> : node}</View>;
 }
 
 function Badge({ children }: { children: ReactNode }) {
@@ -230,7 +235,7 @@ function DayDetails({ iso, day }: { iso: string; day: Day | undefined }) {
 	);
 }
 
-export function CalendarScreen({ date, onOpenDay, onBack }: CalendarScreenProps) {
+export function CalendarScreen({ date, onOpenDay, onBack, dayColor, onNavigate, mode, onToggleMode }: CalendarScreenProps) {
 	const isScreenFocused = useIsFocused();
 	const today = todayIso();
 	const [shown, setShown] = useState<YearMonth>(() => monthOf(date));
@@ -255,7 +260,8 @@ export function CalendarScreen({ date, onOpenDay, onBack }: CalendarScreenProps)
 
 	const focusedDay = days.get(focusedIso);
 
-	// The ribbon follows the focused day; it keeps its last colour while a new month loads so it never blinks away.
+	// The ribbon follows the focused day (the open day's colour until the month loads); it keeps its last colour while
+	// another month loads, so it never blinks away.
 	useEffect(() => {
 		if (focusedDay) setRibbonColor(focusedDay.color);
 	}, [focusedDay]);
@@ -273,14 +279,6 @@ export function CalendarScreen({ date, onOpenDay, onBack }: CalendarScreenProps)
 		setFocusedIso(focusIsoFor(next, date));
 	};
 
-	if (!ribbonColor) {
-		return (
-			<PaperBackground className="items-center justify-center">
-				<Text className="font-heading text-[34px] text-muted-foreground">Oremus…</Text>
-			</PaperBackground>
-		);
-	}
-
 	const weeks = monthWeeks(shown);
 	const initialFocusIso = focusIsoFor(monthOf(date), date);
 	const thisMonth = monthOf(today);
@@ -289,58 +287,47 @@ export function CalendarScreen({ date, onOpenDay, onBack }: CalendarScreenProps)
 	return (
 		<SpatialNavigationRoot isActive={isScreenFocused}>
 			<PaperBackground>
-				<Ribbon color={ribbonColor} />
-
 				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-					{/* Top bar: Today on the left, the month dead centre, month controls on the right. */}
-					<SpatialNavigationView direction="horizontal">
-						<View className="w-full flex-row items-center py-3 pl-[76px] pr-9">
-							<View className="flex-1 items-start">
-								<Button variant="ghost" size="sm" onPress={onBack} accessibilityLabel="Back to Today">
-									<PixelIcon name="left" className="bg-foreground" scale={2} />
-									<Text className="text-[17px] text-foreground">Today</Text>
-								</Button>
-							</View>
+					<TVHeader active="Calendar" ribbonColor={ribbonColor ?? dayColor} onNavigate={onNavigate} mode={mode} onToggleMode={onToggleMode} />
 
-							<View className="shrink-0 px-4">
-								<Text className="font-heading text-[36px] leading-[40px] text-foreground">{monthLabel(shown)}</Text>
-							</View>
+					<View className="flex-1 flex-row gap-8 px-11 py-3">
+						{/* The month bar sits right above the grid, one press Up from the first week. */}
+						<SpatialNavigationView direction="vertical" style={{ width: '62%' }}>
+							<View className="gap-1.5">
+								{/* The month's name keeps one width, so Prev and Next never move; "This month" comes last, so
+								    when it appears it joins focus in its place. */}
+								<SpatialNavigationView direction="horizontal">
+									<View className="h-[48px] w-full flex-row items-center justify-center gap-3 pl-6">
+										<Button
+											variant="ghost"
+											size="sm"
+											disabled={!canShiftMonth(shown, -1)}
+											onPress={() => goToMonth(shiftMonth(shown, -1))}
+											accessibilityLabel="Previous month"
+										>
+											<PixelIcon name="left" className="bg-foreground" scale={2} />
+											<Text className="text-[17px] text-foreground">Prev</Text>
+										</Button>
+										<View className="w-[260px] items-center">
+											<Text className="font-heading text-[34px] leading-[38px] text-foreground">{monthLabel(shown)}</Text>
+										</View>
+										<Button
+											variant="ghost"
+											size="sm"
+											disabled={!canShiftMonth(shown, 1)}
+											onPress={() => goToMonth(shiftMonth(shown, 1))}
+											accessibilityLabel="Next month"
+										>
+											<Text className="text-[17px] text-foreground">Next</Text>
+											<PixelIcon name="right" className="bg-foreground" scale={2} />
+										</Button>
+										{showThisMonth ? (
+											<Button variant="outline" size="sm" label="This month" onPress={() => goToMonth(thisMonth)} />
+										) : null}
+									</View>
+								</SpatialNavigationView>
 
-							{/* "This month" sits last so, when it appears, it joins the focus row in its visual place. */}
-							<View className="flex-1 flex-row items-center justify-end gap-2">
-								<Button
-									variant="ghost"
-									size="sm"
-									disabled={!canShiftMonth(shown, -1)}
-									onPress={() => goToMonth(shiftMonth(shown, -1))}
-									accessibilityLabel="Previous month"
-								>
-									<PixelIcon name="left" className="bg-foreground" scale={2} />
-									<Text className="text-[17px] text-foreground">Prev</Text>
-								</Button>
-								<Button
-									variant="ghost"
-									size="sm"
-									disabled={!canShiftMonth(shown, 1)}
-									onPress={() => goToMonth(shiftMonth(shown, 1))}
-									accessibilityLabel="Next month"
-								>
-									<Text className="text-[17px] text-foreground">Next</Text>
-									<PixelIcon name="right" className="bg-foreground" scale={2} />
-								</Button>
-								{showThisMonth ? (
-									<Button variant="outline" size="sm" label="This month" onPress={() => goToMonth(thisMonth)} />
-								) : null}
-							</View>
-						</View>
-					</SpatialNavigationView>
-
-					<GoldRule />
-
-					<SpatialNavigationView direction="horizontal" style={{ flex: 1 }}>
-						<View className="flex-1 flex-row gap-8 px-11 py-4">
-							{/* Month grid: one vertical, column-aligned list of week rows. */}
-							<View className="w-[62%] gap-1.5">
+								{/* Month grid: one vertical, column-aligned list of week rows. */}
 								<View className="flex-row gap-1.5">
 									{WEEKDAYS.map((name) => (
 										<View key={name} className="flex-1 items-center">
@@ -355,7 +342,7 @@ export function CalendarScreen({ date, onOpenDay, onBack }: CalendarScreenProps)
 											const week = weeks[row];
 											// Rows past the month's last week stay drawn (one grid height) but hold nothing to focus.
 											// Weeks only ever come and go at the bottom, so focus order always matches the screen.
-											if (!week) return <View key={row} className="h-[88px]" />;
+											if (!week) return <View key={row} className="h-[80px]" />;
 											return (
 												<SpatialNavigationView key={row} direction="horizontal">
 													<View className="flex-1 flex-row gap-1.5">
@@ -373,7 +360,7 @@ export function CalendarScreen({ date, onOpenDay, onBack }: CalendarScreenProps)
 																	onOpenDay={onOpenDay}
 																/>
 															) : (
-																<View key={`blank-${col}`} className="h-[88px] flex-1" />
+																<View key={`blank-${col}`} className="h-[80px] flex-1" />
 															)
 														)}
 													</View>
@@ -383,11 +370,11 @@ export function CalendarScreen({ date, onOpenDay, onBack }: CalendarScreenProps)
 									</View>
 								</SpatialNavigationView>
 							</View>
+						</SpatialNavigationView>
 
-							{/* Live details of the focused day */}
-							<DayDetails iso={focusedIso} day={focusedDay} />
-						</View>
-					</SpatialNavigationView>
+						{/* Live details of the focused day */}
+						<DayDetails iso={focusedIso} day={focusedDay} />
+					</View>
 				</SpatialNavigationView>
 			</PaperBackground>
 		</SpatialNavigationRoot>

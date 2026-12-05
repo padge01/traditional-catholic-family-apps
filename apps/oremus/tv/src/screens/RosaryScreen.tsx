@@ -31,6 +31,7 @@ import { Frame } from '../components/Frame';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { RosaryAudioBar, type RosaryAudioHandle } from '../components/RosaryAudioBar';
+import { TVHeader, type TVSection } from '../components/TVHeader';
 import { Button } from '../components/ui/button';
 import { TVDialog } from '../components/ui/dialog';
 import { GoldRule, Separator } from '../components/ui/separator';
@@ -41,6 +42,7 @@ import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
 import { paginateLitany } from '../pagination';
 import { buildRosaryPlan, nextStepLabel, type RosaryStep } from '../rosary-steps';
+import type { Day } from '@oremus/content/schema';
 import type { Mode } from '../theme';
 
 const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth'] as const;
@@ -57,11 +59,6 @@ const SET_OPTIONS: { value: RosarySetId; label: string }[] = [
 const LANG_OPTIONS: { value: Lang; label: string }[] = [
 	{ value: 'en', label: 'English' },
 	{ value: 'la', label: 'Latin' }
-];
-
-const MODE_OPTIONS: { value: Mode; label: string }[] = [
-	{ value: 'dark', label: 'Evening' },
-	{ value: 'light', label: 'Day' }
 ];
 
 function PrayerParagraphs({
@@ -302,12 +299,24 @@ export interface RosaryScreenProps {
 	initialSet: RosarySetId;
 	month: number;
 	eastertide: boolean;
+	/** The open day's liturgical colour, for the ribbon. */
+	dayColor: Day['color'];
 	onBackToToday: () => void;
+	onNavigate: (section: TVSection) => void;
 	mode: Mode;
-	onSetMode: (next: Mode) => void;
+	onToggleMode: () => void;
 }
 
-export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mode, onSetMode }: RosaryScreenProps) {
+export function RosaryScreen({
+	initialSet,
+	month,
+	eastertide,
+	dayColor,
+	onBackToToday,
+	onNavigate,
+	mode,
+	onToggleMode
+}: RosaryScreenProps) {
 	const isScreenFocused = useIsFocused();
 	const [userSetId, setUserSetId] = useState<RosarySetId | null>(null);
 	const setId = userSetId ?? initialSet;
@@ -442,39 +451,10 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 		<SpatialNavigationRoot isActive={isScreenFocused}>
 			<PaperBackground>
 				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-					{/* Truly centered top bar with TV overscan safe margin */}
-					<SpatialNavigationView direction="horizontal">
-						<View className="w-full flex-row items-center px-9 py-3">
-							<View className="flex-1 items-start">
-								<Button variant="ghost" size="sm" onPress={onBackToToday} accessibilityLabel="Back to Today">
-									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
-									<Text className="text-[18px] text-muted-foreground">Today</Text>
-								</Button>
-							</View>
-
-							<View className="shrink-0 items-center">
-								<Text className="font-heading text-[32px] leading-[36px] text-foreground">{set.name}</Text>
-							</View>
-
-							<View className="flex-1 items-end">
-								<Button
-									variant="ghost"
-									size="sm"
-									onPress={() => setMenuOpen(true)}
-									accessibilityLabel="Order and Options"
-								>
-									<Text className="text-[18px] text-foreground">
-										Order & Options · {lang === 'la' ? 'LA' : 'EN'}
-									</Text>
-								</Button>
-							</View>
-						</View>
-					</SpatialNavigationView>
-
-					<GoldRule />
+					<TVHeader active="Rosary" ribbonColor={dayColor} onNavigate={onNavigate} mode={mode} onToggleMode={onToggleMode} />
 
 					{/* Main 2-column prayer room — right column is top-aligned so headings never jump between steps */}
-					<View className="flex-1 flex-row gap-11 px-11 py-4">
+					<View className="flex-1 flex-row gap-11 px-11 py-3">
 						{/* Left column: Full-height mystery painting + crisp Arabic-numeral chapter bar */}
 						<View className="h-full w-[41%] justify-between gap-2">
 							<View className="min-h-0 flex-1">
@@ -523,7 +503,24 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 						</View>
 
 						{/* Right column: Top-aligned full guided prayer book page (steady heading Y across every step) */}
-						<View className="flex-1 justify-start pr-2 pt-3">
+						<View className="flex-1 justify-start gap-1 pr-2">
+							{/* The mysteries prayed, and the way to the order and options: one steady line above every page. */}
+							<SpatialNavigationView direction="horizontal">
+								<View className="h-[42px] flex-row items-center justify-between gap-4">
+									<Text numberOfLines={1} className="shrink font-heading text-[26px] leading-[30px] text-rubric">
+										{set.name}
+									</Text>
+									<Button
+										variant="outline"
+										size="sm"
+										onPress={() => setMenuOpen(true)}
+										accessibilityLabel="Order and Options"
+									>
+										<Text className="text-[17px] text-foreground">Order & Options · {lang === 'la' ? 'LA' : 'EN'}</Text>
+									</Button>
+								</View>
+							</SpatialNavigationView>
+
 							{/* OPENING PRAYERS */}
 							{step.kind === 'opening-creed' && (
 								<View className="gap-3">
@@ -749,11 +746,6 @@ export function RosaryScreen({ initialSet, month, eastertide, onBackToToday, mod
 									<View className="flex-row items-center gap-3">
 										<Text className="text-[17px] text-muted-foreground">Language</Text>
 										<ToggleGroup options={LANG_OPTIONS} value={lang} onValueChange={setLang} compact />
-									</View>
-
-									<View className="flex-row items-center gap-3">
-										<Text className="text-[17px] text-muted-foreground">Pages</Text>
-										<ToggleGroup options={MODE_OPTIONS} value={mode} onValueChange={onSetMode} compact />
 									</View>
 								</View>
 							</SpatialNavigationView>

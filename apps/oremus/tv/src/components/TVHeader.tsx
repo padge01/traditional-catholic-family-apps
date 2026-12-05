@@ -1,0 +1,94 @@
+import { Image, View } from 'react-native';
+import { SpatialNavigationView } from 'react-tv-space-navigation';
+import type { Day } from '@oremus/content/schema';
+import { cn } from '../lib/utils';
+import type { Mode } from '../theme';
+import { PixelIcon } from './PixelIcon';
+import { Ribbon } from './Ribbon';
+import { Button } from './ui/button';
+import { GoldRule } from './ui/separator';
+import { Text } from './ui/text';
+
+const oremusO = require('../../assets/O.png');
+
+export type TVSection = 'Today' | 'Rosary' | 'JesseTree' | 'Calendar';
+
+/** The sections, in the order they stand in the bar. */
+export const TV_SECTIONS: { id: TVSection; label: string }[] = [
+	{ id: 'Today', label: 'Today' },
+	{ id: 'Rosary', label: 'Rosary' },
+	{ id: 'JesseTree', label: 'Jesse Tree' },
+	{ id: 'Calendar', label: 'Calendar' }
+];
+
+export interface TVHeaderProps {
+	active: TVSection;
+	ribbonColor: Day['color'];
+	onNavigate: (section: TVSection) => void;
+	mode: Mode;
+	onToggleMode: () => void;
+}
+
+/**
+ * The one header every TV screen shares, so nothing in it moves from screen to screen: the ribbon hanging at the top
+ * left in the day's colour, the name Oremus, the four sections, and Day or Evening pages, over the gold rule.
+ *
+ * The open section is marked three ways, never by colour alone: the ✠ beside its name, its name in full ink, and a gold
+ * line under it. Every section keeps the ✠'s space and the line's space, so no name shifts when another is open.
+ * All five buttons stay mounted in one horizontal row, so Left and Right always walk them in the order they are drawn.
+ */
+export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }: TVHeaderProps) {
+	return (
+		<>
+			<Ribbon color={ribbonColor} />
+
+			<SpatialNavigationView direction="horizontal">
+				<View className="w-full flex-row items-center py-2.5 pl-[76px] pr-9">
+					{/* The name, a calm mark: not a button. */}
+					<View className="flex-1 items-start">
+						<View className="flex-row items-end gap-0.5" accessibilityLabel="Oremus">
+							<Image source={oremusO} style={{ width: 30, height: 30 }} resizeMode="contain" />
+							<Text className="font-heading text-[34px] leading-[32px] text-rubric">remus</Text>
+						</View>
+					</View>
+
+					<View className="shrink-0 flex-row items-center gap-1">
+						{TV_SECTIONS.map((s) => {
+							const here = s.id === active;
+							return (
+								<Button
+									key={s.id}
+									variant="ghost"
+									size="sm"
+									onPress={() => onNavigate(s.id)}
+									accessibilityLabel={here ? `${s.label}, open now` : s.label}
+								>
+									<View className={cn('flex-row items-center gap-1.5 border-b-2 pb-0.5', here ? 'border-gold' : 'border-transparent')}>
+										<View className={here ? undefined : 'opacity-0'}>
+											<PixelIcon name="cross" className="bg-rubric" scale={1} />
+										</View>
+										<Text className={cn('text-[18px]', here ? 'text-foreground' : 'text-muted-foreground')}>{s.label}</Text>
+									</View>
+								</Button>
+							);
+						})}
+					</View>
+
+					<View className="flex-1 items-end">
+						<Button
+							variant="ghost"
+							size="sm"
+							onPress={onToggleMode}
+							accessibilityLabel={mode === 'dark' ? 'Switch to Day pages' : 'Switch to Evening pages'}
+						>
+							<PixelIcon name={mode === 'dark' ? 'sun' : 'moon'} className="bg-foreground" scale={2} />
+							<Text className="text-[17px] text-foreground">{mode === 'dark' ? 'Day' : 'Evening'}</Text>
+						</Button>
+					</View>
+				</View>
+			</SpatialNavigationView>
+
+			<GoldRule />
+		</>
+	);
+}
