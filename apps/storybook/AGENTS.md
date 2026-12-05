@@ -8,7 +8,7 @@ the phone, the computer and the TV.
 ```
 core/      Shared logic for the website and the TV app: a page's words, where a reading is (Vitest)
 content/   The content format (valibot), the shelf rules (shelves.json), and the build that checks a media folder
-web/       (to come) the website: React Router, shadcn/ui on Base UI, Tailwind
+web/       The website and phone app (PWA): React Router (static), shadcn/ui on Base UI, Tailwind, vite-plugin-pwa
 tv/        (to come) Android TV and Apple TV: React Native through Expo, with react-native-tvos
 roku/      (to come) the Roku channel
 ```
@@ -36,6 +36,19 @@ roku/      (to come) the Roku channel
   folder still selected). Books are not all laid out by section on the front page.
 - When a book is part-read, one "Carry on" line at the top of the front page goes straight back to it.
 
+## Website (web/)
+
+- `pnpm storybook:dev` serves it on port 5174, open to the Wi-Fi so a phone can try it; `pnpm storybook:build` writes
+  `web/build/client`. Both first link the media folder to `web/public/media` (`web/scripts/link-media.mjs`), and do
+  nothing without one.
+- One `<audio>` element for the whole app (`web/app/audio/player.tsx`), so a story plays on between pages and on a
+  locked phone; the lock screen drives it through the Media Session. A mini-player docks at the foot of every other
+  page. Places in audiobooks and picture books are kept in localStorage.
+- The service worker keeps the app and the library's lists, and the pictures as they are seen; it never touches the
+  recordings, which the browser streams itself. The icons come from `web/public/icon.svg` (`pnpm --filter
+  @storybook-app/web icons`).
+
 ## Checks
 
-- `pnpm storybook:test` and `pnpm storybook:typecheck`.
+- `pnpm storybook:test` and `pnpm storybook:typecheck`; the browser tests are `pnpm --filter @storybook-app/web e2e`
+  (they find every book from the library served, and are skipped without one).

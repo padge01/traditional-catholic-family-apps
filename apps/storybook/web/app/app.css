@@ -1,0 +1,173 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/alegreya";
+
+/* The family's two pixel faces (shared with Oremus): Jacquard for names, Alagard for everything else. The story's own
+   words are set in Alegreya, a plain book face, so a child can follow the lit words. */
+@font-face { font-family: 'Jacquard'; src: url('./assets/Jacquard24.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'Alagard'; src: url('./assets/AlagardLectern.ttf') format('truetype'); font-display: block; }
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-heading: 'Jacquard', Georgia, serif;
+  --font-sans: 'Alagard', Georgia, serif;
+  --font-story: 'Alegreya Variable', Georgia, serif;
+  --breakpoint-wide: 67.5rem; /* 1080px: the two-column reader and player, at the site's scale */
+  --spacing-dock: 4.5rem; /* the docked mini-player's height, without its gold rule */
+  --color-rubric: var(--rubric);
+  --color-gold: var(--gold);
+  --color-mark: var(--mark);
+  --color-mark-line: var(--mark-line);
+  --color-leaf: var(--leaf);
+  --shadow-lift: var(--lift);
+  --shadow-lift-high: var(--lift-high);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  /* Vellum and ink by day, with the rubric red of a missal and gilt. */
+  --background: #efe4c8;
+  --foreground: #3a2a1c;
+  --card: #f4ecd6;
+  --card-foreground: #3a2a1c;
+  --popover: #f4ecd6;
+  --popover-foreground: #3a2a1c;
+  --primary: #a3271f;
+  --primary-foreground: #fff3e6;
+  --secondary: #e6d8b6;
+  --secondary-foreground: #3a2a1c;
+  --muted: #e6d8b6;
+  --muted-foreground: #63503b;
+  --accent: #e6d8b6;
+  --accent-foreground: #3a2a1c;
+  --destructive: #a3271f;
+  --border: #cbb88f;
+  --input: #cbb88f;
+  --ring: #a3271f;
+  --rubric: #a3271f;
+  --gold: #b8862b;
+  --radius: 0.25rem;
+  /* Storybook's own: the word being read, the lift under a cover, and the leaf behind a picture. */
+  --mark: color-mix(in oklch, var(--gold) 34%, transparent);
+  --mark-line: color-mix(in oklch, var(--foreground) 55%, transparent);
+  --lift: 0 1px 2px rgb(58 42 28 / 0.14), 0 8px 20px -8px rgb(58 42 28 / 0.32);
+  --lift-high: 0 2px 4px rgb(58 42 28 / 0.16), 0 16px 32px -10px rgb(58 42 28 / 0.4);
+  --leaf: #f7f1e3;
+  --cover-filter: none;
+}
+
+.dark {
+  /* Plum-black by evening. */
+  --background: #1c1220;
+  --foreground: #eadfc8;
+  --card: #22172a;
+  --card-foreground: #eadfc8;
+  --popover: #22172a;
+  --popover-foreground: #eadfc8;
+  --primary: #e0675a;
+  --primary-foreground: #1c1220;
+  --secondary: #2b1f33;
+  --secondary-foreground: #eadfc8;
+  --muted: #2b1f33;
+  --muted-foreground: #b9a88c;
+  --accent: #2b1f33;
+  --accent-foreground: #eadfc8;
+  --destructive: #e0675a;
+  --border: #4a3a4d;
+  --input: #4a3a4d;
+  --ring: #e0675a;
+  --rubric: #e0675a;
+  --gold: #d9ab4f;
+  --mark: color-mix(in oklch, var(--gold) 34%, transparent);
+  --mark-line: color-mix(in oklch, var(--foreground) 60%, transparent);
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 20px -8px rgb(0 0 0 / 0.6);
+  --lift-high: 0 2px 4px rgb(0 0 0 / 0.45), 0 16px 32px -10px rgb(0 0 0 / 0.7);
+  /* The pictures sit on a dimmer leaf and lose a little brightness by evening, so they don't glare. */
+  --leaf: #c9bc9f;
+  --cover-filter: brightness(0.88) saturate(0.94);
+}
+
+/* The page's paper: its colour with the grain. For the page, and anything fixed over it (the header, the mini-player). */
+@utility bg-paper {
+  background-color: var(--background);
+  background-image: url('./assets/grain.png');
+}
+
+/* A printed cover or picture: dimmed a little by evening. */
+@utility cover-print {
+  filter: var(--cover-filter);
+}
+
+/* Room for the phone's notch and home bar, on a PWA opened from the home screen. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply bg-background font-sans;
+    /* The site's scale on a tablet or computer: every size is in rem, so this one number sets them all. A phone (under
+       640px) keeps the browser's own 16px. */
+    @media (width >= 40rem) {
+      font-size: 112.5%;
+    }
+    -webkit-font-smoothing: none;
+    -webkit-tap-highlight-color: transparent;
+    /* No scrollbar is drawn (the page still scrolls), so no page is narrower than another and nothing moves sideways. */
+    scrollbar-width: none;
+    scroll-padding-top: var(--header-h, 0px);
+    scroll-padding-bottom: calc(var(--spacing-dock) + 3px);
+  }
+  html::-webkit-scrollbar {
+    display: none;
+  }
+  body {
+    @apply bg-paper text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

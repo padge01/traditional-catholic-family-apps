@@ -19,6 +19,8 @@
     "oremus:tv:typecheck": "pnpm --filter @oremus/tv typecheck",
     "oremus:tv:test": "pnpm --filter @oremus/tv test",
     "storybook:content": "pnpm --filter @storybook-app/content build",
+    "storybook:dev": "pnpm --filter @storybook-app/web dev",
+    "storybook:build": "pnpm --filter @storybook-app/web build",
     "storybook:test": "pnpm --filter \"./apps/storybook/**\" test",
     "storybook:typecheck": "pnpm --filter \"./apps/storybook/**\" typecheck",
     "prepare": "lefthook install"
