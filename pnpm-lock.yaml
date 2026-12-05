@@ -288,9 +288,6 @@ importers:
       '@types/react-dom':
         specifier: ^19.3.0
         version: 19.3.0(@types/react@19.3.3)
-      '@vite-pwa/assets-generator':
-        specifier: ^2.0.0
-        version: 2.0.0(@types/node@22.20.7)
       tailwindcss:
         specifier: ^4.3.5
         version: 4.3.5
@@ -6901,7 +6898,8 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  '@canvas/image-data@1.1.0': {}
+  '@canvas/image-data@1.1.0':
+    optional: true
 
   '@date-fns/tz@1.5.0': {}
 
@@ -7332,7 +7330,8 @@ snapshots:
 
   '@fontsource-variable/alegreya@5.3.0': {}
 
-  '@img/colour@1.1.0': {}
+  '@img/colour@1.1.0':
+    optional: true
 
   '@img/sharp-darwin-arm64@0.35.6':
     optionalDependencies:
@@ -7537,6 +7536,7 @@ snapshots:
   '@quansync/fs@1.1.0':
     dependencies:
       quansync: 1.0.0
+    optional: true
 
   '@radix-ui/env-check@0.0.2': {}
 
@@ -7801,7 +7801,7 @@ snapshots:
       '@babel/plugin-transform-destructuring': 7.29.17(@babel/core@7.29.16)
       '@babel/plugin-transform-flow-strip-types': 7.29.17(@babel/core@7.29.16)
       '@babel/plugin-transform-for-of': 7.29.17(@babel/core@7.29.16)
-      '@babel/plugin-transform-modules-commonjs': 7.29.16(@babel/core@7.29.16)
+      '@babel/plugin-transform-modules-commonjs': 7.29.17(@babel/core@7.29.16)
       '@babel/plugin-transform-named-capturing-groups-regex': 7.29.17(@babel/core@7.29.16)
       '@babel/plugin-transform-nullish-coalescing-operator': 7.29.17(@babel/core@7.29.16)
       '@babel/plugin-transform-optional-catch-binding': 7.29.17(@babel/core@7.29.16)
@@ -8458,6 +8458,7 @@ snapshots:
       unconfig: 7.5.0
     transitivePeerDependencies:
       - '@types/node'
+    optional: true
 
   '@vitest/mocker@5.1.2(vite@8.4.0(@types/node@22.20.7)(jiti@1.21.7)(terser@5.51.4))':
     dependencies:
@@ -8747,7 +8748,8 @@ snapshots:
 
   bytes@3.1.2: {}
 
-  cac@7.1.1: {}
+  cac@7.1.1:
+    optional: true
 
   call-bind-apply-helpers@1.0.2:
     dependencies:
@@ -8917,7 +8919,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  consola@3.4.2: {}
+  consola@3.4.2:
+    optional: true
 
   content-type@2.1.0: {}
 
@@ -8989,12 +8992,14 @@ snapshots:
     dependencies:
       '@canvas/image-data': 1.1.0
       to-data-view: 1.1.0
+    optional: true
 
   decode-ico@0.4.1:
     dependencies:
       '@canvas/image-data': 1.1.0
       decode-bmp: 0.2.1
       to-data-view: 1.1.0
+    optional: true
 
   dedent@1.7.2: {}
 
@@ -9027,7 +9032,8 @@ snapshots:
       has-property-descriptors: 1.0.2
       object-keys: 1.1.1
 
-  defu@6.1.7: {}
+  defu@6.1.7:
+    optional: true
 
   depd@2.0.0: {}
 
@@ -9639,7 +9645,8 @@ snapshots:
 
   hyphenate-style-name@1.1.0: {}
 
-  ico-endec@0.1.6: {}
+  ico-endec@0.1.6:
+    optional: true
 
   idb@7.1.1: {}
 
@@ -10828,7 +10835,8 @@ snapshots:
       kleur: 3.0.3
       sisteransi: 1.0.5
 
-  quansync@1.0.0: {}
+  quansync@1.0.0:
+    optional: true
 
   queue-microtask@1.2.3: {}
 
@@ -11321,6 +11329,7 @@ snapshots:
       sharp: 0.35.6(@types/node@22.20.7)
     transitivePeerDependencies:
       - '@types/node'
+    optional: true
 
   sharp@0.35.6(@types/node@22.20.7):
     dependencies:
@@ -11354,6 +11363,7 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 22.20.7
+    optional: true
 
   shebang-command@2.0.0:
     dependencies:
@@ -11651,7 +11661,8 @@ snapshots:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
 
-  to-data-view@1.1.0: {}
+  to-data-view@1.1.0:
+    optional: true
 
   to-regex-range@5.0.1:
     dependencies:
@@ -11735,6 +11746,7 @@ snapshots:
     dependencies:
       '@quansync/fs': 1.1.0
       quansync: 1.0.0
+    optional: true
 
   unconfig@7.5.0:
     dependencies:
@@ -11743,6 +11755,7 @@ snapshots:
       jiti: 2.7.0
       quansync: 1.0.0
       unconfig-core: 7.5.0
+    optional: true
 
   undici-types@6.21.0: {}
 

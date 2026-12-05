@@ -45,8 +45,8 @@ roku/      (to come) the Roku channel
   locked phone; the lock screen drives it through the Media Session. A mini-player docks at the foot of every other
   page. Places in audiobooks and picture books are kept in localStorage.
 - The service worker keeps the app and the library's lists, and the pictures as they are seen; it never touches the
-  recordings, which the browser streams itself. The icons come from `web/public/icon.svg` (`pnpm --filter
-  @storybook-app/web icons`).
+  recordings, which the browser streams itself. The app icons (`apple-touch-icon.png`, `icon-192.png`, `icon-512.png`,
+  `icon-maskable-512.png`) live in `web/public/`.
 
 ## Checks
 

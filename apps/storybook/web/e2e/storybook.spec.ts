@@ -72,7 +72,7 @@ test('it can be added to the home screen', async ({ page, request }) => {
 	expect(manifest).toMatchObject({ name: 'Storybook', short_name: 'Storybook', display: 'standalone', start_url: '/' });
 	const sizes = manifest.icons.map((i: { sizes: string }) => i.sizes);
 	expect(sizes).toEqual(expect.arrayContaining(['192x192', '512x512']));
-	for (const icon of [...manifest.icons.map((i: { src: string }) => `/${i.src}`), '/apple-touch-icon-180x180.png']) {
+	for (const icon of [...manifest.icons.map((i: { src: string }) => `/${i.src}`), '/apple-touch-icon.png']) {
 		const r = await request.get(icon);
 		expect(r.status(), icon).toBe(200);
 		expect(r.headers()['content-type']).toBe('image/png');
@@ -80,6 +80,7 @@ test('it can be added to the home screen', async ({ page, request }) => {
 	await page.goto('/');
 	await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', '/manifest.webmanifest');
 	await expect(page.locator('meta[name=apple-mobile-web-app-capable]')).toHaveAttribute('content', 'yes');
+	await expect(page.locator('meta[name=apple-mobile-web-app-status-bar-style]')).toHaveCount(0);
 	await expect(page.locator('meta[name=viewport]')).toHaveAttribute('content', /viewport-fit=cover/);
 });
 

@@ -124,12 +124,9 @@
   filter: var(--cover-filter);
 }
 
-/* Room for the phone's notch and home bar, on a PWA opened from the home screen. */
+/* Room for the phone's home bar, on a PWA opened from the home screen. */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-@utility pt-safe {
-  padding-top: env(safe-area-inset-top, 0px);
 }
 
 @layer base {

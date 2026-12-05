@@ -54,7 +54,7 @@ export function SiteHeader() {
 			<a href="#main" className="sr-only z-50 bg-background px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-2 focus:ring-ring">
 				Skip to the page
 			</a>
-			<header ref={ref} className="sticky top-0 z-40 border-b-[3px] border-double border-gold bg-paper pt-safe">
+			<header ref={ref} className="sticky top-0 z-40 border-b-[3px] border-double border-gold bg-paper">
 				<div className="mx-auto flex h-14 max-w-6xl items-center gap-2 px-3 sm:h-16 sm:gap-6 sm:px-6">
 					<Link to="/" aria-label="Storybook, the bookshelf" className="flex min-h-11 shrink-0 items-center font-heading text-[2rem] leading-none text-rubric sm:text-[2.5rem]">
 						Storybook
