@@ -5,7 +5,7 @@ import { AudioPlayerProvider } from '~/audio/player';
 import { Notice } from '~/components/notice';
 import { MiniPlayer } from '~/components/player/mini-player';
 import { SiteHeader } from '~/components/site-header';
-import { buttonVariants } from '~/components/ui/button';
+import { Button, buttonVariants } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { PAPER, THEME_SCRIPT } from '~/lib/theme';
 import './app.css';
@@ -119,10 +119,20 @@ export function HydrateFallback() {
 	);
 }
 
-/** A page or book that is not here: still the header, so the shelves are a press away. */
+/** A page or book that is not here: still the header, and still checks for a newer service worker so errors self-heal. */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+	useServiceWorker();
 	const status = isRouteErrorResponse(error) ? error.status : 0;
 	const noLibrary = isRouteErrorResponse(error) && error.statusText === 'No library';
+	const reload = async () => {
+		try {
+			const regs = await navigator.serviceWorker?.getRegistrations();
+			await Promise.all((regs ?? []).map((r) => r.update()));
+		} catch {
+			/* reload anyway */
+		}
+		window.location.reload();
+	};
 	return (
 		<AudioPlayerProvider>
 			<AppFrame>
@@ -135,7 +145,11 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 						</Link>
 					</Notice>
 				) : (
-					<Notice title="Something went wrong" text="Please reload the page." />
+					<Notice title="Something went wrong" text="Please reload the page.">
+						<Button variant="outline" size="lg" onClick={reload}>
+							Reload
+						</Button>
+					</Notice>
 				)}
 			</AppFrame>
 		</AudioPlayerProvider>

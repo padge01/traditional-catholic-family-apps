@@ -90,12 +90,12 @@ export const SourceListen = v.strictObject({
 });
 export type SourceListen = v.InferOutput<typeof SourceListen>;
 
-// ---- What the apps read --------------------------------------------------------------------------------------
+// ---- What the apps read (forward-compatible v.object so an older cached PWA never crashes on new optional fields) ---
 
-export const Page = v.strictObject({ img: file, w: pixels, h: pixels, ...pageText });
+export const Page = v.object({ img: file, w: pixels, h: pixels, ...pageText });
 export type Page = v.InferOutput<typeof Page>;
 
-export const Reading = v.strictObject({
+export const Reading = v.object({
 	id,
 	/** Who reads it; left out when a book has only one reading. */
 	label: v.optional(text),
@@ -106,7 +106,7 @@ export const Reading = v.strictObject({
 });
 export type Reading = v.InferOutput<typeof Reading>;
 
-export const Book = v.strictObject({
+export const Book = v.object({
 	slug: id,
 	title: text,
 	author: text,
@@ -119,9 +119,9 @@ export const Book = v.strictObject({
 	shelf: id,
 	readings: v.pipe(v.array(Reading), v.minLength(1)),
 	/** Music to play under "I'll read". */
-	music: v.optional(v.strictObject({ label: text, audio: file, duration: positive })),
+	music: v.optional(v.object({ label: text, audio: file, duration: positive })),
 	film: v.optional(
-		v.strictObject({ label: text, file, duration: positive, poster: v.optional(file), captions: v.optional(file) })
+		v.object({ label: text, file, duration: positive, poster: v.optional(file), captions: v.optional(file) })
 	),
 	/** Matching full audiobook id when this title also has a chaptered audiobook. */
 	audiobookId: v.optional(id),
@@ -130,7 +130,7 @@ export const Book = v.strictObject({
 export type Book = v.InferOutput<typeof Book>;
 
 /** What a shelf needs to show a book, without its pages. */
-export const BookSummary = v.strictObject({
+export const BookSummary = v.object({
 	slug: id,
 	title: text,
 	author: text,
@@ -150,8 +150,8 @@ export const BookSummary = v.strictObject({
 });
 export type BookSummary = v.InferOutput<typeof BookSummary>;
 
-export const Chapter = v.strictObject({ id, title: text, file, duration: positive, cover: v.optional(file) });
-export const Audiobook = v.strictObject({
+export const Chapter = v.object({ id, title: text, file, duration: positive, cover: v.optional(file) });
+export const Audiobook = v.object({
 	id,
 	title: text,
 	subtitle: text,
@@ -161,12 +161,12 @@ export const Audiobook = v.strictObject({
 	chapters: v.pipe(v.array(Chapter), v.minLength(1))
 });
 export type Audiobook = v.InferOutput<typeof Audiobook>;
-export const MusicTrack = v.strictObject({ id, title: text, subtitle: text, file, duration: positive, cover: file });
-export const Painting = v.strictObject({ file, title: text, artist: text });
+export const MusicTrack = v.object({ id, title: text, subtitle: text, file, duration: positive, cover: file });
+export const Painting = v.object({ file, title: text, artist: text });
 
-export const Catalog = v.strictObject({
-	shelves: v.array(v.strictObject({ id, label: text, by: v.optional(text), books: v.pipe(v.array(id), v.minLength(1)) })),
+export const Catalog = v.object({
+	shelves: v.array(v.object({ id, label: text, by: v.optional(text), books: v.pipe(v.array(id), v.minLength(1)) })),
 	books: v.array(BookSummary),
-	listen: v.strictObject({ audiobooks: v.array(Audiobook), music: v.array(MusicTrack), gallery: v.array(Painting) })
+	listen: v.object({ audiobooks: v.array(Audiobook), music: v.array(MusicTrack), gallery: v.array(Painting) })
 });
 export type Catalog = v.InferOutput<typeof Catalog>;
