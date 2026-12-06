@@ -189,7 +189,12 @@ export default function App() {
 		const nativeScale = winW > 0 && winH > 0 ? Math.min(winW / TV_WIDTH, winH / TV_HEIGHT) : 1;
 		return (
 			<SafeAreaProvider>
-				<View className={cn(mode === 'dark' && 'dark', 'flex-1 items-center justify-center bg-background')}>
+				{/* Keep one focusable native root view so Android TV's DecorView routes every D-pad KeyEvent into ReactSurfaceView -> TVEventHandler -> LRUD. */}
+				<View
+					focusable
+					hasTVPreferredFocus
+					className={cn(mode === 'dark' && 'dark', 'flex-1 items-center justify-center bg-background')}
+				>
 					<StatusBar hidden />
 					<View
 						className={cn(mode === 'dark' && 'dark', 'relative overflow-hidden bg-background')}

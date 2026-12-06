@@ -7,9 +7,9 @@
  * building a local home APK/IPA to bundle `$OREMUS_MEDIA/audio` (default `~/.cache/family-tv-media/oremus/audio`).
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const tvRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,11 +42,28 @@ for (const folder of ['content', 'media', 'initials']) {
 if (process.env.OREMUS_INCLUDE_LOCAL_AUDIO === '1') {
 	const mediaRoot = process.env.OREMUS_MEDIA || join(homedir(), '.cache', 'family-tv-media', 'oremus');
 	const audioSrc = join(mediaRoot, 'audio');
-	if (existsSync(audioSrc)) {
-		copyTree(audioSrc, join(stageRoot, 'audio'));
-		console.log(`Staged Oremus native assets (+ local audio) → ${stageRoot}`);
+	const catalogFile = join(audioSrc, 'rosary.json');
+	if (existsSync(catalogFile)) {
+		const audioDst = join(stageRoot, 'audio');
+		mkdirSync(audioDst, { recursive: true });
+		copyTree(catalogFile, join(audioDst, 'rosary.json'));
+		const cuesSrc = join(audioSrc, 'cues');
+		if (existsSync(cuesSrc)) copyTree(cuesSrc, join(audioDst, 'cues'));
+
+		const catalog = JSON.parse(readFileSync(catalogFile, 'utf8'));
+		const files = new Set();
+		for (const voice of catalog.voices ?? []) {
+			for (const rel of Object.values(voice.files ?? {})) {
+				if (typeof rel === 'string') files.add(basename(rel));
+			}
+		}
+		for (const name of files) {
+			const src = join(audioSrc, name);
+			if (existsSync(src)) copyTree(src, join(audioDst, name));
+		}
+		console.log(`Staged Oremus native assets (+ ${files.size} Rosary recordings) → ${stageRoot}`);
 	} else {
-		console.warn(`OREMUS_INCLUDE_LOCAL_AUDIO=1 set, but ${audioSrc} does not exist; continuing without audio.`);
+		console.warn(`OREMUS_INCLUDE_LOCAL_AUDIO=1 set, but ${catalogFile} does not exist; continuing without audio.`);
 	}
 } else {
 	console.log(`Staged public Oremus native assets → ${stageRoot}`);
