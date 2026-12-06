@@ -94,13 +94,8 @@ if (existsSync(listenFile)) {
 
 const audiobookIds = new Set(listen.audiobooks.map((a) => a.id));
 const bookSlugs = new Set(books.map((b) => b.slug));
-const linkedAudiobook = (slug: string) =>
-	audiobookIds.has(slug) ? slug : listen.audiobooks.find((a) => slug.startsWith(`${a.id}-`))?.id;
 
-const linkedBooks: Book[] = books.map((b) => {
-	const audiobookId = linkedAudiobook(b.slug);
-	return audiobookId ? { ...b, audiobookId } : b;
-});
+const linkedBooks: Book[] = books.map((b) => (audiobookIds.has(b.slug) ? { ...b, audiobookId: b.slug } : b));
 
 const linkedListen = {
 	...listen,

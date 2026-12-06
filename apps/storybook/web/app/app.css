@@ -9,6 +9,7 @@
 @font-face { font-family: 'Alagard'; src: url('./assets/AlagardLectern.ttf') format('truetype'); font-display: block; }
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant standalone (@media (display-mode: standalone));
 
 @theme inline {
   --font-heading: 'Jacquard', Georgia, serif;
@@ -129,13 +130,6 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* On iOS 26+ standalone PWAs, keep the header text cleanly below the OS top status-bar blur feather. */
-@media (display-mode: standalone) {
-  .standalone-header {
-    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
-  }
-}
-
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -151,8 +145,6 @@
     -webkit-tap-highlight-color: transparent;
     /* No scrollbar is drawn (the page still scrolls), so no page is narrower than another and nothing moves sideways. */
     scrollbar-width: none;
-    scroll-padding-top: var(--header-h, 0px);
-    scroll-padding-bottom: calc(var(--spacing-dock) + 3px);
   }
   html::-webkit-scrollbar {
     display: none;

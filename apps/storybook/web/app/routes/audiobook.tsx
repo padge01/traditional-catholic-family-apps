@@ -24,7 +24,7 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 	const catalog = await requireCatalog();
 	const book = catalog.listen.audiobooks.find((b) => b.id === params.id);
 	if (!book) throw data('Not found', { status: 404 });
-	return { book, gallery: catalog.listen.gallery, initialPlace: placeOf(readPlaces(browserStore()), 'audiobook', book.id) };
+	return { book, gallery: catalog.listen.gallery };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData ? `${loaderData.book.title} · Storybook` : 'Storybook' }];
@@ -34,12 +34,12 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData
  * full book progress and remaining time, scrubber, transport, playback speed, sleep timer, and chapter completion.
  */
 export default function AudiobookPage({ loaderData }: Route.ComponentProps) {
-	const { book, gallery, initialPlace } = loaderData;
+	const { book, gallery } = loaderData;
 	const navigate = useNavigate();
 	const player = usePlayer();
 	const places = usePlaces();
 	const liveTime = useCurrentTime();
-	const place = placeOf(places, 'audiobook', book.id) ?? initialPlace;
+	const place = placeOf(places, 'audiobook', book.id);
 	const current = player.program?.kind === 'audiobook' && player.program.id === book.id;
 
 	useEffect(() => {
@@ -74,8 +74,8 @@ export default function AudiobookPage({ loaderData }: Route.ComponentProps) {
 	};
 
 	const startOver = () => {
+		if (current) player.load(audiobookProgram(book), 0, { at: 0, play: false, skipSave: true });
 		resetPlace(browserStore(), 'audiobook', book.id);
-		if (current) player.load(audiobookProgram(book), 0, { at: 0, play: false });
 	};
 
 	return (
@@ -122,11 +122,7 @@ export default function AudiobookPage({ loaderData }: Route.ComponentProps) {
 							Chapter {index + 1} of {book.chapters.length} · {chapter?.title}
 						</p>
 						<div className="mt-1 flex w-full max-w-xs flex-col gap-1">
-							<Progress
-								value={stats.percent}
-								aria-label={`${book.title}: ${stats.percent}% complete`}
-								className="gap-0 [&_[data-slot=progress-indicator]]:bg-gold [&_[data-slot=progress-track]]:h-1.5"
-							/>
+							<Progress value={stats.percent} aria-label={`${book.title}: ${stats.percent}% complete`} className="gap-0" trackClassName="h-1.5" />
 							<div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
 								<span>{place?.done ? 'Finished' : `${stats.percent}% heard`}</span>
 								<span>{place?.done ? 'Done' : `${length(stats.remainingSeconds)} left`}</span>

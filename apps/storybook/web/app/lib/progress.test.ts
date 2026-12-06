@@ -96,6 +96,9 @@ describe('a place in words and progress', () => {
 		expect(mid.remainingSeconds).toBe(900);
 		expect(mid.percent).toBe(50);
 		expect(mid.completed.has(0)).toBe(true);
+		const skipped = audiobookProgress(place({ index: 2, time: 60 }), chapters);
+		expect(skipped.completed.size).toBe(0);
+		expect(skipped.heardSeconds).toBe(60);
 		const done = audiobookProgress(place({ done: true }), chapters);
 		expect(done.percent).toBe(100);
 		expect(done.remainingSeconds).toBe(0);

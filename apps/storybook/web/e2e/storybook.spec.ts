@@ -41,7 +41,7 @@ for (const size of SIZES) {
 			await page.emulateMedia({ colorScheme: scheme });
 			const errors = watchErrors(page);
 			const c = catalog!;
-			const paths = ['/', `/shelf/${c.shelves[0].id}`, `/book/${c.shelves[0].books[0]}`, '/listen', '/listen?tab=music'];
+			const paths = ['/', `/?shelf=${c.shelves[0].id}`, `/book/${c.shelves[0].books[0]}`, '/listen', '/listen?tab=music'];
 			if (c.listen.audiobooks[0]) paths.push(`/listen/${c.listen.audiobooks[0].id}`);
 			for (const path of paths) {
 				await page.goto(path);
@@ -57,7 +57,7 @@ for (const size of SIZES) {
 test('the header stays the same height on every page', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const heights = new Set<number>();
-	for (const path of ['/', '/listen', `/shelf/${catalog!.shelves[0].id}`, `/book/${catalog!.shelves[0].books[0]}`]) {
+	for (const path of ['/', '/listen', `/book/${catalog!.shelves[0].books[0]}`]) {
 		await page.goto(path);
 		await expect(page.locator('main#main')).toBeVisible();
 		heights.add(Math.round((await page.locator('header').boundingBox())!.height));
@@ -92,14 +92,14 @@ test('the front page shows each shelf as a folder, and Listen opens from the hea
 	await expect(page).toHaveURL(/\/listen$/);
 });
 
-test('a shelf pops open in a Sheet, and a picture book reads aloud with the words lit', async ({ page }) => {
+test('a shelf pops open in a Drawer, and a picture book reads aloud with the words lit', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const errors = watchErrors(page);
 	await page.goto('/');
 	await page.getByRole('list', { name: 'Shelves' }).getByRole('listitem').first().getByRole('button').click();
-	const sheet = page.getByTestId('shelf-sheet');
-	await expect(sheet).toBeVisible();
-	await sheet.locator('a[href^="/book/"]').first().click();
+	const drawer = page.getByTestId('shelf-drawer');
+	await expect(drawer).toBeVisible();
+	await drawer.locator('a[href^="/book/"]').first().click();
 	await expect(page).toHaveURL(/\/book\//);
 	await expect(page.getByTestId('page-number')).toHaveText('Title page');
 
@@ -171,8 +171,10 @@ test('an audiobook plays, changes chapter, and sleeps', async ({ page }) => {
 	}
 	await page.getByRole('button', { name: 'Mark finished' }).click();
 	await expect(page.getByRole('button', { name: 'Start over' })).toBeVisible();
+	await page.reload();
 	await page.getByRole('button', { name: 'Start over' }).click();
 	await expect(page.getByRole('button', { name: 'Mark finished' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Start over' })).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
 

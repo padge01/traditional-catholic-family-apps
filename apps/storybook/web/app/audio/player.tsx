@@ -42,7 +42,7 @@ type State = {
 type Player = State & {
 	track: Track | null;
 	/** Starts a program at a track (and a time in it); plays at once when asked, in the press that asked. */
-	load: (program: Program, index: number, options?: { at?: number; play?: boolean }) => void;
+	load: (program: Program, index: number, options?: { at?: number; play?: boolean; skipSave?: boolean }) => void;
 	play: () => void;
 	pause: () => void;
 	toggle: () => void;
@@ -130,7 +130,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 
 	const load = useCallback<Player['load']>(
 		(program, index, options = {}) => {
-			save();
+			if (!options.skipSave) save();
 			const repeat = program.kind === 'music' ? 'all' : 'off';
 			setState((s) => ({ ...s, repeat: s.program?.kind === program.kind ? s.repeat : repeat }));
 			startTrack(program, index, options.at ?? 0, options.play ?? false);

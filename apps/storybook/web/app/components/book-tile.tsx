@@ -51,11 +51,7 @@ export function BookTile({ book, place, eager }: { book: BookSummary; place?: Pl
 								</>
 							)}
 						</span>
-						<Progress
-							value={percent}
-							aria-label={`${book.title}: ${percent}% read`}
-							className="mt-1 gap-0 [&_[data-slot=progress-indicator]]:bg-gold [&_[data-slot=progress-track]]:h-1"
-						/>
+						<Progress value={percent} aria-label={`${book.title}: ${percent}% read`} className="mt-1 gap-0" />
 					</div>
 				</CardContent>
 			</Card>

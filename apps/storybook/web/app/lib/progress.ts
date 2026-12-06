@@ -214,8 +214,6 @@ export function audiobookProgress(
 	const activeIndex = live ? live.index : (place?.index ?? 0);
 	const activeTime = live ? live.time : (place?.time ?? 0);
 	const completed = new Set<number>(place?.completed ?? []);
-	// Any chapter before the active index is also treated as heard when no explicit list was recorded yet.
-	for (let i = 0; i < activeIndex; i++) completed.add(i);
 
 	let heardSeconds = 0;
 	for (let i = 0; i < chapters.length; i++) {

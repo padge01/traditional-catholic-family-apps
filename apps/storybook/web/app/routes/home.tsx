@@ -4,14 +4,13 @@ import type { Route } from './+types/home';
 import { CarryOn } from '~/components/carry-on';
 import { BookCover } from '~/components/cover';
 import { Folder } from '~/components/folder';
-import { ShelfSheet } from '~/components/shelf-sheet';
+import { ShelfDrawer } from '~/components/shelf-drawer';
 import { requireCatalog } from '~/lib/content';
 import { countInWords } from '~/lib/format';
-import { browserStore, carryOn, readPlaces, usePlaces } from '~/lib/progress';
+import { carryOn, usePlaces } from '~/lib/progress';
 
 export async function clientLoader() {
-	const catalog = await requireCatalog();
-	return { catalog, initialPlaces: readPlaces(browserStore()) };
+	return { catalog: await requireCatalog() };
 }
 
 export const meta: Route.MetaFunction = () => [{ title: 'Storybook' }];
@@ -21,9 +20,8 @@ export const meta: Route.MetaFunction = () => [{ title: 'Storybook' }];
  * four uniform matted covers). Pressing a folder pops the shelf open in a swipeable Base UI Drawer.
  */
 export default function Home({ loaderData }: Route.ComponentProps) {
-	const { catalog, initialPlaces } = loaderData;
-	const livePlaces = usePlaces();
-	const places = Object.keys(livePlaces).length ? livePlaces : initialPlaces;
+	const { catalog } = loaderData;
+	const places = usePlaces();
 	const place = useMemo(() => carryOn(places), [places]);
 	const [params, setParams] = useSearchParams();
 	const bySlug = useMemo(() => new Map(catalog.books.map((b) => [b.slug, b])), [catalog.books]);
@@ -59,7 +57,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 					</li>
 				))}
 			</ul>
-			<ShelfSheet shelf={activeShelf} books={activeBooks} places={places} open={Boolean(activeShelf)} onOpenChange={closeShelf} />
+			<ShelfDrawer shelf={activeShelf} books={activeBooks} places={places} open={Boolean(activeShelf)} onOpenChange={closeShelf} />
 		</main>
 	);
 }

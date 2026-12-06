@@ -12,12 +12,12 @@ import { Progress } from '~/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { requireCatalog, totalDuration, type Audiobook, type MusicTrack } from '~/lib/content';
 import { countInWords, length } from '~/lib/format';
-import { audiobookProgress, browserStore, placeOf, placeText, readPlaces, usePlaces, type Place } from '~/lib/progress';
+import { audiobookProgress, placeOf, placeText, usePlaces, type Place } from '~/lib/progress';
 import { cn } from '~/lib/utils';
 
 export async function clientLoader() {
 	const catalog = await requireCatalog();
-	return { listen: catalog.listen, initialPlaces: readPlaces(browserStore()) };
+	return { listen: catalog.listen };
 }
 
 export const meta: Route.MetaFunction = () => [{ title: 'Listen · Storybook' }];
@@ -26,9 +26,8 @@ type Tab = 'audiobooks' | 'music';
 
 /** Listen: chaptered audiobooks with live progress and completion, and calm music that plays at a press. */
 export default function Listen({ loaderData }: Route.ComponentProps) {
-	const { listen, initialPlaces } = loaderData;
-	const livePlaces = usePlaces();
-	const places = Object.keys(livePlaces).length ? livePlaces : initialPlaces;
+	const { listen } = loaderData;
+	const places = usePlaces();
 	const [search, setSearch] = useSearchParams();
 	const tab: Tab = search.get('tab') === 'music' ? 'music' : 'audiobooks';
 	return (
@@ -39,7 +38,7 @@ export default function Listen({ loaderData }: Route.ComponentProps) {
 				onValueChange={(v) => setSearch(v === 'music' ? { tab: 'music' } : {}, { replace: true, preventScrollReset: true })}
 				className="gap-5"
 			>
-				<TabsList variant="line" className="h-12! w-full justify-start gap-2 border-b border-border pb-1 sm:w-fit" aria-label="Listen">
+				<TabsList variant="line" className="w-full justify-start gap-2 border-b border-border pb-1 group-data-horizontal/tabs:h-12 sm:w-fit" aria-label="Listen">
 					<TabsTrigger value="audiobooks" className="h-11 flex-none gap-2 px-3 text-base data-active:font-bold">
 						<Headphones aria-hidden="true" />
 						Audiobooks
@@ -110,13 +109,7 @@ function AudiobookCard({ book, place, eager }: { book: Audiobook; place?: Place;
 									</>
 								) : null}
 							</span>
-							{(place || playing) && (
-								<Progress
-									value={stats.percent}
-									aria-label={`${book.title}: ${stats.percent}% heard`}
-									className="gap-0 [&_[data-slot=progress-indicator]]:bg-gold [&_[data-slot=progress-track]]:h-1"
-								/>
-							)}
+							{(place || playing) && <Progress value={stats.percent} aria-label={`${book.title}: ${stats.percent}% heard`} className="gap-0" />}
 						</div>
 					</div>
 				</CardContent>

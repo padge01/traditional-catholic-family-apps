@@ -129,7 +129,7 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 
 			<article
 				aria-label={page ? `Page ${page} of ${last}` : 'Title page'}
-				className="grid gap-4 py-3 wide:min-h-[calc(100dvh-var(--header-h,4rem)-var(--dock-h,0px)-11rem)] wide:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] wide:items-center wide:gap-12"
+				className="grid gap-4 py-3 wide:min-h-[calc(100dvh-var(--header-h,4rem)-11rem)] wide:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] wide:items-center wide:gap-12"
 			>
 				<Picture page={p} />
 				<Words page={p} word={word} showNote={book.readings.length === 1} />
@@ -151,7 +151,7 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 /** The page's picture on its leaf, at its own shape, as large as the space allows (the space is fixed: nothing moves). */
 const Picture = memo(function Picture({ page }: { page: Page }) {
 	return (
-		<div className="flex h-[38dvh] min-h-48 items-center justify-center [container-type:size] wide:h-[calc(100dvh-var(--header-h,4rem)-var(--dock-h,0px)-12rem)] wide:min-h-80">
+		<div className="flex h-[38dvh] min-h-48 items-center justify-center [container-type:size] wide:h-[calc(100dvh-var(--header-h,4rem)-12rem)] wide:min-h-80">
 			<div
 				className="aspect-(--r) w-[min(100cqw,calc(100cqh*var(--r)))] rounded-sm bg-leaf p-1.5 shadow-lift"
 				style={{ '--r': `${page.w} / ${page.h}` } as React.CSSProperties}

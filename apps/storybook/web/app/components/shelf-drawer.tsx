@@ -11,7 +11,7 @@ import { placeOf, type Places } from '~/lib/progress';
  * A shelf popped open in a Base UI Drawer: genuine thumb swipe-to-dismiss, concentric rounded top corners, gold rule,
  * grabber bar, and an inner ScrollArea holding the uniform Card book tiles.
  */
-export function ShelfSheet({
+export function ShelfDrawer({
 	shelf,
 	books,
 	places,
@@ -27,12 +27,12 @@ export function ShelfSheet({
 	return (
 		<Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down" showSwipeHandle>
 			<DrawerContent
-				className="mx-auto w-full max-w-5xl border-t-[3px] border-x border-double border-t-gold border-x-border bg-paper pb-safe shadow-lift-high [--drawer-bleed-background:var(--background)] [--drawer-content-height:86dvh] [--drawer-content-max-height:88dvh] data-[swipe-direction=down]:rounded-t-2xl"
-				data-testid="shelf-sheet"
+				className="mx-auto w-full max-w-5xl border-t-[3px] border-x border-double border-t-gold border-x-border bg-paper pb-safe shadow-lift-high data-[swipe-direction=down]:h-[86dvh] data-[swipe-direction=down]:rounded-t-2xl"
+				data-testid="shelf-drawer"
 			>
 				{shelf && (
 					<>
-						<DrawerHeader className="relative border-b border-border/80 px-4 pt-2.5 pb-3.5 pr-14 text-left! sm:px-6">
+						<DrawerHeader className="relative border-b border-border/80 px-4 pt-2.5 pb-3.5 pr-14 text-left sm:px-6">
 							<DrawerTitle className="font-heading text-[2rem] leading-none font-normal text-rubric sm:text-[2.5rem]">
 								{shelf.label}
 							</DrawerTitle>
@@ -40,9 +40,7 @@ export function ShelfSheet({
 								{countInWords(books.length, 'book')}
 								{shelf.by && ` · ${shelf.by}`}
 							</DrawerDescription>
-							<DrawerClose
-								render={<Button variant="ghost" size="icon-sm" className="absolute top-2.5 right-3.5" />}
-							>
+							<DrawerClose render={<Button variant="ghost" size="icon-sm" className="absolute top-2.5 right-3.5" />}>
 								<XIcon />
 								<span className="sr-only">Close</span>
 							</DrawerClose>

@@ -49,11 +49,7 @@ export function CarryOn({ place, catalog }: { place: Place; catalog: Catalog }) 
 						</span>
 						<span className="truncate text-lg leading-tight text-foreground">{item.title}</span>
 						<span className="text-[0.9375rem] text-muted-foreground">{placeText(place)}</span>
-						<Progress
-							value={item.percent}
-							aria-label={`${item.title}: ${item.percent}%`}
-							className="mt-1 max-w-xs gap-0 [&_[data-slot=progress-indicator]]:bg-gold [&_[data-slot=progress-track]]:h-1"
-						/>
+						<Progress value={item.percent} aria-label={`${item.title}: ${item.percent}%`} className="mt-1 max-w-xs gap-0" />
 					</div>
 					<ChevronRight className="size-6 shrink-0 text-muted-foreground group-hover:text-foreground" aria-hidden="true" />
 				</CardContent>
