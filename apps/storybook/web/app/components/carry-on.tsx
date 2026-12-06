@@ -16,7 +16,7 @@ export function CarryOn({ place, catalog }: { place: Place; catalog: Catalog }) 
 						a && {
 							to: `/listen/${a.id}`,
 							title: a.title,
-							percent: placePercent(place, a.chapters.length),
+							percent: placePercent(place, a.chapters),
 							picture: <Cover path={a.chapters[place.index]?.cover ?? a.cover} className="size-14 rounded-md shadow-xs sm:size-16" eager />
 						}
 					);

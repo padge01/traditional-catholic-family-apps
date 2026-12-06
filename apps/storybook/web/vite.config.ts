@@ -72,6 +72,7 @@ export default defineConfig({
 		include: [
 			'@base-ui/react/button',
 			'@base-ui/react/dialog',
+			'@base-ui/react/drawer',
 			'@base-ui/react/merge-props',
 			'@base-ui/react/progress',
 			'@base-ui/react/scroll-area',

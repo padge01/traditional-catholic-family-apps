@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 type Catalog = {
 	shelves: { id: string; books: string[] }[];
-	listen: { audiobooks: { id: string; chapters: unknown[] }[]; music: { id: string }[] };
+	listen: { audiobooks: { id: string; bookSlug?: string; chapters: unknown[] }[]; music: { id: string }[] };
 };
 
 let catalog: Catalog | null = null;
@@ -80,7 +80,7 @@ test('it can be added to the home screen', async ({ page, request }) => {
 	await page.goto('/');
 	await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', '/manifest.webmanifest');
 	await expect(page.locator('meta[name=apple-mobile-web-app-capable]')).toHaveAttribute('content', 'yes');
-	await expect(page.locator('meta[name=apple-mobile-web-app-status-bar-style]')).toHaveCount(0);
+	await expect(page.locator('meta[name=apple-mobile-web-app-status-bar-style]')).toHaveAttribute('content', 'default');
 	await expect(page.locator('meta[name=viewport]')).not.toHaveAttribute('content', /viewport-fit=cover/);
 });
 
@@ -159,6 +159,20 @@ test('an audiobook plays, changes chapter, and sleeps', async ({ page }) => {
 	await mini.getByRole('link').click();
 	await expect(page).toHaveURL(/\/listen\/[a-z0-9-]+$/);
 	await expect(mini).toHaveCount(0);
+
+	// Speed is remembered, progress survives a full reload, and Mark finished / Start over work.
+	const speed = page.getByRole('group', { name: 'Playback speed' });
+	await speed.getByRole('button', { name: '1.25×' }).click();
+	await expect(speed.getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true');
+	await page.reload();
+	await expect(page.getByRole('group', { name: 'Playback speed' }).getByRole('button', { name: '1.25×' })).toHaveAttribute('aria-pressed', 'true');
+	if (catalog!.listen.audiobooks[0].chapters.length > 1) {
+		await expect(page.getByTestId('chapter-heading')).toContainText(/^Chapter 2 of/);
+	}
+	await page.getByRole('button', { name: 'Mark finished' }).click();
+	await expect(page.getByRole('button', { name: 'Start over' })).toBeVisible();
+	await page.getByRole('button', { name: 'Start over' }).click();
+	await expect(page.getByRole('button', { name: 'Mark finished' })).toBeVisible();
 	expect(errors).toEqual([]);
 });
 
@@ -179,5 +193,19 @@ test('music plays at a press, with repeat and the sleep timer', async ({ page })
 	await expect(sheet.getByRole('slider', { name: 'Position' })).toBeVisible();
 	await sheet.getByRole('group', { name: 'Sleep timer' }).getByRole('button', { name: '30 min' }).click();
 	await expect(sheet.getByTestId('sleep-status')).toHaveText(/^Stops in (30:00|29:\d\d)$/);
+	expect(errors).toEqual([]);
+});
+
+test('a title with both editions switches cleanly between Picture Book and Audiobook', async ({ page }) => {
+	const paired = catalog!.listen.audiobooks.find((a) => a.bookSlug);
+	test.skip(!paired, 'no paired title');
+	const errors = watchErrors(page);
+	await page.goto(`/book/${paired!.bookSlug}`);
+	const tabs = page.getByRole('tablist', { name: 'Edition' });
+	await expect(tabs).toBeVisible();
+	await tabs.getByRole('tab', { name: /Audiobook|Listen/ }).click();
+	await expect(page).toHaveURL(new RegExp(`/listen/${paired!.id}$`));
+	await page.getByRole('tablist', { name: 'Edition' }).getByRole('tab', { name: /Picture Book/ }).click();
+	await expect(page).toHaveURL(new RegExp(`/book/${paired!.bookSlug}$`));
 	expect(errors).toEqual([]);
 });

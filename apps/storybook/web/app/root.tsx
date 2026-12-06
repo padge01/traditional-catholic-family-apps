@@ -20,6 +20,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				<meta name="theme-color" content={PAPER.day} />
 				<meta name="mobile-web-app-capable" content="yes" />
 				<meta name="apple-mobile-web-app-capable" content="yes" />
+				<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 				<meta name="apple-mobile-web-app-title" content="Storybook" />
 				<link rel="manifest" href="/manifest.webmanifest" />
 				<link rel="icon" type="image/png" href="/icon-192.png?v=3" />
@@ -41,11 +42,38 @@ export const meta: Route.MetaFunction = () => [
 	{ name: 'description', content: 'Picture books read aloud with each word lit as it is read, with audiobooks and calm music.' }
 ];
 
-/** The offline worker: keeps the app and the library's lists, so it opens without the network (production builds only). */
+/**
+ * The offline worker: keeps the app and the library's lists, checks for updates when reopened, and reloads once when
+ * a new deploy takes control so installed phones never stay stuck on an old build.
+ */
 function useServiceWorker() {
 	useEffect(() => {
-		if (!import.meta.env.PROD) return;
-		import('virtual:pwa-register').then(({ registerSW }) => registerSW({ immediate: true }));
+		if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+		const hadController = Boolean(navigator.serviceWorker.controller);
+		let reloaded = false;
+		const onController = () => {
+			if (!hadController || reloaded) return;
+			reloaded = true;
+			window.location.reload();
+		};
+		navigator.serviceWorker.addEventListener('controllerchange', onController);
+		let onVisible: (() => void) | undefined;
+		import('virtual:pwa-register').then(({ registerSW }) =>
+			registerSW({
+				immediate: true,
+				onRegisteredSW(_url, reg) {
+					if (!reg) return;
+					onVisible = () => {
+						if (document.visibilityState === 'visible') reg.update().catch(() => {});
+					};
+					document.addEventListener('visibilitychange', onVisible);
+				}
+			})
+		);
+		return () => {
+			navigator.serviceWorker.removeEventListener('controllerchange', onController);
+			if (onVisible) document.removeEventListener('visibilitychange', onVisible);
+		};
 	}, []);
 }
 

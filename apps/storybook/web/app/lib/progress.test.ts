@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { carryOn, placeOf, placePercent, placeText, readPlaces, savePlace, type Place, type Store } from './progress';
+import {
+	addCompletedChapter,
+	audiobookProgress,
+	carryOn,
+	placeOf,
+	placePercent,
+	placeText,
+	readPlaces,
+	readSpeed,
+	resetPlace,
+	savePlace,
+	saveSpeed,
+	type Place,
+	type Store
+} from './progress';
 
 function memory(): Store & { data: Map<string, string> } {
 	const data = new Map<string, string>();
@@ -9,15 +23,24 @@ function memory(): Store & { data: Map<string, string> } {
 const place = (over: Partial<Place>): Place => ({ kind: 'audiobook', id: 'sample-story', index: 0, time: 0, at: 1, done: false, ...over });
 
 describe('saved places', () => {
-	it('keeps one place per book, the last saved', () => {
+	it('keeps one place per book, the last saved, and preserves completed chapters', () => {
 		const store = memory();
-		savePlace(store, place({ index: 1, time: 30, at: 1 }));
+		savePlace(store, place({ index: 1, time: 30, at: 1, completed: [0] }));
 		savePlace(store, place({ index: 2, time: 12, at: 2 }));
 		savePlace(store, place({ kind: 'book', id: 'sample-story', time: 5, at: 3 }));
 		const all = readPlaces(store);
 		expect(Object.keys(all)).toHaveLength(2);
-		expect(placeOf(all, 'audiobook', 'sample-story')).toMatchObject({ index: 2, time: 12 });
+		expect(placeOf(all, 'audiobook', 'sample-story')).toMatchObject({ index: 2, time: 12, completed: [0] });
 		expect(placeOf(all, 'book', 'sample-story')).toMatchObject({ time: 5 });
+	});
+
+	it('accumulates completed chapters and resets cleanly', () => {
+		const store = memory();
+		savePlace(store, place({ index: 1, time: 0, completed: addCompletedChapter(store, 'sample-story', 0) }));
+		savePlace(store, place({ index: 2, time: 0, completed: addCompletedChapter(store, 'sample-story', 1) }));
+		expect(placeOf(readPlaces(store), 'audiobook', 'sample-story')?.completed).toEqual([0, 1]);
+		resetPlace(store, 'audiobook', 'sample-story');
+		expect(placeOf(readPlaces(store), 'audiobook', 'sample-story')).toBeUndefined();
 	});
 
 	it('ignores anything unreadable', () => {
@@ -39,25 +62,42 @@ describe('saved places', () => {
 		expect(carryOn(places)?.id).toBe('d');
 		expect(carryOn({})).toBeUndefined();
 	});
+
+	it('remembers valid playback speeds and defaults to 1x', () => {
+		const store = memory();
+		expect(readSpeed(store)).toBe(1);
+		saveSpeed(store, 1.25);
+		expect(readSpeed(store)).toBe(1.25);
+		store.setItem('storybook:speed', '99');
+		expect(readSpeed(store)).toBe(1);
+	});
 });
 
-describe('a place in words', () => {
+describe('a place in words and progress', () => {
 	it('names the chapter and time in an audiobook', () => {
 		expect(placeText(place({ index: 2, time: 252 }))).toBe('Chapter 3 · 4:12');
-		expect(placeText(place({ done: true }))).toBe('Heard to the end');
+		expect(placeText(place({ done: true }))).toBe('Finished');
 	});
+
 	it('names the page in a picture book, after its title page', () => {
 		expect(placeText(place({ kind: 'book', page: 5, pages: 13 }))).toBe('Page 5 of 12');
 		expect(placeText(place({ kind: 'book', page: 0, pages: 13 }))).toBe('At the title page');
 		expect(placeText(place({ kind: 'book' }))).toBe('Begun');
-		expect(placeText(place({ kind: 'book', done: true }))).toBe('Read to the end');
+		expect(placeText(place({ kind: 'book', done: true }))).toBe('Finished');
 	});
 
-	it('turns a place into a 0..100 percentage for the progress bar', () => {
+	it('computes accurate second-level audiobook progress and book percentages', () => {
+		const chapters = [{ duration: 600 }, { duration: 600 }, { duration: 600 }];
 		expect(placePercent(undefined)).toBe(0);
-		expect(placePercent(place({ kind: 'book', page: 0, pages: 11 }))).toBe(0);
 		expect(placePercent(place({ kind: 'book', page: 5, pages: 11 }))).toBe(50);
 		expect(placePercent(place({ kind: 'book', done: true }))).toBe(100);
-		expect(placePercent(place({ kind: 'audiobook', index: 3 }), 6)).toBe(50);
+		const mid = audiobookProgress(place({ index: 1, time: 300, completed: [0] }), chapters);
+		expect(mid.heardSeconds).toBe(900);
+		expect(mid.remainingSeconds).toBe(900);
+		expect(mid.percent).toBe(50);
+		expect(mid.completed.has(0)).toBe(true);
+		const done = audiobookProgress(place({ done: true }), chapters);
+		expect(done.percent).toBe(100);
+		expect(done.remainingSeconds).toBe(0);
 	});
 });

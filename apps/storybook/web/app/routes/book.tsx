@@ -1,12 +1,13 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { data, Link } from 'react-router';
-import { Check, Pause, Play } from 'lucide-react';
+import { data, Link, useNavigate } from 'react-router';
+import { BookOpen, Check, Headphones, Pause, Play } from 'lucide-react';
 import { blocks } from '@storybook-app/core/words';
 import type { Route } from './+types/book';
 import { usePlayer, useFrameTime } from '~/audio/player';
 import { bookProgram } from '~/audio/programs';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { loadBook, type Book, type Page } from '~/lib/content';
 import { mediaUrl } from '~/lib/media';
@@ -30,6 +31,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData
  */
 export default function Reader({ loaderData }: Route.ComponentProps) {
 	const { book, place } = loaderData;
+	const navigate = useNavigate();
 	const player = usePlayer();
 	const program = useMemo(() => bookProgram(book), [book]);
 	const active = player.program?.kind === 'book' && player.program.id === book.slug;
@@ -94,13 +96,35 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 	const playing = following && player.playing;
 	return (
 		<main id="main" className="mx-auto flex min-h-full w-full max-w-6xl flex-1 flex-col px-4 pt-2 sm:px-6 sm:pt-4">
-			<div className="flex min-h-11 items-center gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<Link to={`/?shelf=${book.shelf}`} className={cn(buttonVariants({ variant: 'ghost' }), 'h-11 shrink-0 gap-2 px-2 text-base text-muted-foreground')} aria-label="Back to the shelf">
 					<PixelIcon name="left" />
 					<span className="hidden sm:inline">Shelf</span>
 				</Link>
 				<h1 className="min-w-0 flex-1 truncate text-center text-lg text-foreground sm:text-xl">{book.title}</h1>
-				<span className="w-11 shrink-0 sm:w-20" aria-hidden="true" />
+				{book.audiobookId ? (
+					<Tabs
+						value="book"
+						onValueChange={(v) => {
+							if (v === 'audiobook' && book.audiobookId) navigate(`/listen/${book.audiobookId}`);
+						}}
+					>
+						<TabsList className="h-9" aria-label="Edition">
+							<TabsTrigger value="book" className="gap-1.5 px-2.5 text-sm">
+								<BookOpen className="size-3.5" aria-hidden="true" />
+								<span className="hidden sm:inline">Picture Book</span>
+								<span className="sm:hidden">Read</span>
+							</TabsTrigger>
+							<TabsTrigger value="audiobook" className="gap-1.5 px-2.5 text-sm">
+								<Headphones className="size-3.5" aria-hidden="true" />
+								<span className="hidden sm:inline">Audiobook</span>
+								<span className="sm:hidden">Listen</span>
+							</TabsTrigger>
+						</TabsList>
+					</Tabs>
+				) : (
+					<span className="w-11 shrink-0 sm:w-20" aria-hidden="true" />
+				)}
 			</div>
 
 			<article

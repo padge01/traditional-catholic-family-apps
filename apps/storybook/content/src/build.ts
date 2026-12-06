@@ -92,7 +92,22 @@ if (existsSync(listenFile)) {
 	}
 }
 
-const summaries: BookSummary[] = books.map((b) => ({
+const audiobookIds = new Set(listen.audiobooks.map((a) => a.id));
+const bookSlugs = new Set(books.map((b) => b.slug));
+const linkedAudiobook = (slug: string) =>
+	audiobookIds.has(slug) ? slug : listen.audiobooks.find((a) => slug.startsWith(`${a.id}-`))?.id;
+
+const linkedBooks: Book[] = books.map((b) => {
+	const audiobookId = linkedAudiobook(b.slug);
+	return audiobookId ? { ...b, audiobookId } : b;
+});
+
+const linkedListen = {
+	...listen,
+	audiobooks: listen.audiobooks.map((a) => (bookSlugs.has(a.id) ? { ...a, bookSlug: a.id } : a))
+};
+
+const summaries: BookSummary[] = linkedBooks.map((b) => ({
 	slug: b.slug,
 	title: b.title,
 	author: b.author,
@@ -106,14 +121,15 @@ const summaries: BookSummary[] = books.map((b) => ({
 	duration: b.readings[0].duration,
 	readers: b.readings.length,
 	music: Boolean(b.music),
-	film: Boolean(b.film)
+	film: Boolean(b.film),
+	...(b.audiobookId ? { audiobookId: b.audiobookId } : {})
 }));
-const catalog: Catalog = { shelves: arrange(books, rules), books: summaries, listen };
+const catalog: Catalog = { shelves: arrange(linkedBooks, rules), books: summaries, listen: linkedListen };
 
 // What is written must be what the apps expect.
 const written = v.safeParse(Catalog, catalog);
 if (!written.success) for (const p of issues(written)) problems.push(`catalog.json (as built): ${p}`);
-for (const b of books) {
+for (const b of linkedBooks) {
 	const ok = v.safeParse(Book, b);
 	if (!ok.success) for (const p of issues(ok)) problems.push(`books/${b.slug}.json (as built): ${p}`);
 }
@@ -126,7 +142,7 @@ if (problems.length > 0) {
 rmSync(join(out, 'books'), { recursive: true, force: true });
 mkdirSync(join(out, 'books'), { recursive: true });
 writeFileSync(join(out, 'catalog.json'), JSON.stringify(catalog));
-for (const b of books) writeFileSync(join(out, 'books', `${b.slug}.json`), JSON.stringify(b));
+for (const b of linkedBooks) writeFileSync(join(out, 'books', `${b.slug}.json`), JSON.stringify(b));
 
 const chapters = listen.audiobooks.reduce((n, a) => n + a.chapters.length, 0);
 console.log(

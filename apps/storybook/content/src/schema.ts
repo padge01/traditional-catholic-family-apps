@@ -123,6 +123,8 @@ export const Book = v.strictObject({
 	film: v.optional(
 		v.strictObject({ label: text, file, duration: positive, poster: v.optional(file), captions: v.optional(file) })
 	),
+	/** Matching full audiobook id when this title also has a chaptered audiobook. */
+	audiobookId: v.optional(id),
 	pages: v.pipe(v.array(Page), v.minLength(1))
 });
 export type Book = v.InferOutput<typeof Book>;
@@ -143,12 +145,21 @@ export const BookSummary = v.strictObject({
 	duration: positive,
 	readers: pixels,
 	music: v.boolean(),
-	film: v.boolean()
+	film: v.boolean(),
+	audiobookId: v.optional(id)
 });
 export type BookSummary = v.InferOutput<typeof BookSummary>;
 
 export const Chapter = v.strictObject({ id, title: text, file, duration: positive, cover: v.optional(file) });
-export const Audiobook = v.strictObject({ id, title: text, subtitle: text, cover: file, chapters: v.pipe(v.array(Chapter), v.minLength(1)) });
+export const Audiobook = v.strictObject({
+	id,
+	title: text,
+	subtitle: text,
+	cover: file,
+	/** Matching picture book slug when this audiobook also has an illustrated edition. */
+	bookSlug: v.optional(id),
+	chapters: v.pipe(v.array(Chapter), v.minLength(1))
+});
 export type Audiobook = v.InferOutput<typeof Audiobook>;
 export const MusicTrack = v.strictObject({ id, title: text, subtitle: text, file, duration: positive, cover: file });
 export const Painting = v.strictObject({ file, title: text, artist: text });

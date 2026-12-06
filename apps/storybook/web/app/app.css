@@ -72,7 +72,7 @@
   --ring: #a3271f;
   --rubric: #a3271f;
   --gold: #b8862b;
-  --radius: 0.25rem;
+  --radius: 0.875rem;
   /* Storybook's own: the word being read, the lift under a cover, and the leaf behind a picture. */
   --mark: color-mix(in oklch, var(--gold) 34%, transparent);
   --mark-line: color-mix(in oklch, var(--foreground) 55%, transparent);
@@ -127,6 +127,13 @@
 /* Room for the phone's home bar, on a PWA opened from the home screen. */
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* On iOS 26+ standalone PWAs, keep the header text cleanly below the OS top status-bar blur feather. */
+@media (display-mode: standalone) {
+  .standalone-header {
+    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  }
 }
 
 @layer base {

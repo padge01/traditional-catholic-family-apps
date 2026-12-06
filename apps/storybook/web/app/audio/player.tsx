@@ -1,12 +1,12 @@
 /**
  * The one audio player for the whole app. It holds a single <audio> element in the root layout, so a story or piece of
  * music keeps playing while the family moves between pages, and (as a plain media element) on a locked phone. The
- * phone's lock screen and headphones drive it through the Media Session. It also keeps the sleep timer, and saves the
- * place in each audiobook and picture book as it plays.
+ * phone's lock screen and headphones drive it through the Media Session. It keeps the sleep timer, remembers playback
+ * speed, and saves exact chapter/second progress and completion on every seek, chapter change, pause, and background.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { absoluteMediaUrl, mediaUrl } from '~/lib/media';
-import { browserStore, savePlace } from '~/lib/progress';
+import { addCompletedChapter, browserStore, readSpeed, savePlace, saveSpeed, type Speed } from '~/lib/progress';
 import { nextIndex, previousIndex, type Repeat } from '~/lib/queue';
 import { runOut, startSleep, type Sleep, type SleepChoice } from '~/lib/sleep';
 
@@ -33,6 +33,7 @@ type State = {
 	playing: boolean;
 	/** The recording's own length once it has loaded (else the catalog's). */
 	duration: number;
+	speed: Speed;
 	sleep: Sleep;
 	repeat: Repeat;
 	problem: string | null;
@@ -50,6 +51,7 @@ type Player = State & {
 	goTo: (index: number) => void;
 	next: () => void;
 	previous: () => void;
+	setSpeed: (speed: Speed) => void;
 	setSleep: (choice: SleepChoice) => void;
 	setRepeat: (repeat: Repeat) => void;
 	/** Stops and puts the player away. */
@@ -68,49 +70,63 @@ const SKIP = 15;
 
 export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 	const audio = useRef<HTMLAudioElement>(null);
-	const [state, setState] = useState<State>({
+	const [state, setState] = useState<State>(() => ({
 		program: null,
 		index: 0,
 		playing: false,
 		duration: 0,
+		speed: readSpeed(browserStore()),
 		sleep: { kind: 'off' },
 		repeat: 'off',
 		problem: null
-	});
+	}));
 	// The newest state for event handlers that outlive a render (the media element's, the lock screen's).
 	const now = useRef(state);
 	now.current = state;
 	const pendingSeek = useRef<number | null>(null);
 	const lastSave = useRef(0);
 
-	const save = useCallback((done = false) => {
-		const { program, index } = now.current;
-		const el = audio.current;
-		if (!program || !el || program.kind === 'music') return;
-		lastSave.current = Date.now();
-		const time = pendingSeek.current ?? el.currentTime;
-		savePlace(browserStore(), {
-			kind: program.kind,
-			id: program.id,
-			index,
-			time,
-			at: Date.now(),
-			done,
-			...(program.pages && { page: program.pages.at(index, time), pages: program.pages.count })
-		});
+	const save = useCallback(
+		(opts?: { done?: boolean; index?: number; time?: number; completed?: number[] }) => {
+			const { program } = now.current;
+			const el = audio.current;
+			if (!program || !el || program.kind === 'music') return;
+			const index = opts?.index ?? now.current.index;
+			const time = opts?.time ?? pendingSeek.current ?? el.currentTime;
+			lastSave.current = Date.now();
+			savePlace(browserStore(), {
+				kind: program.kind,
+				id: program.id,
+				index,
+				time,
+				at: Date.now(),
+				done: opts?.done ?? false,
+				...(opts?.completed ? { completed: opts.completed } : {}),
+				...(program.pages && { page: program.pages.at(index, time), pages: program.pages.count })
+			});
+		},
+		[]
+	);
+
+	const applyRate = useCallback((el: HTMLAudioElement, kind: Program['kind'], speed: Speed) => {
+		el.playbackRate = kind === 'music' ? 1 : speed;
 	}, []);
 
-	const startTrack = useCallback((program: Program, index: number, at: number, play: boolean) => {
-		const el = audio.current;
-		const track = program.tracks[index];
-		if (!el || !track) return;
-		pendingSeek.current = at > 0 ? at : null;
-		el.src = mediaUrl(track.file);
-		el.load();
-		setState((s) => ({ ...s, program, index, duration: track.duration, problem: null, playing: play }));
-		// Called within the press that asked, so a phone lets it play.
-		if (play) el.play().catch(() => setState((s) => ({ ...s, playing: false })));
-	}, []);
+	const startTrack = useCallback(
+		(program: Program, index: number, at: number, play: boolean) => {
+			const el = audio.current;
+			const track = program.tracks[index];
+			if (!el || !track) return;
+			pendingSeek.current = at > 0 ? at : null;
+			el.src = mediaUrl(track.file);
+			applyRate(el, program.kind, now.current.speed);
+			el.load();
+			setState((s) => ({ ...s, program, index, duration: track.duration, problem: null, playing: play }));
+			// Called within the press that asked, so a phone lets it play.
+			if (play) el.play().catch(() => setState((s) => ({ ...s, playing: false })));
+		},
+		[applyRate]
+	);
 
 	const load = useCallback<Player['load']>(
 		(program, index, options = {}) => {
@@ -123,28 +139,35 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 	);
 
 	const play = useCallback(() => {
-		audio.current?.play().catch(() => setState((s) => ({ ...s, playing: false })));
-	}, []);
+		const el = audio.current;
+		if (!el) return;
+		if (now.current.program) applyRate(el, now.current.program.kind, now.current.speed);
+		el.play().catch(() => setState((s) => ({ ...s, playing: false })));
+	}, [applyRate]);
 	const pause = useCallback(() => audio.current?.pause(), []);
 	const toggle = useCallback(() => (audio.current?.paused ? play() : pause()), [play, pause]);
 
-	const seek = useCallback((seconds: number) => {
-		const el = audio.current;
-		if (!el) return;
-		const end = Number.isFinite(el.duration) ? el.duration : now.current.duration;
-		const t = Math.min(Math.max(0, seconds), Math.max(0, end - 0.25));
-		if (el.readyState >= HTMLMediaElement.HAVE_METADATA) el.currentTime = t;
-		else pendingSeek.current = t;
-		timeStore.set(t);
-	}, []);
+	const seek = useCallback(
+		(seconds: number) => {
+			const el = audio.current;
+			if (!el) return;
+			const end = Number.isFinite(el.duration) ? el.duration : now.current.duration;
+			const t = Math.min(Math.max(0, seconds), Math.max(0, end - 0.25));
+			if (el.readyState >= HTMLMediaElement.HAVE_METADATA) el.currentTime = t;
+			else pendingSeek.current = t;
+			timeStore.set(t);
+			save({ time: t });
+		},
+		[save]
+	);
 	const skip = useCallback((seconds: number) => seek((audio.current?.currentTime ?? 0) + seconds), [seek]);
 
 	const goTo = useCallback(
 		(index: number) => {
 			const { program } = now.current;
 			if (!program || !program.tracks[index]) return;
-			save();
 			startTrack(program, index, 0, true);
+			save({ index, time: 0, done: false });
 		},
 		[save, startTrack]
 	);
@@ -164,6 +187,18 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 		else goTo(to);
 	}, [goTo, seek]);
 
+	const setSpeed = useCallback(
+		(speed: Speed) => {
+			saveSpeed(browserStore(), speed);
+			setState((s) => ({ ...s, speed }));
+			const el = audio.current;
+			if (el && now.current.program) {
+				applyRate(el, now.current.program.kind, speed);
+				updatePosition(el);
+			}
+		},
+		[applyRate]
+	);
 	const setSleep = useCallback((choice: SleepChoice) => setState((s) => ({ ...s, sleep: startSleep(choice, Date.now()) })), []);
 	const setRepeat = useCallback((repeat: Repeat) => setState((s) => ({ ...s, repeat })), []);
 
@@ -185,6 +220,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 		const el = audio.current;
 		if (!el) return;
 		const onMeta = () => {
+			if (now.current.program) applyRate(el, now.current.program.kind, now.current.speed);
 			if (pendingSeek.current !== null) {
 				el.currentTime = Math.min(pendingSeek.current, Math.max(0, el.duration - 0.25));
 				pendingSeek.current = null;
@@ -203,6 +239,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 			}
 		};
 		const onPlay = () => {
+			if (now.current.program) applyRate(el, now.current.program.kind, now.current.speed);
 			setState((s) => ({ ...s, playing: true, problem: null }));
 			updatePosition(el);
 		};
@@ -214,23 +251,31 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 		const onEnded = () => {
 			const { program, index, repeat, sleep } = now.current;
 			if (!program) return;
+			const completed = program.kind === 'audiobook' ? addCompletedChapter(browserStore(), program.id, index) : undefined;
 			const to = nextIndex(index, program.tracks.length, repeat);
 			if (sleep.kind === 'end') {
-				// Sleep at the end of this one: stop, ready to go on from the next when the family comes back.
+				// Sleep at the end of this chapter: record it completed, queue the next chapter at 0:00, and persist that.
 				setState((s) => ({ ...s, sleep: { kind: 'off' } }));
-				if (to !== null && to !== index) startTrack(program, to, 0, false);
-				else save(true);
+				if (to !== null && to !== index) {
+					startTrack(program, to, 0, false);
+					save({ index: to, time: 0, done: false, completed });
+				} else {
+					save({ done: true, completed });
+				}
 				return;
 			}
 			if (to === null) {
-				save(true);
+				save({ done: true, completed });
 				setState((s) => ({ ...s, playing: false }));
 				return;
 			}
 			if (to === index) {
 				el.currentTime = 0;
 				el.play().catch(() => setState((s) => ({ ...s, playing: false })));
-			} else startTrack(program, to, 0, true);
+			} else {
+				startTrack(program, to, 0, true);
+				save({ index: to, time: 0, done: false, completed });
+			}
 		};
 		const onError = () => {
 			if (!el.getAttribute('src')) return;
@@ -238,9 +283,13 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 		};
 		const onSeeked = () => {
 			timeStore.set(el.currentTime);
+			save({ time: el.currentTime });
 			updatePosition(el);
 		};
 		const onLeave = () => save();
+		const onVisibility = () => {
+			if (document.visibilityState === 'hidden') save();
+		};
 		el.addEventListener('loadedmetadata', onMeta);
 		el.addEventListener('timeupdate', onTime);
 		el.addEventListener('play', onPlay);
@@ -249,6 +298,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 		el.addEventListener('error', onError);
 		el.addEventListener('seeked', onSeeked);
 		window.addEventListener('pagehide', onLeave);
+		document.addEventListener('visibilitychange', onVisibility);
 		return () => {
 			el.removeEventListener('loadedmetadata', onMeta);
 			el.removeEventListener('timeupdate', onTime);
@@ -258,8 +308,9 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 			el.removeEventListener('error', onError);
 			el.removeEventListener('seeked', onSeeked);
 			window.removeEventListener('pagehide', onLeave);
+			document.removeEventListener('visibilitychange', onVisibility);
 		};
-	}, [save, startTrack]);
+	}, [applyRate, save, startTrack]);
 
 	// A timer of minutes also runs out while paused, and the countdown is shown.
 	useEffect(() => {
@@ -329,8 +380,8 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 	const element = useCallback(() => audio.current, []);
 
 	const value = useMemo<Player>(
-		() => ({ ...state, track, load, play, pause, toggle, seek, skip, goTo, next, previous, setSleep, setRepeat, close, isCurrent, element }),
-		[state, track, load, play, pause, toggle, seek, skip, goTo, next, previous, setSleep, setRepeat, close, isCurrent, element]
+		() => ({ ...state, track, load, play, pause, toggle, seek, skip, goTo, next, previous, setSpeed, setSleep, setRepeat, close, isCurrent, element }),
+		[state, track, load, play, pause, toggle, seek, skip, goTo, next, previous, setSpeed, setSleep, setRepeat, close, isCurrent, element]
 	);
 
 	return (

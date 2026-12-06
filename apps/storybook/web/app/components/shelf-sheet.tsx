@@ -1,13 +1,15 @@
+import { XIcon } from 'lucide-react';
 import { BookTile } from '~/components/book-tile';
+import { Button } from '~/components/ui/button';
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '~/components/ui/drawer';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '~/components/ui/sheet';
 import type { BookSummary, Shelf } from '~/lib/content';
 import { countInWords } from '~/lib/format';
 import { placeOf, type Places } from '~/lib/progress';
 
 /**
- * A shelf popped open in a Base UI Sheet: slides smoothly up with a rounded parchment frame, gold rule, book count,
- * and an inner ScrollArea holding the uniform Card book tiles.
+ * A shelf popped open in a Base UI Drawer: genuine thumb swipe-to-dismiss, concentric rounded top corners, gold rule,
+ * grabber bar, and an inner ScrollArea holding the uniform Card book tiles.
  */
 export function ShelfSheet({
 	shelf,
@@ -23,24 +25,28 @@ export function ShelfSheet({
 	onOpenChange: (open: boolean) => void;
 }) {
 	return (
-		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent
-				side="bottom"
-				className="mx-auto flex w-full max-w-5xl flex-col gap-0 overflow-hidden rounded-t-2xl border-t-[3px] border-x border-double border-t-gold border-x-border bg-paper p-0 pb-safe shadow-lift-high data-[side=bottom]:h-[86dvh]"
+		<Drawer open={open} onOpenChange={onOpenChange} swipeDirection="down" showSwipeHandle>
+			<DrawerContent
+				className="mx-auto w-full max-w-5xl border-t-[3px] border-x border-double border-t-gold border-x-border bg-paper pb-safe shadow-lift-high [--drawer-bleed-background:var(--background)] [--drawer-content-height:86dvh] [--drawer-content-max-height:88dvh] data-[swipe-direction=down]:rounded-t-2xl"
 				data-testid="shelf-sheet"
 			>
-				<div className="mx-auto mt-2.5 h-1.5 w-12 shrink-0 rounded-full bg-border" aria-hidden="true" />
 				{shelf && (
 					<>
-						<SheetHeader className="shrink-0 border-b border-border/80 px-4 pt-3 pb-3.5 pr-14 sm:px-6">
-							<SheetTitle className="font-heading text-[2rem] leading-none font-normal text-rubric sm:text-[2.5rem]">
+						<DrawerHeader className="relative border-b border-border/80 px-4 pt-2.5 pb-3.5 pr-14 text-left! sm:px-6">
+							<DrawerTitle className="font-heading text-[2rem] leading-none font-normal text-rubric sm:text-[2.5rem]">
 								{shelf.label}
-							</SheetTitle>
-							<SheetDescription className="text-base text-muted-foreground">
+							</DrawerTitle>
+							<DrawerDescription className="text-base text-muted-foreground">
 								{countInWords(books.length, 'book')}
 								{shelf.by && ` · ${shelf.by}`}
-							</SheetDescription>
-						</SheetHeader>
+							</DrawerDescription>
+							<DrawerClose
+								render={<Button variant="ghost" size="icon-sm" className="absolute top-2.5 right-3.5" />}
+							>
+								<XIcon />
+								<span className="sr-only">Close</span>
+							</DrawerClose>
+						</DrawerHeader>
 						<ScrollArea className="min-h-0 flex-1">
 							<ul className="grid grid-cols-2 gap-3 px-4 py-4 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:py-5 wide:grid-cols-4">
 								{books.map((b, i) => (
@@ -52,7 +58,7 @@ export function ShelfSheet({
 						</ScrollArea>
 					</>
 				)}
-			</SheetContent>
-		</Sheet>
+			</DrawerContent>
+		</Drawer>
 	);
 }
