@@ -84,15 +84,20 @@ function useServiceWorker() {
 function AppFrame({ children }: { children: React.ReactNode }) {
 	const { pathname } = useLocation();
 	const viewportRef = useRef<HTMLDivElement>(null);
+	const isReader = pathname.startsWith('/book/');
 	useEffect(() => {
 		viewportRef.current?.scrollTo({ top: 0 });
 	}, [pathname]);
 	return (
 		<div className="flex h-dvh flex-col overflow-hidden bg-paper">
 			<SiteHeader />
-			<ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1">
-				{children}
-			</ScrollArea>
+			{isReader ? (
+				<div className="min-h-0 flex-1 overflow-hidden">{children}</div>
+			) : (
+				<ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1">
+					{children}
+				</ScrollArea>
+			)}
 			<MiniPlayer />
 		</div>
 	);

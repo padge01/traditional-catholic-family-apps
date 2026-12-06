@@ -25,7 +25,7 @@ export function musicProgram(music: MusicTrack[]): Program {
 		title: 'Music',
 		subtitle: 'Storybook',
 		cover: music[0]?.cover ?? '',
-		href: '/listen?tab=music',
+		href: '/music',
 		tracks: music.map((m) => ({ id: m.id, title: m.title, file: m.file, duration: m.duration, cover: m.cover }))
 	};
 }

@@ -24,7 +24,10 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 	const catalog = await requireCatalog();
 	const book = catalog.listen.audiobooks.find((b) => b.id === params.id);
 	if (!book) throw data('Not found', { status: 404 });
-	return { book, gallery: catalog.listen.gallery };
+	const shelf =
+		catalog.shelves.find((s) => (s.audiobooks ?? []).includes(book.id)) ??
+		(book.bookSlug ? catalog.shelves.find((s) => s.books.includes(book.bookSlug!)) : undefined);
+	return { book, gallery: catalog.listen.gallery, shelfId: shelf?.id ?? null };
 }
 
 export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData ? `${loaderData.book.title} · Storybook` : 'Storybook' }];
@@ -34,7 +37,7 @@ export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData
  * full book progress and remaining time, scrubber, transport, playback speed, sleep timer, and chapter completion.
  */
 export default function AudiobookPage({ loaderData }: Route.ComponentProps) {
-	const { book, gallery } = loaderData;
+	const { book, gallery, shelfId } = loaderData;
 	const navigate = useNavigate();
 	const player = usePlayer();
 	const places = usePlaces();
@@ -81,9 +84,9 @@ export default function AudiobookPage({ loaderData }: Route.ComponentProps) {
 	return (
 		<main id="main" className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-3 pb-10 sm:px-6 sm:pt-5">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<Link to="/listen" className={cn(buttonVariants({ variant: 'ghost' }), 'h-11 w-fit gap-2 px-2 text-base text-muted-foreground')}>
+				<Link to={shelfId ? `/?shelf=${shelfId}` : '/'} className={cn(buttonVariants({ variant: 'ghost' }), 'h-11 w-fit gap-2 px-2 text-base text-muted-foreground')}>
 					<PixelIcon name="left" />
-					Listen
+					{shelfId ? 'Shelf' : 'Books'}
 				</Link>
 				{book.bookSlug && (
 					<Tabs

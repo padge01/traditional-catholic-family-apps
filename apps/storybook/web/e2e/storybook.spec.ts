@@ -3,7 +3,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 type Catalog = {
-	shelves: { id: string; books: string[] }[];
+	shelves: { id: string; books: string[]; audiobooks?: string[] }[];
 	listen: { audiobooks: { id: string; bookSlug?: string; chapters: unknown[] }[]; music: { id: string }[] };
 };
 
@@ -41,7 +41,7 @@ for (const size of SIZES) {
 			await page.emulateMedia({ colorScheme: scheme });
 			const errors = watchErrors(page);
 			const c = catalog!;
-			const paths = ['/', `/?shelf=${c.shelves[0].id}`, `/book/${c.shelves[0].books[0]}`, '/listen', '/listen?tab=music'];
+			const paths = ['/', `/?shelf=${c.shelves[0].id}`, `/book/${c.shelves[0].books[0]}`, '/music'];
 			if (c.listen.audiobooks[0]) paths.push(`/listen/${c.listen.audiobooks[0].id}`);
 			for (const path of paths) {
 				await page.goto(path);
@@ -57,7 +57,7 @@ for (const size of SIZES) {
 test('the header stays the same height on every page', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	const heights = new Set<number>();
-	for (const path of ['/', '/listen', `/book/${catalog!.shelves[0].books[0]}`]) {
+	for (const path of ['/', '/music', `/book/${catalog!.shelves[0].books[0]}`]) {
 		await page.goto(path);
 		await expect(page.locator('main#main')).toBeVisible();
 		heights.add(Math.round((await page.locator('header').boundingBox())!.height));
@@ -84,12 +84,12 @@ test('it can be added to the home screen', async ({ page, request }) => {
 	await expect(page.locator('meta[name=viewport]')).not.toHaveAttribute('content', /viewport-fit=cover/);
 });
 
-test('the front page shows each shelf as a folder, and Listen opens from the header', async ({ page }) => {
+test('the front page shows each shelf as a folder, and Music opens from the header', async ({ page }) => {
 	await page.goto('/');
 	const folders = page.getByRole('list', { name: 'Shelves' }).getByRole('listitem');
 	await expect(folders).toHaveCount(catalog!.shelves.length);
-	await page.getByRole('link', { name: 'Listen', exact: true }).click();
-	await expect(page).toHaveURL(/\/listen$/);
+	await page.getByRole('link', { name: 'Music', exact: true }).click();
+	await expect(page).toHaveURL(/\/music$/);
 });
 
 test('a shelf pops open in a Drawer, and a picture book reads aloud with the words lit', async ({ page }) => {
@@ -117,11 +117,14 @@ test('a shelf pops open in a Drawer, and a picture book reads aloud with the wor
 	expect(errors).toEqual([]);
 });
 
-test('an audiobook plays, changes chapter, and sleeps', async ({ page }) => {
-	test.skip(!catalog!.listen.audiobooks.length, 'no audiobooks');
+test('an audiobook plays from its shelf, changes chapter, and sleeps', async ({ page }) => {
+	const shelfWithAudio = catalog!.shelves.find((s) => (s.audiobooks?.length ?? 0) > 0);
+	test.skip(!shelfWithAudio, 'no standalone audiobooks on shelves');
 	const errors = watchErrors(page);
-	await page.goto('/listen');
-	await page.getByRole('list', { name: 'Audiobooks' }).getByRole('link').first().click();
+	await page.goto(`/?shelf=${shelfWithAudio!.id}`);
+	const drawer = page.getByTestId('shelf-drawer');
+	await expect(drawer).toBeVisible();
+	await drawer.locator('a[href^="/listen/"]').first().click();
 	await expect(page).toHaveURL(/\/listen\/[a-z0-9-]+$/);
 
 	// Opening it readies the recording.
@@ -181,7 +184,7 @@ test('an audiobook plays, changes chapter, and sleeps', async ({ page }) => {
 test('music plays at a press, with repeat and the sleep timer', async ({ page }) => {
 	test.skip(!catalog!.listen.music.length, 'no music');
 	const errors = watchErrors(page);
-	await page.goto('/listen?tab=music');
+	await page.goto('/music');
 	await page.getByTestId('music-track').first().click();
 	const audio = page.locator('audio[data-player]');
 	await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0.2), { timeout: 15_000 }).toBe(true);

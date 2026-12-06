@@ -1,10 +1,10 @@
 {
-	"$comment": "The front page's shelves, in order. A book goes on the first shelf whose rule it matches; the last shelf takes the rest. Within a shelf, the books in `first` lead and the others follow by slug.",
+	"$comment": "The front page's shelves, in order. Every picture book and standalone audiobook goes on the first shelf whose rule it matches; the last shelf takes the rest. Within a shelf, the titles in `first` lead and the others follow by slug.",
 	"shelves": [
 		{
 			"id": "saints",
 			"label": "Saints & Bible",
-			"match": { "slugPrefixes": ["in-gods-garden-", "saints-and-friendly-beasts-"] }
+			"match": { "slugPrefixes": ["in-gods-garden", "saints-and-friendly-beasts-", "stories-holy-book", "wee-ones-bible"] }
 		},
 		{ "id": "beatrix-potter", "label": "Beatrix Potter", "match": { "author": "Beatrix Potter" } },
 		{ "id": "leslie-brooke", "label": "L. Leslie Brooke", "match": { "author": "L. Leslie Brooke" } },

@@ -8,8 +8,8 @@ import { useSleepStatus } from '~/components/player/sleep-timer';
 import { Button } from '~/components/ui/button';
 
 /** Whether the page shown is the one that already holds the player's full controls. */
-function onOwnPage(href: string, pathname: string) {
-	return !href.includes('?') && href === pathname;
+function onOwnPage(kind: string, href: string, pathname: string) {
+	return kind !== 'music' && href === pathname;
 }
 
 /**
@@ -21,7 +21,7 @@ export function MiniPlayer() {
 	const { pathname } = useLocation();
 	const [sheet, setSheet] = useState(false);
 	const { program, track } = player;
-	const visible = Boolean(program && track && !onOwnPage(program.href, pathname));
+	const visible = Boolean(program && track && !onOwnPage(program.kind, program.href, pathname));
 	const sleep = useSleepStatus(program?.kind === 'audiobook' ? 'chapter' : 'piece');
 	return (
 		<>

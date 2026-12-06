@@ -165,7 +165,15 @@ export const MusicTrack = v.object({ id, title: text, subtitle: text, file, dura
 export const Painting = v.object({ file, title: text, artist: text });
 
 export const Catalog = v.object({
-	shelves: v.array(v.object({ id, label: text, by: v.optional(text), books: v.pipe(v.array(id), v.minLength(1)) })),
+	shelves: v.array(
+		v.object({
+			id,
+			label: text,
+			by: v.optional(text),
+			books: v.pipe(v.array(id), v.minLength(1)),
+			audiobooks: v.optional(v.array(id))
+		})
+	),
 	books: v.array(BookSummary),
 	listen: v.object({ audiobooks: v.array(Audiobook), music: v.array(MusicTrack), gallery: v.array(Painting) })
 });

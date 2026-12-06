@@ -97,7 +97,7 @@ const bookSlugs = new Set(books.map((b) => b.slug));
 
 const linkedBooks: Book[] = books.map((b) => (audiobookIds.has(b.slug) ? { ...b, audiobookId: b.slug } : b));
 
-const linkedListen = {
+const linkedListen: Catalog['listen'] = {
 	...listen,
 	audiobooks: listen.audiobooks.map((a) => (bookSlugs.has(a.id) ? { ...a, bookSlug: a.id } : a))
 };
@@ -119,7 +119,21 @@ const summaries: BookSummary[] = linkedBooks.map((b) => ({
 	film: Boolean(b.film),
 	...(b.audiobookId ? { audiobookId: b.audiobookId } : {})
 }));
-const catalog: Catalog = { shelves: arrange(linkedBooks, rules), books: summaries, listen: linkedListen };
+const standaloneAudiobooksByShelf = new Map<string, string[]>();
+for (const a of linkedListen.audiobooks) {
+	if (a.bookSlug) continue; // paired titles live once under books[]
+	const shelfId = shelfOf({ slug: a.id, author: a.subtitle }, rules);
+	const list = standaloneAudiobooksByShelf.get(shelfId) ?? [];
+	list.push(a.id);
+	standaloneAudiobooksByShelf.set(shelfId, list);
+}
+
+const shelves = arrange(linkedBooks, rules).map((s) => {
+	const audiobooks = standaloneAudiobooksByShelf.get(s.id);
+	return audiobooks?.length ? { ...s, audiobooks: audiobooks.sort((a, b) => a.localeCompare(b)) } : s;
+});
+
+const catalog: Catalog = { shelves, books: summaries, listen: linkedListen };
 
 // What is written must be what the apps expect.
 const written = v.safeParse(Catalog, catalog);

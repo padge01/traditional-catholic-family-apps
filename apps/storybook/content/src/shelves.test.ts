@@ -9,10 +9,13 @@ describe('shelves.json', () => {
 	it('places books into the four balanced collections by prefix, author, or fallback', () => {
 		const on = (slug: string, author: string) => shelfOf({ slug, author }, rules);
 		expect(on('in-gods-garden-george', 'Amy Steedman')).toBe('saints');
+		expect(on('in-gods-garden', 'Amy Steedman')).toBe('saints');
+		expect(on('stories-holy-book', 'Josephine Looney')).toBe('saints');
 		expect(on('saints-and-friendly-beasts-bridget', 'Abbie Farwell Brown')).toBe('saints');
 		expect(on('peter-rabbit', 'Beatrix Potter')).toBe('beatrix-potter');
 		expect(on('three-bears', 'L. Leslie Brooke')).toBe('leslie-brooke');
 		expect(on('mother-goose', 'Blanche Fisher Wright, pictures')).toBe('classics');
+		expect(on('peter-cottontail', 'Thornton W. Burgess')).toBe('classics');
 		expect(on('aesop', 'Aesop')).toBe('classics');
 	});
 });
