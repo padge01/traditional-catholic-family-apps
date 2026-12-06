@@ -19,6 +19,7 @@ import { configureTVRemote, emitRemoteAction, type RemoteAction } from './lib/re
 import { cn } from './lib/utils';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { JesseTreeScreen } from './screens/JesseTreeScreen';
+import { PrayersScreen } from './screens/PrayersScreen';
 import { RosaryScreen } from './screens/RosaryScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { FONTS, type Mode } from './theme';
@@ -41,6 +42,7 @@ function initialScreenFromUrl(): keyof RootStackParamList {
 	if (Platform.OS !== 'web' || typeof window === 'undefined') return 'Today';
 	const screen = new URLSearchParams(window.location.search).get('screen');
 	if (screen === 'rosary') return 'Rosary';
+	if (screen === 'prayers') return 'Prayers';
 	if (screen === 'calendar') return 'Calendar';
 	if (screen === 'jesse-tree') return 'JesseTree';
 	return 'Today';
@@ -75,8 +77,9 @@ export default function App() {
 
 	const [mode, setMode] = useState<Mode>('dark');
 	const [date, setDate] = useState<string>(initialDateFromUrl);
-	// The open day's liturgical colour, for the ribbon on screens that do not load the day themselves.
+	// The open day's liturgical colour and season, for screens that do not load the day themselves.
 	const [dayColor, setDayColor] = useState<Day['color']>('albus');
+	const [daySeason, setDaySeason] = useState<string>('tempus');
 	const [stageEl, setStageEl] = useState<HTMLElement | null>(null);
 	const [rosaryMeta, setRosaryMeta] = useState<{ set: 'joyful' | 'sorrowful' | 'glorious'; month: number; easter: boolean }>({
 		set: 'sorrowful',
@@ -101,6 +104,7 @@ export default function App() {
 		loadDay(date).then((d) => {
 			if (cancelled || !d) return;
 			setDayColor(d.color);
+			setDaySeason(d.season);
 			setRosaryMeta({
 				set: mysteriesFor(date, d.season).id,
 				month: Number(date.slice(5, 7)),
@@ -146,6 +150,18 @@ export default function App() {
 							dayColor={dayColor}
 							onBackToToday={() => backToToday(navigation)}
 							onNavigate={(to) => goToSection(navigation, 'Rosary', to)}
+							mode={mode}
+							onToggleMode={toggleMode}
+						/>
+					)}
+				</Stack.Screen>
+				<Stack.Screen name="Prayers">
+					{({ navigation }) => (
+						<PrayersScreen
+							season={daySeason}
+							dayColor={dayColor}
+							onBack={() => backToToday(navigation)}
+							onNavigate={(to) => goToSection(navigation, 'Prayers', to)}
 							mode={mode}
 							onToggleMode={toggleMode}
 						/>

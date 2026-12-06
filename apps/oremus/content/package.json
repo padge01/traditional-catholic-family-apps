@@ -8,7 +8,8 @@
     "./readings": "./src/readings.ts",
     "./stories": "./src/stories.ts",
     "./rosary": "./src/rosary/index.ts",
-    "./jesse-tree": "./src/jesse-tree.ts"
+    "./jesse-tree": "./src/jesse-tree.ts",
+    "./prayers": "./src/prayers.ts"
   },
   "scripts": {
     "build": "node src/build.ts"

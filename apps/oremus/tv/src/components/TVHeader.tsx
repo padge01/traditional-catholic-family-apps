@@ -11,12 +11,13 @@ import { Text } from './ui/text';
 
 const oremusO = require('../../assets/O.png');
 
-export type TVSection = 'Today' | 'Rosary' | 'JesseTree' | 'Calendar';
+export type TVSection = 'Today' | 'Rosary' | 'Prayers' | 'JesseTree' | 'Calendar';
 
 /** The sections, in the order they stand in the bar. */
 export const TV_SECTIONS: { id: TVSection; label: string }[] = [
 	{ id: 'Today', label: 'Today' },
 	{ id: 'Rosary', label: 'Rosary' },
+	{ id: 'Prayers', label: 'Prayers' },
 	{ id: 'JesseTree', label: 'Jesse Tree' },
 	{ id: 'Calendar', label: 'Calendar' }
 ];

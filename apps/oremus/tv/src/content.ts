@@ -90,3 +90,4 @@ export function loadMass(id: string | undefined): Promise<Mass | undefined> {
 export const dayMediaUri = (file: string) => bundledAssetUri(`media/${file}`);
 export const rosaryMediaUri = (art: string) => bundledAssetUri(`media/rosary/${art}`);
 export const jesseMediaUri = (art: string) => bundledAssetUri(`media/jesse-tree/${art}`);
+export const prayerMediaUri = (art: string) => bundledAssetUri(`media/${art}`);

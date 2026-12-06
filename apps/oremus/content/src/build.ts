@@ -19,6 +19,7 @@ import { imageSize } from 'image-size';
 import * as v from 'valibot';
 import { missal } from './missal.ts';
 import { JESSE_TREE } from './jesse-tree.ts';
+import { FAMILY_PRAYERS, REGINA_CAELI } from './prayers.ts';
 import { ROSARY_SETS } from './rosary/mysteries.ts';
 import { gospelOf } from './readings.ts';
 import { Pictures, Stories, Year, type Day } from './schema.ts';
@@ -184,3 +185,22 @@ if (unlikeJesse.length) throw new Error(`Jesse Tree paintings: ${unlikeJesse.joi
 mkdirSync(join(media, 'jesse-tree'), { recursive: true });
 for (const d of JESSE_TREE) copyFileSync(join(root, 'media/jesse-tree', d.art), join(media, 'jesse-tree', d.art));
 console.log('Jesse Tree paintings', JESSE_TREE.length);
+
+// The Prayers' paintings: verify every referenced painting's dimensions, and copy unique ones from media/prayers/.
+const allPrayers = [...FAMILY_PRAYERS, REGINA_CAELI];
+const unlikePrayers = allPrayers.flatMap((p) => {
+	const file = join(root, 'media', p.art);
+	if (!existsSync(file)) return [`${p.art} is missing from content/media`];
+	const { width, height } = imageSize(readFileSync(file));
+	return width === p.w && height === p.h ? [] : [`${p.art} is ${width}×${height}, not ${p.w}×${p.h}`];
+});
+if (unlikePrayers.length) throw new Error(`Prayer paintings: ${unlikePrayers.join(', ')}`);
+let copiedPrayerPaintings = 0;
+for (const p of allPrayers) {
+	if (!p.art.startsWith('prayers/')) continue;
+	const dst = join(media, p.art);
+	mkdirSync(dirname(dst), { recursive: true });
+	copyFileSync(join(root, 'media', p.art), dst);
+	copiedPrayerPaintings++;
+}
+console.log('Prayer paintings', allPrayers.length, `(${copiedPrayerPaintings} unique)`);

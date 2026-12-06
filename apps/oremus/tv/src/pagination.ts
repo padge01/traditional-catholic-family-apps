@@ -91,3 +91,60 @@ export function paginateMissalLines(lines: Line[], maxChars = 480, rowChars?: nu
 	if (current.length) pages.push(current);
 	return pages;
 }
+
+/**
+ * Splits a multi-stanza prayer into comfortable 16:9 TV pages measured in printed rows, keeping stanzas together
+ * when they fit and breaking long single-stanza prayers (e.g. Anima Christi) on line boundaries.
+ */
+export function paginatePrayerText(text: string, maxRows = 11, rowChars = 54): string[][] {
+	const lineRows = (line: string) => Math.max(1, Math.ceil(line.length / rowChars));
+	const rawStanzas = text
+		.trim()
+		.split(/\n{2,}/)
+		.map((s) => s.trim())
+		.filter(Boolean);
+
+	// Break any single stanza that is itself taller than maxRows along its line breaks.
+	const stanzas: string[] = [];
+	for (const stanza of rawStanzas) {
+		const lines = stanza.split('\n');
+		const total = lines.reduce((sum, l) => sum + lineRows(l), 0);
+		if (total <= maxRows || lines.length === 1) {
+			stanzas.push(stanza);
+			continue;
+		}
+		let chunk: string[] = [];
+		let rows = 0;
+		for (const line of lines) {
+			const r = lineRows(line);
+			if (chunk.length > 0 && rows + r > maxRows) {
+				stanzas.push(chunk.join('\n'));
+				chunk = [line];
+				rows = r;
+			} else {
+				chunk.push(line);
+				rows += r;
+			}
+		}
+		if (chunk.length) stanzas.push(chunk.join('\n'));
+	}
+
+	const pages: string[][] = [];
+	let current: string[] = [];
+	let rows = 0;
+
+	for (const stanza of stanzas) {
+		const stanzaRows = stanza.split('\n').reduce((sum, l) => sum + lineRows(l), 0);
+		const gap = current.length > 0 ? 0.6 : 0;
+		if (current.length > 0 && rows + gap + stanzaRows > maxRows) {
+			pages.push(current);
+			current = [stanza];
+			rows = stanzaRows;
+		} else {
+			current.push(stanza);
+			rows += gap + stanzaRows;
+		}
+	}
+	if (current.length) pages.push(current);
+	return pages.length ? pages : [['']];
+}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { FAMILY_PRAYERS, REGINA_CAELI } from '@oremus/content/prayers';
 import { LITANIES } from '@oremus/content/rosary';
-import { paginateLitany, paginateMissalLines } from './pagination.ts';
+import { paginateLitany, paginateMissalLines, paginatePrayerText } from './pagination.ts';
 
 describe('TV pagination helpers', () => {
 	it('splits every Litany into 3 TV pages and shows the response only on the first invocation', () => {
@@ -34,5 +35,26 @@ describe('TV pagination helpers', () => {
 		expect(pages[0][0]).toEqual(heading);
 		expect(pages[0].length).toBeGreaterThan(1);
 		expect(pages.flat().filter((l) => typeof l === 'string').join(' ')).toBe(longPara);
+	});
+
+	it('paginates every family prayer in English and Latin without dropping a single line', () => {
+		for (const p of [...FAMILY_PRAYERS, REGINA_CAELI]) {
+			for (const lang of ['en', 'la'] as const) {
+				const pages = paginatePrayerText(p[lang], 10, 52);
+				expect(pages.length, `${p.id} (${lang})`).toBeGreaterThanOrEqual(1);
+				const rebuilt = pages
+					.flat()
+					.map((s) => s.trim())
+					.join('\n')
+					.replace(/\n+/g, '\n');
+				const original = p[lang].trim().replace(/\n+/g, '\n');
+				expect(rebuilt, `${p.id} (${lang})`).toBe(original);
+			}
+		}
+		// Short prayers fit on one TV page; long prayers paginate cleanly
+		const guardian = FAMILY_PRAYERS.find((p) => p.id === 'guardian-angel')!;
+		const virtues = FAMILY_PRAYERS.find((p) => p.id === 'acts-of-virtues')!;
+		expect(paginatePrayerText(guardian.en, 10, 52)).toHaveLength(1);
+		expect(paginatePrayerText(virtues.en, 10, 52).length).toBeGreaterThanOrEqual(2);
 	});
 });
