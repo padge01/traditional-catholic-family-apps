@@ -26,8 +26,7 @@ const TV_EVENT_TO_DIRECTION: Record<string, Directions> = {
 	right: Directions.RIGHT,
 	up: Directions.UP,
 	down: Directions.DOWN,
-	select: Directions.ENTER,
-	playPause: Directions.ENTER
+	select: Directions.ENTER
 };
 
 let configured = false;
@@ -73,7 +72,7 @@ export function configureTVRemote() {
 				// react-native-tvos dispatches ACTION_UP (1) on Android TV by default; ignore ACTION_DOWN (0) so
 				// even if key-down events are enabled, each remote press moves one slot.
 				if (Platform.OS === 'android' && evt.eventKeyAction === 0) return;
-				if (evt.eventType === 'menu') {
+				if (Platform.OS === 'ios' && evt.eventType === 'menu') {
 					dispatchBack();
 					return;
 				}

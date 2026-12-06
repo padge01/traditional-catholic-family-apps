@@ -100,7 +100,7 @@ export function JesseTreeScreen({ date, dayColor, onBack, onNavigate, mode, onTo
 		<SpatialNavigationRoot isActive={isScreenFocused}>
 			<PaperBackground>
 				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-					<TVHeader active="JesseTree" ribbonColor={dayColor} onNavigate={onNavigate} mode={mode} onToggleMode={onToggleMode} />
+					<TVHeader active={null} ribbonColor={dayColor} onNavigate={onNavigate} mode={mode} onToggleMode={onToggleMode} />
 
 					<SpatialNavigationView direction="horizontal" style={{ flex: 1 }}>
 						<View className="min-h-0 flex-1 flex-row gap-11 px-11 py-4">
@@ -187,18 +187,16 @@ export function JesseTreeScreen({ date, dayColor, onBack, onNavigate, mode, onTo
 				</SpatialNavigationView>
 
 				{/* All 25 days: a 5 × 5 grid; OK opens that day and closes the dialog, Back closes only the dialog. */}
-				<TVDialog open={listOpen} onOpenChange={setListOpen} backdrop="paper">
-					<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-						<SpatialNavigationView direction="horizontal">
-							<View className="w-full flex-row items-center justify-between gap-4 pb-3">
-								<Text className="font-heading text-[34px] text-foreground">The Jesse Tree · 25 Days of Advent</Text>
-								<Button variant="outline" size="sm" label="Close" onPress={() => setListOpen(false)} />
-							</View>
-						</SpatialNavigationView>
+				<TVDialog
+					open={listOpen}
+					onOpenChange={setListOpen}
+					backdrop="paper"
+					title="The Jesse Tree · 25 Days of Advent"
+					headerRight={<Button variant="outline" size="sm" label="Close" onPress={() => setListOpen(false)} />}
+				>
+					<GoldRule />
 
-						<GoldRule />
-
-						<SpatialNavigationView direction="vertical" alignInGrid>
+					<SpatialNavigationView direction="vertical" alignInGrid>
 							<View className="gap-2 pt-4">
 								{Array.from({ length: GRID_ROWS }, (_, row) => (
 									<SpatialNavigationView key={row} direction="horizontal">
@@ -249,7 +247,6 @@ export function JesseTreeScreen({ date, dayColor, onBack, onNavigate, mode, onTo
 								))}
 							</View>
 						</SpatialNavigationView>
-					</SpatialNavigationView>
 				</TVDialog>
 
 				{/* Full-screen art, strictly clamped inside the 1280×720 stage */}

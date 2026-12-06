@@ -30,7 +30,7 @@ export interface FamilyPrayer {
 }
 
 export const PRAYER_CATEGORIES: { id: 'all' | PrayerCategory; label: string }[] = [
-	{ id: 'all', label: 'All Prayers' },
+	{ id: 'all', label: 'All' },
 	{ id: 'daily', label: 'Daily & Family' },
 	{ id: 'marian', label: 'Marian' },
 	{ id: 'eucharistic', label: 'Eucharistic' },
@@ -333,4 +333,32 @@ export function prayersForSeason(seasonCode: string): FamilyPrayer[] {
 export function prayersInCategory(prayers: FamilyPrayer[], category: 'all' | PrayerCategory): FamilyPrayer[] {
 	if (category === 'all') return prayers;
 	return prayers.filter((p) => p.category === category || p.also === category);
+}
+
+export type PrayerLine =
+	| { kind: 'versicle'; text: string }
+	| { kind: 'response'; text: string }
+	| { kind: 'label'; text: string }
+	| { kind: 'text'; text: string };
+
+const LABEL_RE = /^(Act of [^:]+:|Actus [^:]+:|Let us pray\.|Orémus\.)$/;
+
+/**
+ * Parses a prayer into stanzas of typed lines (`℣.` versicle, `℟.` response, rubric label, or regular text)
+ * so Web and TV share one exact parser.
+ */
+export function prayerStanzas(text: string): PrayerLine[][] {
+	return text
+		.trim()
+		.split(/\n{2,}/)
+		.map((s) => s.trim())
+		.filter(Boolean)
+		.map((stanza) =>
+			stanza.split('\n').map((line): PrayerLine => {
+				if (/^V\.\s/.test(line)) return { kind: 'versicle', text: line.slice(3) };
+				if (/^R\.\s/.test(line)) return { kind: 'response', text: line.slice(3) };
+				if (LABEL_RE.test(line)) return { kind: 'label', text: line };
+				return { kind: 'text', text: line };
+			})
+		);
 }

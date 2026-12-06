@@ -2,6 +2,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
+import { jesseDayForDate } from '@oremus/content/jesse-tree';
 import { COLORS, RANKS, feastName, mysteriesFor, plain, seasonLabel } from '@oremus/content/liturgy';
 import { collectOf, gospelOf } from '@oremus/content/readings';
 import type { Day, Mass, Picture } from '@oremus/content/schema';
@@ -41,6 +42,7 @@ export interface TodayScreenProps {
 	date: string;
 	onChangeDate: (iso: string) => void;
 	onOpenRosary: () => void;
+	onOpenJesseTree: () => void;
 	onNavigate: (section: TVSection) => void;
 	mode: Mode;
 	onToggleMode: () => void;
@@ -50,6 +52,7 @@ export function TodayScreen({
 	date,
 	onChangeDate,
 	onOpenRosary,
+	onOpenJesseTree,
 	onNavigate,
 	mode,
 	onToggleMode
@@ -117,6 +120,7 @@ export function TodayScreen({
 	const hasPrev = prevIso >= FIRST_ISO;
 	const hasNext = nextIso <= LAST_ISO;
 	const isToday = date === todayIso();
+	const jesseDay = jesseDayForDate(date);
 	const nextSwatch = nextDay ? LITURGICAL_SWATCH[nextDay.color] : null;
 	const comms = day.commemorations.map(plain).filter((c) => !/^feria/i.test(c));
 
@@ -128,7 +132,7 @@ export function TodayScreen({
 
 					{/* Main 2-column stage wrapped in a horizontal spatial view so Right from Painting reaches Story/Gospel */}
 					<SpatialNavigationView direction="horizontal" style={{ flex: 1 }}>
-						<View className="flex-1 flex-row gap-11 px-11 py-5">
+						<View className="flex-1 flex-row gap-11 px-11 py-4">
 							{/* Left column: Gilded framed art */}
 							<View className="h-full w-[42%]">
 								{art ? (
@@ -187,28 +191,44 @@ export function TodayScreen({
 										) : null}
 									</View>
 
-									<View className="flex-row items-center justify-between gap-3">
-										{gospel ? (
-											<ToggleGroup
-												options={READING_TABS}
-												value={tab}
-												onValueChange={(next) => {
-													setTab(next);
-													setGospelPage(0);
-												}}
-												compact
-												accessibilityLabel="Reading view"
-											/>
-										) : (
-											<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
-										)}
+									<SpatialNavigationView direction="horizontal">
+										<View className="flex-row items-center justify-between gap-3">
+											<View className="flex-row items-center gap-3">
+												{gospel ? (
+													<ToggleGroup
+														options={READING_TABS}
+														value={tab}
+														onValueChange={(next) => {
+															setTab(next);
+															setGospelPage(0);
+														}}
+														compact
+														accessibilityLabel="Reading view"
+													/>
+												) : (
+													<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
+												)}
 
-										{tab === 'gospel' && gospelPages.length > 1 && (
-											<Text className="text-[17px] text-muted-foreground">
-												Page {clampedGospelPage + 1} of {gospelPages.length}
-											</Text>
-										)}
-									</View>
+												{jesseDay ? (
+													<Button
+														variant="outline"
+														size="sm"
+														onPress={onOpenJesseTree}
+														accessibilityLabel={`Open Jesse Tree, Day ${jesseDay}`}
+													>
+														<PixelIcon name="tree" className="bg-rubric" scale={1} />
+														<Text className="text-[17px] text-foreground">Jesse Tree · Day {jesseDay}</Text>
+													</Button>
+												) : null}
+											</View>
+
+											{tab === 'gospel' && gospelPages.length > 1 && (
+												<Text className="text-[17px] text-muted-foreground">
+													Page {clampedGospelPage + 1} of {gospelPages.length}
+												</Text>
+											)}
+										</View>
+									</SpatialNavigationView>
 
 									{/* Story or Gospel content */}
 									{tab === 'story' ? (

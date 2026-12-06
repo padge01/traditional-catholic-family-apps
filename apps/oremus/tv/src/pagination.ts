@@ -93,23 +93,27 @@ export function paginateMissalLines(lines: Line[], maxChars = 480, rowChars?: nu
 }
 
 /**
- * Splits a multi-stanza prayer into comfortable 16:9 TV pages measured in printed rows, keeping stanzas together
- * when they fit and breaking long single-stanza prayers (e.g. Anima Christi) on line boundaries.
+ * Splits a multi-stanza prayer into comfortable 16:9 TV pages measured in printed rows, accounting for inter-line
+ * gaps and optional reserved header rows (`seasonNote`, two-line family note) so nothing clips in `overflow-hidden`.
  */
-export function paginatePrayerText(text: string, maxRows = 11, rowChars = 54): string[][] {
-	const lineRows = (line: string) => Math.max(1, Math.ceil(line.length / rowChars));
+export function paginatePrayerText(
+	text: string,
+	{ reservedRows = 0, maxRows = 10, rowChars = 50 }: { reservedRows?: number; maxRows?: number; rowChars?: number } = {}
+): string[][] {
+	const budget = Math.max(4, maxRows - reservedRows);
+	const lineRows = (line: string) => Math.max(1, Math.ceil(line.length / rowChars)) * 1.12;
 	const rawStanzas = text
 		.trim()
 		.split(/\n{2,}/)
 		.map((s) => s.trim())
 		.filter(Boolean);
 
-	// Break any single stanza that is itself taller than maxRows along its line breaks.
+	// Break any single stanza that is itself taller than budget along its line breaks.
 	const stanzas: string[] = [];
 	for (const stanza of rawStanzas) {
 		const lines = stanza.split('\n');
 		const total = lines.reduce((sum, l) => sum + lineRows(l), 0);
-		if (total <= maxRows || lines.length === 1) {
+		if (total <= budget || lines.length === 1) {
 			stanzas.push(stanza);
 			continue;
 		}
@@ -117,7 +121,7 @@ export function paginatePrayerText(text: string, maxRows = 11, rowChars = 54): s
 		let rows = 0;
 		for (const line of lines) {
 			const r = lineRows(line);
-			if (chunk.length > 0 && rows + r > maxRows) {
+			if (chunk.length > 0 && rows + r > budget) {
 				stanzas.push(chunk.join('\n'));
 				chunk = [line];
 				rows = r;
@@ -135,8 +139,8 @@ export function paginatePrayerText(text: string, maxRows = 11, rowChars = 54): s
 
 	for (const stanza of stanzas) {
 		const stanzaRows = stanza.split('\n').reduce((sum, l) => sum + lineRows(l), 0);
-		const gap = current.length > 0 ? 0.6 : 0;
-		if (current.length > 0 && rows + gap + stanzaRows > maxRows) {
+		const gap = current.length > 0 ? 0.7 : 0;
+		if (current.length > 0 && rows + gap + stanzaRows > budget) {
 			pages.push(current);
 			current = [stanza];
 			rows = stanzaRows;

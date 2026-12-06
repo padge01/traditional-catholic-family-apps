@@ -1,5 +1,6 @@
 import {
 	PRAYER_CATEGORIES,
+	prayerStanzas,
 	prayersForSeason,
 	prayersInCategory,
 	type FamilyPrayer,
@@ -245,52 +246,46 @@ function PrayerSheet({
 }
 
 function PrayerWords({ text, lang }: { text: string; lang: Lang }) {
-	const stanzas = text
-		.trim()
-		.split(/\n{2,}/)
-		.map((s) => s.trim())
-		.filter(Boolean);
+	const stanzas = prayerStanzas(text);
 
 	return (
 		<div lang={lang} className="flex flex-col gap-4 border-l-2 border-gold pl-4 text-[1.1875rem] leading-[1.7] text-pretty">
-			{stanzas.map((stanza, sIdx) => {
-				const lines = stanza.split('\n');
-				const hasVersicle = lines.some((l) => /^[VR]\.\s/.test(l));
-				const hasLabel = /^(Act of [^:]+:|Actus [^:]+:|Let us pray\.|Orémus\.)$/.test(lines[0] ?? '');
-				if (sIdx === 0 && !hasVersicle && !hasLabel) {
+			{stanzas.map((lines, sIdx) => {
+				const plainOnly = lines.every((l) => l.kind === 'text');
+				if (sIdx === 0 && plainOnly) {
 					return (
 						<p key={sIdx} className="flow-root whitespace-pre-line">
-							<Initial text={stanza} />
+							<Initial text={lines.map((l) => l.text).join('\n')} />
 						</p>
 					);
 				}
 				return (
 					<div key={sIdx} className="flex flex-col gap-0.5">
 						{lines.map((line, i) => {
-							if (/^V\.\s/.test(line)) {
+							if (line.kind === 'versicle') {
 								return (
 									<p key={i}>
 										<span className="text-rubric">℣. </span>
-										{line.slice(3)}
+										{line.text}
 									</p>
 								);
 							}
-							if (/^R\.\s/.test(line)) {
+							if (line.kind === 'response') {
 								return (
 									<p key={i}>
 										<span className="text-rubric">℟. </span>
-										{line.slice(3)}
+										{line.text}
 									</p>
 								);
 							}
-							if (/^(Act of [^:]+:|Actus [^:]+:|Let us pray\.|Orémus\.)$/.test(line)) {
+							if (line.kind === 'label') {
 								return (
 									<p key={i} className="text-base text-rubric">
-										{line}
+										{line.text}
 									</p>
 								);
 							}
-							return <p key={i}>{line}</p>;
+							return <p key={i}>{line.text}</p>;
 						})}
 					</div>
 				);
@@ -386,7 +381,7 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 									value={c.id}
 									className="h-9 px-2.5 text-sm text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
 								>
-									{c.id === 'all' ? 'All' : c.label}
+									{c.label}
 								</ToggleGroupItem>
 							))}
 						</ToggleGroup>

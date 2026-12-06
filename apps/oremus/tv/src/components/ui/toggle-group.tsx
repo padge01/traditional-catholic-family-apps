@@ -49,6 +49,7 @@ export function ToggleGroup<T extends string>({
 							{({ isFocused }) => (
 								<ToggleGroupPrimitive.Item
 									value={opt.value}
+									focusable={false}
 									accessibilityLabel={opt.label}
 									className={cn(
 										'flex-row items-center gap-1.5 border-2 border-transparent',

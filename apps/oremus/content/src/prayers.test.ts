@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { imageSize } from 'image-size';
 import { describe, expect, it } from 'vitest';
-import { FAMILY_PRAYERS, PRAYER_CATEGORIES, REGINA_CAELI, isEastertide, prayersForSeason, prayersInCategory } from './prayers.ts';
+import { FAMILY_PRAYERS, PRAYER_CATEGORIES, REGINA_CAELI, isEastertide, prayerStanzas, prayersForSeason, prayersInCategory } from './prayers.ts';
 
 const mediaDir = join(dirname(fileURLToPath(import.meta.url)), '../media');
 
@@ -51,5 +51,16 @@ describe('Family prayers content', () => {
 			const { width, height } = imageSize(readFileSync(file));
 			expect([width, height], `${p.art} dimensions`).toEqual([p.w, p.h]);
 		}
+	});
+
+	it('parses versicles, responses, labels, and plain lines consistently', () => {
+		const angelus = FAMILY_PRAYERS.find((p) => p.id === 'angelus')!;
+		const stanzas = prayerStanzas(angelus.en);
+		expect(stanzas[0][0].kind).toBe('versicle');
+		expect(stanzas[0][1].kind).toBe('response');
+		expect(stanzas.flat().some((l) => l.kind === 'label' && l.text === 'Let us pray.')).toBe(true);
+
+		const virtues = FAMILY_PRAYERS.find((p) => p.id === 'acts-of-virtues')!;
+		expect(prayerStanzas(virtues.la)[0][0]).toEqual({ kind: 'label', text: 'Actus Fídei:' });
 	});
 });

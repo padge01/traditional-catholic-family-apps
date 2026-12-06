@@ -8,7 +8,9 @@ const ANDROID_MARKER = '// @oremus-bundled-assets';
 
 function withOremusAndroidAssets(config) {
 	return withAppBuildGradle(config, (mod) => {
-		if (mod.modResults.language !== 'groovy') return mod;
+		if (mod.modResults.language !== 'groovy') {
+			throw new Error(`with-oremus-assets expects Groovy android/app/build.gradle, got ${mod.modResults.language}`);
+		}
 		if (mod.modResults.contents.includes(ANDROID_MARKER)) return mod;
 
 		const block = `

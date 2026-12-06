@@ -11,7 +11,7 @@ import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mysteriesFor } from '@oremus/content/liturgy';
 import type { Day } from '@oremus/content/schema';
-import type { TVSection } from './components/TVHeader';
+import type { TVRoute } from './components/TVHeader';
 import { StagePortalContext } from './components/ui/dialog';
 import { Text } from './components/ui/text';
 import { loadDay, validIso } from './content';
@@ -48,7 +48,7 @@ function initialScreenFromUrl(): keyof RootStackParamList {
 	return 'Today';
 }
 
-type RootStackParamList = Record<TVSection, undefined>;
+type RootStackParamList = Record<TVRoute, undefined>;
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -59,7 +59,7 @@ type StackNav = NativeStackNavigationProp<RootStackParamList>;
  * above it, so Back from any section returns to Today. (In React Navigation 7, `navigate` to a screen that is not on
  * top pushes another copy, so a switch between two sections replaces the one open instead.)
  */
-function goToSection(navigation: StackNav, from: TVSection, to: TVSection) {
+function goToSection(navigation: StackNav, from: TVRoute, to: TVRoute) {
 	if (to === from) return;
 	if (to === 'Today') navigation.popTo('Today');
 	else if (from === 'Today') navigation.navigate(to);
@@ -135,6 +135,7 @@ export default function App() {
 							date={date}
 							onChangeDate={setDate}
 							onOpenRosary={() => goToSection(navigation, 'Today', 'Rosary')}
+							onOpenJesseTree={() => goToSection(navigation, 'Today', 'JesseTree')}
 							onNavigate={(to) => goToSection(navigation, 'Today', to)}
 							mode={mode}
 							onToggleMode={toggleMode}

@@ -39,8 +39,9 @@ describe('TV pagination helpers', () => {
 
 	it('paginates every family prayer in English and Latin without dropping a single line', () => {
 		for (const p of [...FAMILY_PRAYERS, REGINA_CAELI]) {
+			const reservedRows = (p.seasonNote ? 1 : 0) + (p.note.length > 56 ? 1 : 0);
 			for (const lang of ['en', 'la'] as const) {
-				const pages = paginatePrayerText(p[lang], 10, 52);
+				const pages = paginatePrayerText(p[lang], { reservedRows });
 				expect(pages.length, `${p.id} (${lang})`).toBeGreaterThanOrEqual(1);
 				const rebuilt = pages
 					.flat()
@@ -51,10 +52,11 @@ describe('TV pagination helpers', () => {
 				expect(rebuilt, `${p.id} (${lang})`).toBe(original);
 			}
 		}
-		// Short prayers fit on one TV page; long prayers paginate cleanly
+		// Short prayers fit on one TV page; long prayers and Regina Caeli with reserved rows paginate safely
 		const guardian = FAMILY_PRAYERS.find((p) => p.id === 'guardian-angel')!;
 		const virtues = FAMILY_PRAYERS.find((p) => p.id === 'acts-of-virtues')!;
-		expect(paginatePrayerText(guardian.en, 10, 52)).toHaveLength(1);
-		expect(paginatePrayerText(virtues.en, 10, 52).length).toBeGreaterThanOrEqual(2);
+		expect(paginatePrayerText(guardian.en)).toHaveLength(1);
+		expect(paginatePrayerText(virtues.en).length).toBeGreaterThanOrEqual(2);
+		expect(paginatePrayerText(REGINA_CAELI.en, { reservedRows: 2 }).length).toBeGreaterThanOrEqual(2);
 	});
 });

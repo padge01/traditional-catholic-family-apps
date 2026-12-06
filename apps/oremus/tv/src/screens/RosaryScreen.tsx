@@ -725,14 +725,14 @@ export function RosaryScreen({
 				</SpatialNavigationView>
 
 				{/* Order & Options Dialog inheriting Evening/Day paper tokens, with full LRUD spatial navigation */}
-				<TVDialog open={menuOpen} onOpenChange={setMenuOpen} backdrop="paper">
-					<SpatialNavigationView direction="vertical" style={{ flex: 1, justifyContent: 'space-between' }}>
-						<SpatialNavigationView direction="horizontal">
-							<View className="w-full flex-row items-center justify-between gap-4">
-								<Text className="font-heading text-[34px] text-foreground">Order of the Rosary & Options</Text>
-								<Button variant="outline" size="sm" label="Close" onPress={() => setMenuOpen(false)} />
-							</View>
-						</SpatialNavigationView>
+				<TVDialog
+					open={menuOpen}
+					onOpenChange={setMenuOpen}
+					backdrop="paper"
+					title="Order of the Rosary & Options"
+					headerRight={<Button variant="outline" size="sm" label="Close" onPress={() => setMenuOpen(false)} />}
+				>
+					<View className="flex-1 justify-between">
 
 						{/* Options rows safely tucked inside the dialog */}
 						<View className="w-full gap-3 border-y border-border py-3.5">
@@ -812,7 +812,7 @@ export function RosaryScreen({
 								))}
 							</View>
 						</SpatialNavigationView>
-					</SpatialNavigationView>
+					</View>
 				</TVDialog>
 			</PaperBackground>
 		</SpatialNavigationRoot>

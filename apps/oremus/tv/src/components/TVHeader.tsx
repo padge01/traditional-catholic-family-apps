@@ -11,19 +11,22 @@ import { Text } from './ui/text';
 
 const oremusO = require('../../assets/O.png');
 
-export type TVSection = 'Today' | 'Rosary' | 'Prayers' | 'JesseTree' | 'Calendar';
+export type TVSection = 'Today' | 'Rosary' | 'Prayers' | 'Calendar';
 
-/** The sections, in the order they stand in the bar. */
+/** All TV routes, including seasonal screens (Jesse Tree) opened from Today in December. */
+export type TVRoute = TVSection | 'JesseTree';
+
+/** The four sections in the top bar, matching Web's shared section order. */
 export const TV_SECTIONS: { id: TVSection; label: string }[] = [
 	{ id: 'Today', label: 'Today' },
 	{ id: 'Rosary', label: 'Rosary' },
 	{ id: 'Prayers', label: 'Prayers' },
-	{ id: 'JesseTree', label: 'Jesse Tree' },
 	{ id: 'Calendar', label: 'Calendar' }
 ];
 
 export interface TVHeaderProps {
-	active: TVSection;
+	/** Open section marked with ✠, or `null` on seasonal screens like Jesse Tree. */
+	active: TVSection | null;
 	ribbonColor: Day['color'];
 	onNavigate: (section: TVSection) => void;
 	mode: Mode;
