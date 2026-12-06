@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('Prayers', () => {
-	test('renders family prayers, filters by category, toggles Latin, and shows Regina Caeli in Eastertide', async ({ page }) => {
+	test('lands on visual picture-card browser, filters categories, opens a prayer, toggles Latin, and shows Regina Caeli in Eastertide', async ({
+		page
+	}) => {
 		const errors: string[] = [];
 		page.on('pageerror', (e) => errors.push(String(e)));
 		page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -9,6 +11,14 @@ test.describe('Prayers', () => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await page.goto('/prayers');
 
+		// Visual browser with normal header and picture cards
+		await expect(page.getByRole('heading', { name: 'Daily Prayers', level: 2 })).toBeVisible();
+		await expect(page.getByText('20 prayers')).toBeVisible();
+		const cardImages = page.locator('main section img');
+		await expect(cardImages).toHaveCount(20);
+
+		// Open Guardian Angel from the picture card
+		await page.getByRole('link', { name: /Guardian Angel/ }).click();
 		await expect(page.getByRole('heading', { name: 'Guardian Angel', level: 2 })).toBeVisible();
 		await expect(page.getByText('Angel of God, my guardian dear')).toBeVisible();
 
@@ -16,9 +26,12 @@ test.describe('Prayers', () => {
 		await page.getByRole('switch').click();
 		await expect(page.getByText('Ángele Dei, qui custos es mei')).toBeVisible();
 
-		// Filter to Marian and open The Angelus
+		// Return to All Prayers picture grid and filter Marian
+		await page.getByRole('link', { name: 'All Prayers' }).click();
+		await expect(page.getByRole('heading', { name: 'Daily Prayers', level: 2 })).toBeVisible();
 		await page.getByRole('button', { name: 'Marian' }).click();
-		await page.getByRole('button', { name: 'The Angelus' }).click();
+		await expect(page.getByText('6 prayers')).toBeVisible();
+		await page.getByRole('link', { name: /The Angelus/ }).click();
 		await expect(page.getByRole('heading', { name: 'The Angelus', level: 2 })).toBeVisible();
 
 		// In Eastertide, Regina Caeli replaces The Angelus
@@ -35,7 +48,8 @@ test.describe('Prayers', () => {
 
 		await page.setViewportSize({ width: 390, height: 844 });
 		await page.goto('/prayers');
-		await expect(page.getByRole('heading', { name: 'Guardian Angel', level: 2 })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'Daily Prayers', level: 2 })).toBeVisible();
+		await expect(page.locator('main section img')).toHaveCount(20);
 		const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 		expect(overflow).toBeLessThanOrEqual(1);
 		expect(errors).toEqual([]);

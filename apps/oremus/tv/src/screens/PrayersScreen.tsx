@@ -1,7 +1,12 @@
 import { useIsFocused } from '@react-navigation/native';
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
-import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
+import { Image, View } from 'react-native';
+import {
+	DefaultFocus,
+	SpatialNavigationFocusableView,
+	SpatialNavigationRoot,
+	SpatialNavigationView
+} from 'react-tv-space-navigation';
 import {
 	PRAYER_CATEGORIES,
 	prayerStanzas,
@@ -50,6 +55,8 @@ const CATEGORY_OPTIONS: ToggleOption<'all' | PrayerCategory>[] = PRAYER_CATEGORI
 }));
 
 const GRID_COLS = 5;
+const GRID_ROWS = 2;
+const CARDS_PER_PAGE = GRID_COLS * GRID_ROWS;
 
 /** "Artist · Title (where it is kept)" split into its parts for the frame caption and full-screen art view. */
 function splitCredit(credit: string): { by: string; work: string; kept?: string } {
@@ -57,6 +64,59 @@ function splitCredit(credit: string): { by: string; work: string; kept?: string 
 	const tail = rest.join(' · ');
 	const m = /^(.*?)\s*\(([^)]+)\)$/.exec(tail);
 	return m ? { by, work: m[1], kept: m[2] } : { by, work: tail || credit };
+}
+
+/** Framed picture card for the 5×2 TV Prayers browser: big 4:3 painting + title + occasion, gold ring on focus. */
+function PrayerCard({
+	prayer,
+	defaultFocus,
+	onPress
+}: {
+	prayer: FamilyPrayer;
+	defaultFocus?: boolean;
+	onPress: () => void;
+}) {
+	const node = (
+		<SpatialNavigationFocusableView
+			onSelect={onPress}
+			viewProps={{ accessibilityLabel: `${prayer.title}, ${prayer.when}` }}
+		>
+			{({ isFocused }) => (
+				<View
+					className={cn(
+						'rounded-[8px] border-2 p-[2px]',
+						isFocused ? 'border-ring' : 'border-transparent'
+					)}
+				>
+					<View
+						className={cn(
+							'h-[262px] overflow-hidden rounded-[6px] border p-2',
+							isFocused ? 'border-gold bg-focus-bg' : 'border-border bg-card'
+						)}
+					>
+						<View className="h-[158px] w-full overflow-hidden rounded-[3px] border border-gold/60 bg-background">
+							<Image
+								source={{ uri: prayerMediaUri(prayer.art) }}
+								resizeMode="cover"
+								style={{ width: '100%', height: '100%' }}
+								accessibilityLabel={prayer.title}
+							/>
+						</View>
+						<View className="flex-1 justify-start gap-1 pt-2 px-0.5">
+							<Text numberOfLines={2} className="font-heading text-[22px] leading-[24px] text-foreground">
+								{prayer.title}
+							</Text>
+							<Text numberOfLines={1} className="text-[14px] text-muted-foreground">
+								{prayer.when}
+							</Text>
+						</View>
+					</View>
+				</View>
+			)}
+		</SpatialNavigationFocusableView>
+	);
+
+	return defaultFocus ? <DefaultFocus>{node}</DefaultFocus> : node;
 }
 
 /** Renders one stanza from `@oremus/content/prayers`'s shared parser with ℣./℟. markers and optional gilded initial. */
@@ -109,79 +169,213 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	const seasonPrayers = useMemo(() => prayersForSeason(season), [season]);
 
 	const [category, setCategory] = useState<'all' | PrayerCategory>('all');
-	const [prayerId, setPrayerId] = useState<string>(seasonPrayers[0].id);
+	const [browsePage, setBrowsePage] = useState(0);
+	const [openId, setOpenId] = useState<string | null>(null);
+	const [lastFocusedId, setLastFocusedId] = useState<string>(seasonPrayers[0].id);
 	const [lang, setLang] = useState<Lang>('en');
-	const [page, setPage] = useState(0);
-	const [listOpen, setListOpen] = useState(false);
+	const [readingPage, setReadingPage] = useState(0);
 	const [artOpen, setArtOpen] = useState(false);
 
 	const visiblePrayers = useMemo(() => prayersInCategory(seasonPrayers, category), [seasonPrayers, category]);
-	const activeIdx = Math.max(
-		0,
-		visiblePrayers.findIndex((p) => p.id === prayerId)
+	const totalBrowsePages = Math.max(1, Math.ceil(visiblePrayers.length / CARDS_PER_PAGE));
+	const clampedBrowsePage = Math.min(browsePage, totalBrowsePages - 1);
+	const pageCards = visiblePrayers.slice(
+		clampedBrowsePage * CARDS_PER_PAGE,
+		(clampedBrowsePage + 1) * CARDS_PER_PAGE
 	);
-	const active: FamilyPrayer = visiblePrayers[activeIdx] ?? visiblePrayers[0] ?? seasonPrayers[0];
 
-	const reservedRows = (active.seasonNote ? 1 : 0) + (active.note.length > 56 ? 1 : 0);
-	const pages = useMemo(() => paginatePrayerText(active[lang], { reservedRows }), [active, lang, reservedRows]);
-	const clampedPage = Math.min(page, Math.max(0, pages.length - 1));
-	const currentStanzas = pages[clampedPage] ?? [];
+	const activeIdx = openId ? visiblePrayers.findIndex((p) => p.id === openId) : -1;
+	const active: FamilyPrayer | null = activeIdx >= 0 ? visiblePrayers[activeIdx] : null;
 
-	const prevPrayer = visiblePrayers[(activeIdx - 1 + visiblePrayers.length) % visiblePrayers.length];
-	const nextPrayer = visiblePrayers[(activeIdx + 1) % visiblePrayers.length];
-	const credit = splitCredit(active.artCredit);
+	const reservedRows = active ? (active.seasonNote ? 1 : 0) + (active.note.length > 56 ? 1 : 0) : 0;
+	const pages = useMemo(
+		() => (active ? paginatePrayerText(active[lang], { reservedRows }) : []),
+		[active, lang, reservedRows]
+	);
+	const clampedReadingPage = Math.min(readingPage, Math.max(0, pages.length - 1));
+	const currentStanzas = pages[clampedReadingPage] ?? [];
+
+	const prevPrayer = active
+		? visiblePrayers[(activeIdx - 1 + visiblePrayers.length) % visiblePrayers.length]
+		: null;
+	const nextPrayer = active ? visiblePrayers[(activeIdx + 1) % visiblePrayers.length] : null;
 	const filterLabel =
 		category === 'all'
-			? PRAYER_CATEGORIES.find((c) => c.id === active.category)?.label ?? 'Daily & Family'
+			? active
+				? PRAYER_CATEGORIES.find((c) => c.id === active.category)?.label ?? 'Daily & Family'
+				: 'All'
 			: PRAYER_CATEGORIES.find((c) => c.id === category)?.label ?? 'All';
-	const pickerButtonLabel =
-		category === 'all' ? `All ${seasonPrayers.length} Prayers` : `${filterLabel} · ${visiblePrayers.length}`;
 
-	// Back steps back a page, otherwise returns to Today (dialogs claim Back themselves while open).
+	const openPrayer = (id: string) => {
+		setOpenId(id);
+		setLastFocusedId(id);
+		setReadingPage(0);
+		setArtOpen(false);
+	};
+
+	const closePrayer = () => {
+		if (active) {
+			setLastFocusedId(active.id);
+			const idx = visiblePrayers.findIndex((p) => p.id === active.id);
+			if (idx >= 0) setBrowsePage(Math.floor(idx / CARDS_PER_PAGE));
+		}
+		setOpenId(null);
+		setReadingPage(0);
+	};
+
+	// Back: closes full-screen art (handled by TVDialog), steps back a page, returns from a prayer to the picture
+	// browser, or from the picture browser returns to Today.
 	useEffect(() => {
 		if (!isScreenFocused) return;
 		return subscribeBack(() => {
-			if (artOpen || listOpen) return false;
-			if (clampedPage > 0) {
-				setPage((p) => Math.max(0, p - 1));
+			if (artOpen) return false;
+			if (active) {
+				if (clampedReadingPage > 0) {
+					setReadingPage((p) => Math.max(0, p - 1));
+					return true;
+				}
+				closePrayer();
+				return true;
+			}
+			if (clampedBrowsePage > 0) {
+				setBrowsePage((p) => Math.max(0, p - 1));
 				return true;
 			}
 			onBack();
 			return true;
 		});
-	}, [isScreenFocused, artOpen, listOpen, clampedPage, onBack]);
-
-	const selectPrayer = (id: string) => {
-		setPrayerId(id);
-		setPage(0);
-	};
-
-	const handlePrev = () => {
-		if (clampedPage > 0) setPage(clampedPage - 1);
-		else selectPrayer(prevPrayer.id);
-	};
-
-	const handleNext = () => {
-		if (clampedPage < pages.length - 1) setPage(clampedPage + 1);
-		else selectPrayer(nextPrayer.id);
-	};
+	}, [isScreenFocused, artOpen, active, clampedReadingPage, clampedBrowsePage, visiblePrayers, onBack]);
 
 	const handleCategoryChange = (nextCat: 'all' | PrayerCategory) => {
 		setCategory(nextCat);
+		setBrowsePage(0);
 		const filtered = prayersInCategory(seasonPrayers, nextCat);
-		if (!filtered.some((p) => p.id === prayerId) && filtered[0]) {
-			setPrayerId(filtered[0].id);
-			setPage(0);
-		}
+		if (filtered[0]) setLastFocusedId(filtered[0].id);
 	};
 
-	const gridRows = Math.ceil(visiblePrayers.length / GRID_COLS);
+	// ——— Browse View: Normal TVHeader + category filter + 5×2 framed painting cards ———
+	if (!active) {
+		const focusTargetId = pageCards.some((p) => p.id === lastFocusedId) ? lastFocusedId : pageCards[0]?.id;
+		const rows = Math.ceil(pageCards.length / GRID_COLS);
+
+		return (
+			<SpatialNavigationRoot isActive={isScreenFocused}>
+				<PaperBackground>
+					<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
+						<TVHeader
+							active="Prayers"
+							ribbonColor={dayColor}
+							onNavigate={onNavigate}
+							mode={mode}
+							onToggleMode={onToggleMode}
+						/>
+
+						{/* Category bar + page switcher on one calm row, indented past the hanging ribbon (pl-[76px]) */}
+						<SpatialNavigationView direction="horizontal">
+							<View className="w-full flex-row items-center justify-between gap-4 pl-[76px] pr-11 pt-3 pb-2">
+								<ToggleGroup
+									compact
+									options={CATEGORY_OPTIONS}
+									value={category}
+									onValueChange={handleCategoryChange}
+									accessibilityLabel="Prayer category"
+								/>
+
+								<View className="flex-row items-center gap-2">
+									{totalBrowsePages > 1 ? (
+										<>
+											<Text className="mr-1 text-[16px] text-muted-foreground">
+												Page {clampedBrowsePage + 1} of {totalBrowsePages}
+											</Text>
+											<Button
+												variant="outline"
+												size="sm"
+												disabled={clampedBrowsePage === 0}
+												onPress={() => setBrowsePage((p) => Math.max(0, p - 1))}
+												accessibilityLabel="Previous page of prayers"
+											>
+												<PixelIcon name="left" className="bg-foreground" scale={1} />
+												<Text className="text-[16px] text-foreground">Prev</Text>
+											</Button>
+											<Button
+												variant="outline"
+												size="sm"
+												disabled={clampedBrowsePage >= totalBrowsePages - 1}
+												onPress={() => setBrowsePage((p) => Math.min(totalBrowsePages - 1, p + 1))}
+												accessibilityLabel="Next page of prayers"
+											>
+												<Text className="text-[16px] text-foreground">Next</Text>
+												<PixelIcon name="right" className="bg-foreground" scale={1} />
+											</Button>
+										</>
+									) : (
+										<Text className="text-[16px] text-muted-foreground">
+											{visiblePrayers.length} {visiblePrayers.length === 1 ? 'prayer' : 'prayers'}
+										</Text>
+									)}
+								</View>
+							</View>
+						</SpatialNavigationView>
+
+						{/* 5×2 picture-card grid: big 4:3 paintings readable from across the room, zero scrolling */}
+						<SpatialNavigationView direction="vertical" alignInGrid style={{ flex: 1 }}>
+							<View className="flex-1 justify-start gap-3 px-11 pt-1 pb-4">
+								{Array.from({ length: rows }, (_, row) => {
+									const slice = pageCards.slice(row * GRID_COLS, (row + 1) * GRID_COLS);
+									return (
+										<SpatialNavigationView key={`${category}-${clampedBrowsePage}-${row}`} direction="horizontal">
+											<View className="w-full flex-row gap-3">
+												{slice.map((prayer) => (
+													<View key={prayer.id} className="flex-1">
+														<PrayerCard
+															prayer={prayer}
+															defaultFocus={prayer.id === focusTargetId}
+															onPress={() => openPrayer(prayer.id)}
+														/>
+													</View>
+												))}
+												{Array.from({ length: Math.max(0, GRID_COLS - slice.length) }).map((_, filler) => (
+													<View key={`empty-${filler}`} className="flex-1" />
+												))}
+											</View>
+										</SpatialNavigationView>
+									);
+								})}
+							</View>
+						</SpatialNavigationView>
+					</SpatialNavigationView>
+				</PaperBackground>
+			</SpatialNavigationRoot>
+		);
+	}
+
+	// ——— Open Prayer View: Same TVHeader + painting on left + paginated EN/LA text on right ———
+	const credit = splitCredit(active.artCredit);
+
+	const handlePrev = () => {
+		if (clampedReadingPage > 0) setReadingPage(clampedReadingPage - 1);
+		else if (prevPrayer) openPrayer(prevPrayer.id);
+	};
+
+	const handleNext = () => {
+		if (clampedReadingPage < pages.length - 1) setReadingPage(clampedReadingPage + 1);
+		else if (nextPrayer) openPrayer(nextPrayer.id);
+	};
 
 	return (
 		<SpatialNavigationRoot isActive={isScreenFocused}>
 			<PaperBackground>
 				<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
-					<TVHeader active="Prayers" ribbonColor={dayColor} onNavigate={onNavigate} mode={mode} onToggleMode={onToggleMode} />
+					<TVHeader
+						active="Prayers"
+						ribbonColor={dayColor}
+						onNavigate={(to) => {
+							if (to === 'Prayers') closePrayer();
+							else onNavigate(to);
+						}}
+						mode={mode}
+						onToggleMode={onToggleMode}
+					/>
 
 					<SpatialNavigationView direction="horizontal" style={{ flex: 1 }}>
 						<View className="min-h-0 flex-1 flex-row gap-11 px-11 py-4">
@@ -200,12 +394,12 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 								<View className="items-center pt-0.5">
 									<Text className="text-[16px] text-muted-foreground">
 										{activeIdx + 1} of {visiblePrayers.length} · {filterLabel}
-										{pages.length > 1 ? ` · Page ${clampedPage + 1} of ${pages.length}` : ''}
+										{pages.length > 1 ? ` · Page ${clampedReadingPage + 1} of ${pages.length}` : ''}
 									</Text>
 								</View>
 							</View>
 
-							{/* Right: fixed 44px muted first line (matching Today) + 40px title + paginated prayer text */}
+							{/* Right: fixed 44px muted first line + 40px title + paginated prayer text */}
 							<SpatialNavigationView direction="vertical" style={{ flex: 1 }}>
 								<View className="flex-1 justify-start gap-3 overflow-hidden pr-2">
 									<SpatialNavigationView direction="horizontal">
@@ -219,7 +413,7 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 												value={lang}
 												onValueChange={(next) => {
 													setLang(next);
-													setPage(0);
+													setReadingPage(0);
 												}}
 												accessibilityLabel="Prayer language"
 											/>
@@ -242,9 +436,9 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 									<View className="gap-3 pt-0.5">
 										{currentStanzas.map((stanza, idx) => (
 											<PrayerStanza
-												key={`${active.id}-${lang}-${clampedPage}-${idx}`}
+												key={`${active.id}-${lang}-${clampedReadingPage}-${idx}`}
 												stanza={stanza}
-												dropCap={clampedPage === 0 && idx === 0}
+												dropCap={clampedReadingPage === 0 && idx === 0}
 											/>
 										))}
 									</View>
@@ -255,22 +449,14 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 
 					<GoldRule />
 
-					{/* Bottom rail: Previous, primary Next (page or prayer), and honest filter/list button */}
+					{/* Bottom rail: All Prayers (back to picture browser), primary Next (page or prayer), and Previous */}
 					<SpatialNavigationView direction="horizontal">
 						<View className="w-full flex-row items-center px-9 py-3">
 							<View className="flex-1 items-start">
-								<Button
-									variant="ghost"
-									onPress={handlePrev}
-									accessibilityLabel={
-										clampedPage > 0
-											? `Previous page: Page ${clampedPage} of ${pages.length}`
-											: `Previous prayer: ${prevPrayer.title}`
-									}
-								>
+								<Button variant="ghost" onPress={closePrayer} accessibilityLabel="Back to all prayers">
 									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
-									<Text numberOfLines={1} className="max-w-[240px] text-[18px] text-muted-foreground">
-										{clampedPage > 0 ? `Page ${clampedPage} of ${pages.length}` : prevPrayer.title}
+									<Text className="text-[18px] text-muted-foreground">
+										{category === 'all' ? 'All Prayers' : filterLabel}
 									</Text>
 								</Button>
 							</View>
@@ -281,15 +467,15 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 									defaultFocus
 									onPress={handleNext}
 									accessibilityLabel={
-										clampedPage < pages.length - 1
-											? `Next page: Page ${clampedPage + 2} of ${pages.length}`
-											: `Next prayer: ${nextPrayer.title}`
+										clampedReadingPage < pages.length - 1
+											? `Next page: Page ${clampedReadingPage + 2} of ${pages.length}`
+											: `Next prayer: ${nextPrayer?.title ?? ''}`
 									}
 								>
 									<Text numberOfLines={1} className="max-w-[460px] text-[20px] text-primary-foreground">
-										{clampedPage < pages.length - 1
-											? `Page ${clampedPage + 2} of ${pages.length}`
-											: `Next: ${nextPrayer.title}`}
+										{clampedReadingPage < pages.length - 1
+											? `Page ${clampedReadingPage + 2} of ${pages.length}`
+											: `Next: ${nextPrayer?.title ?? ''}`}
 									</Text>
 									<PixelIcon name="right" className="bg-primary-foreground" scale={2} />
 								</Button>
@@ -298,97 +484,24 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 							<View className="flex-1 items-end">
 								<Button
 									variant="ghost"
-									onPress={() => setListOpen(true)}
-									accessibilityLabel={`Choose from prayers (${pickerButtonLabel})`}
+									onPress={handlePrev}
+									accessibilityLabel={
+										clampedReadingPage > 0
+											? `Previous page: Page ${clampedReadingPage} of ${pages.length}`
+											: `Previous prayer: ${prevPrayer?.title ?? ''}`
+									}
 								>
-									<PixelIcon name="menu" className="bg-muted-foreground" scale={2} />
-									<Text className="text-[18px] text-muted-foreground">{pickerButtonLabel}</Text>
+									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
+									<Text numberOfLines={1} className="max-w-[240px] text-[18px] text-muted-foreground">
+										{clampedReadingPage > 0
+											? `Page ${clampedReadingPage} of ${pages.length}`
+											: prevPrayer?.title ?? ''}
+									</Text>
 								</Button>
 							</View>
 						</View>
 					</SpatialNavigationView>
 				</SpatialNavigationView>
-
-				{/* Prayers picker dialog: accessible TVDialog title + Close, category filter on its own row, 5-column grid */}
-				<TVDialog
-					open={listOpen}
-					onOpenChange={setListOpen}
-					backdrop="paper"
-					title={`Family Prayers · ${visiblePrayers.length}`}
-					headerRight={<Button variant="outline" size="sm" label="Close" onPress={() => setListOpen(false)} />}
-				>
-					<View className="items-start pb-3">
-						<ToggleGroup
-							compact
-							options={CATEGORY_OPTIONS}
-							value={category}
-							onValueChange={handleCategoryChange}
-							accessibilityLabel="Prayer category"
-						/>
-					</View>
-
-					<GoldRule />
-
-					<SpatialNavigationView direction="vertical" alignInGrid>
-						<View className="gap-2 pt-3.5">
-							{Array.from({ length: gridRows }, (_, row) => (
-								<SpatialNavigationView key={row} direction="horizontal">
-									<View className="w-full flex-row gap-2.5">
-										{visiblePrayers.slice(row * GRID_COLS, (row + 1) * GRID_COLS).map((p) => {
-											const here = p.id === active.id;
-											return (
-												<View key={p.id} className="flex-1">
-													<Button
-														variant={here ? 'default' : 'outline'}
-														size="sm"
-														defaultFocus={here}
-														onPress={() => {
-															selectPrayer(p.id);
-															setListOpen(false);
-														}}
-														accessibilityLabel={`${p.title}, ${p.when}${here ? ', open now' : ''}`}
-														className="h-[88px] w-full items-start justify-start"
-													>
-														{here ? (
-															<View className="pt-1">
-																<PixelIcon name="right" className="bg-primary-foreground" scale={2} />
-															</View>
-														) : null}
-														<View className="flex-1 gap-1">
-															<Text
-																numberOfLines={2}
-																className={cn(
-																	'text-[18px] leading-[22px]',
-																	here ? 'text-primary-foreground' : 'text-foreground'
-																)}
-															>
-																{p.title}
-															</Text>
-															<Text
-																numberOfLines={1}
-																className={cn(
-																	'text-[14px]',
-																	here ? 'text-primary-foreground/85' : 'text-muted-foreground'
-																)}
-															>
-																{p.when}
-															</Text>
-														</View>
-													</Button>
-												</View>
-											);
-										})}
-										{Array.from({
-											length: Math.max(0, GRID_COLS - visiblePrayers.slice(row * GRID_COLS, (row + 1) * GRID_COLS).length)
-										}).map((_, filler) => (
-											<View key={`empty-${filler}`} className="flex-1" />
-										))}
-									</View>
-								</SpatialNavigationView>
-							))}
-						</View>
-					</SpatialNavigationView>
-				</TVDialog>
 
 				{/* Full-screen art view */}
 				<TVDialog

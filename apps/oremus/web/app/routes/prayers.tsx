@@ -7,13 +7,12 @@ import {
 	type PrayerCategory
 } from '@oremus/content/prayers';
 import type { Lang } from '@oremus/content/rosary';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Initial } from '~/components/missal-text';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '~/components/ui/dialog';
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '~/components/ui/sheet';
 import { Switch } from '~/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { day } from '~/lib/content';
@@ -34,9 +33,8 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 	const prayers = prayersForSeason(season);
 	const askedCategory = url.searchParams.get('category');
 	const category: CategoryFilter = isCategory(askedCategory) ? askedCategory : 'all';
-	const filtered = prayersInCategory(prayers, category);
 	const askedId = url.searchParams.get('id');
-	const activeId = filtered.some((p) => p.id === askedId) ? askedId! : filtered[0].id;
+	const activeId = askedId && prayers.some((p) => p.id === askedId) ? askedId : null;
 	return { date, season, category, activeId };
 }
 
@@ -45,13 +43,29 @@ export function HydrateFallback() {
 }
 
 export function meta({ loaderData }: Route.MetaArgs) {
-	if (!loaderData) return [{ title: 'Prayers · Oremus' }];
-	const prayers = prayersForSeason(loaderData.season);
-	const found = prayers.find((p) => p.id === loaderData.activeId);
-	return [{ title: found ? `${found.title} · Prayers · Oremus` : 'Prayers · Oremus' }];
+	if (!loaderData?.activeId) return [{ title: 'Daily Prayers · Oremus' }];
+	const found = prayersForSeason(loaderData.season).find((p) => p.id === loaderData.activeId);
+	return [{ title: found ? `${found.title} · Daily Prayers · Oremus` : 'Daily Prayers · Oremus' }];
 }
 
 const paintingSrc = (p: FamilyPrayer) => `${import.meta.env.BASE_URL}media/${p.art}`;
+
+function prayerUrl({
+	date,
+	category,
+	id
+}: {
+	date: string;
+	category: CategoryFilter;
+	id?: string | null;
+}) {
+	const params = new URLSearchParams();
+	if (date !== today()) params.set('date', date);
+	if (category !== 'all') params.set('category', category);
+	if (id) params.set('id', id);
+	const qs = params.toString();
+	return qs ? `/prayers?${qs}` : '/prayers';
+}
 
 function Painting({
 	prayer,
@@ -128,123 +142,6 @@ function Painting({
 	);
 }
 
-function PrayerRow({
-	prayer,
-	activeId,
-	onSelect,
-	roomy = false
-}: {
-	prayer: FamilyPrayer;
-	activeId: string;
-	onSelect: (id: string) => void;
-	roomy?: boolean;
-}) {
-	const here = prayer.id === activeId;
-	return (
-		<li className="break-inside-avoid">
-			<button
-				type="button"
-				onClick={() => onSelect(prayer.id)}
-				aria-current={here ? 'step' : undefined}
-				title={roomy ? undefined : prayer.title}
-				className={cn(
-					'flex w-full items-center gap-2 text-left hover:text-rubric hover:underline hover:decoration-dotted hover:underline-offset-4',
-					roomy ? 'min-h-11 border-b text-lg' : 'py-px text-sm leading-snug',
-					here ? 'text-foreground' : 'text-muted-foreground'
-				)}
-			>
-				<span className="flex w-3 shrink-0 justify-center">{here && <PixelIcon name="right" scale={1} />}</span>
-				<span className={cn('min-w-0 flex-1', !roomy && 'truncate')}>{prayer.title}</span>
-			</button>
-		</li>
-	);
-}
-
-function AllPrayers({
-	prayers,
-	activeId,
-	onSelect
-}: {
-	prayers: FamilyPrayer[];
-	activeId: string;
-	onSelect: (id: string) => void;
-}) {
-	return (
-		<nav aria-label="Prayers in this section" className="hidden flex-col gap-1 tall:flex">
-			<p className="pl-5 text-sm text-rubric">
-				{prayers.length} {prayers.length === 1 ? 'prayer' : 'prayers'}
-			</p>
-			<ol className="columns-2 gap-x-6">
-				{prayers.map((p) => (
-					<PrayerRow key={p.id} prayer={p} activeId={activeId} onSelect={onSelect} />
-				))}
-			</ol>
-		</nav>
-	);
-}
-
-function PrayerSheet({
-	prayers,
-	active,
-	onSelect
-}: {
-	prayers: FamilyPrayer[];
-	active: FamilyPrayer;
-	onSelect: (id: string) => void;
-}) {
-	const [open, setOpen] = useState(false);
-	const idx = prayers.findIndex((p) => p.id === active.id);
-	return (
-		<Sheet open={open} onOpenChange={setOpen}>
-			<SheetTrigger
-				render={
-					<Button
-						type="button"
-						variant="outline"
-						className="h-11 w-full justify-between px-3.5 text-base text-foreground tall:hidden"
-					/>
-				}
-			>
-				<span className="flex min-w-0 items-center gap-2">
-					<span className="shrink-0 text-sm text-rubric tabular-nums">
-						{idx + 1} of {prayers.length}
-					</span>
-					<span className="truncate">{active.title}</span>
-				</span>
-				<PixelIcon name="down" scale={1} className="shrink-0 text-muted-foreground" />
-			</SheetTrigger>
-			<SheetContent
-				side="right"
-				showCloseButton={false}
-				className="w-80 max-w-[86vw] gap-0 overflow-y-auto border-l-[3px] border-double border-gold bg-card"
-			>
-				<div className="flex items-center justify-between py-1 pr-1 pl-6">
-					<SheetTitle className="font-heading text-[1.625rem] font-normal text-rubric">Prayers</SheetTitle>
-					<Button variant="ghost" className="size-11 p-0" aria-label="Close" onClick={() => setOpen(false)}>
-						<PixelIcon name="close" />
-					</Button>
-				</div>
-				<nav aria-label="All prayers" className="px-6 pt-2 pb-8">
-					<ol className="flex flex-col">
-						{prayers.map((p) => (
-							<PrayerRow
-								key={p.id}
-								prayer={p}
-								activeId={active.id}
-								roomy
-								onSelect={(id) => {
-									onSelect(id);
-									setOpen(false);
-								}}
-							/>
-						))}
-					</ol>
-				</nav>
-			</SheetContent>
-		</Sheet>
-	);
-}
-
 function PrayerWords({ text, lang }: { text: string; lang: Lang }) {
 	const stanzas = prayerStanzas(text);
 
@@ -298,72 +195,33 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 	const { date, season, category, activeId } = loaderData;
 	const [, setParams] = useSearchParams();
 	const [lang, setLang] = useState<Lang>('en');
-	const topRef = useRef<HTMLDivElement>(null);
 
 	const seasonPrayers = prayersForSeason(season);
 	const visible = prayersInCategory(seasonPrayers, category);
-	const activeIdx = Math.max(
-		0,
-		visible.findIndex((p) => p.id === activeId)
-	);
-	const active = visible[activeIdx] ?? visible[0];
-	const prev = visible[(activeIdx - 1 + visible.length) % visible.length];
-	const next = visible[(activeIdx + 1) % visible.length];
-	const backToDay = date === today() ? '/' : `/?date=${date}`;
-
-	const scrollToTopIfNeeded = () => {
-		requestAnimationFrame(() => {
-			const el = topRef.current;
-			const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
-			if (el && el.getBoundingClientRect().top < headerH) el.scrollIntoView({ block: 'start' });
-		});
-	};
-
-	const goToPrayer = (id: string) => {
-		setParams(
-			(p) => {
-				if (id === visible[0].id) p.delete('id');
-				else p.set('id', id);
-				return p;
-			},
-			{ replace: true, preventScrollReset: true }
-		);
-		scrollToTopIfNeeded();
-	};
+	const active = activeId ? seasonPrayers.find((p) => p.id === activeId) ?? null : null;
 
 	const chooseCategory = (nextCat: CategoryFilter) => {
-		const nextVisible = prayersInCategory(seasonPrayers, nextCat);
 		setParams(
 			(p) => {
 				if (nextCat === 'all') p.delete('category');
 				else p.set('category', nextCat);
-				if (!nextVisible.some((x) => x.id === active.id)) {
-					p.delete('id');
-				}
+				p.delete('id');
 				return p;
 			},
 			{ replace: true, preventScrollReset: true }
 		);
 	};
 
-	return (
-		<main
-			id="main"
-			className="mx-auto grid max-w-[40rem] gap-x-14 px-4 pt-6 pb-20 sm:px-6 wide:max-w-6xl wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] wide:py-0"
-		>
-			<div className="hidden wide:sticky wide:top-(--header-h) wide:flex wide:h-[calc(100dvh-var(--header-h))] wide:flex-col wide:gap-5 wide:py-5">
-				<div className="flex min-h-0 flex-1 items-center [container-type:size]">
-					<Painting key={active.art} prayer={active} lazy={false} caption={false} className="[--frame-h:calc(100cqh-1.5rem)]" />
-				</div>
-				<AllPrayers prayers={visible} activeId={active.id} onSelect={goToPrayer} />
-			</div>
-
-			<div ref={topRef} className="flex min-w-0 max-w-[64ch] flex-col gap-6 text-[1.125rem] leading-relaxed wide:col-start-2 wide:py-8">
-				<header className="flex flex-col gap-4">
-					<div>
-						<p className="text-sm text-rubric lg:text-base">{active.when}</p>
-						<h2 className="font-heading text-[2.125rem] leading-tight text-balance">{active.title}</h2>
-						{active.seasonNote && <p className="mt-1 text-sm text-rubric">{active.seasonNote}</p>}
+	// ——— Browse View: Visual picture-card library under the normal SiteHeader ———
+	if (!active) {
+		return (
+			<main id="main" className="mx-auto flex max-w-6xl flex-col gap-5 px-4 pt-6 pb-20 sm:px-6 wide:py-8">
+				<header className="flex flex-col gap-3 border-b pb-4">
+					<div className="flex flex-wrap items-baseline justify-between gap-2">
+						<h2 className="font-heading text-[2rem] leading-tight sm:text-[2.25rem]">Daily Prayers</h2>
+						<p className="text-base text-muted-foreground">
+							{visible.length} {visible.length === 1 ? 'prayer' : 'prayers'}
+						</p>
 					</div>
 
 					<div className="flex flex-wrap items-center justify-between gap-3">
@@ -391,8 +249,78 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 							Latin
 						</label>
 					</div>
+				</header>
 
-					<PrayerSheet prayers={visible} active={active} onSelect={goToPrayer} />
+				<section aria-label="Prayers" className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-4 wide:grid-cols-5 wide:gap-4">
+					{visible.map((p) => (
+						<Link
+							key={p.id}
+							to={prayerUrl({ date, category, id: p.id })}
+							className="group flex flex-col gap-2 border border-border bg-card p-2 transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+						>
+							<span className="block aspect-[4/3] w-full overflow-hidden border border-gold/60 bg-background">
+								<img
+									src={paintingSrc(p)}
+									alt=""
+									width={p.w}
+									height={p.h}
+									loading="lazy"
+									className="size-full object-cover object-[center_20%]"
+								/>
+							</span>
+							<span className="flex flex-col gap-0.5 px-0.5 pb-0.5">
+								<strong className="font-heading text-[1.25rem] leading-tight font-normal text-foreground group-hover:text-rubric">
+									{p.title}
+								</strong>
+								<span className="text-sm text-muted-foreground">{p.when}</span>
+							</span>
+						</Link>
+					))}
+				</section>
+			</main>
+		);
+	}
+
+	// ——— Open Prayer View: Full painting + text, with ← All Prayers returning to the picture browser ———
+	const navList = visible.some((p) => p.id === active.id) ? visible : seasonPrayers;
+	const activeIdx = navList.findIndex((p) => p.id === active.id);
+	const prev = navList[(activeIdx - 1 + navList.length) % navList.length];
+	const next = navList[(activeIdx + 1) % navList.length];
+	const backToGrid = prayerUrl({ date, category });
+
+	return (
+		<main
+			id="main"
+			className="mx-auto grid max-w-[40rem] gap-x-14 px-4 pt-6 pb-20 sm:px-6 wide:max-w-6xl wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] wide:py-0"
+		>
+			<div className="hidden wide:sticky wide:top-(--header-h) wide:flex wide:h-[calc(100dvh-var(--header-h))] wide:flex-col wide:justify-center wide:py-6">
+				<div className="flex min-h-0 flex-1 items-center [container-type:size]">
+					<Painting key={active.art} prayer={active} lazy={false} caption={false} className="[--frame-h:calc(100cqh-1.5rem)]" />
+				</div>
+			</div>
+
+			<div className="flex min-w-0 max-w-[64ch] flex-col gap-6 text-[1.125rem] leading-relaxed wide:col-start-2 wide:py-8">
+				<header className="flex flex-col gap-4">
+					<div className="flex flex-wrap items-center justify-between gap-3">
+						<Link
+							to={backToGrid}
+							className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'h-10 gap-2 px-3 text-base text-foreground')}
+						>
+							<PixelIcon name="left" scale={1} className="shrink-0" />
+							All Prayers
+						</Link>
+
+						<label className="flex items-center gap-2.5 text-base">
+							<Switch checked={lang === 'la'} onCheckedChange={(on) => setLang(on ? 'la' : 'en')} />
+							Latin
+						</label>
+					</div>
+
+					<div>
+						<p className="text-sm text-rubric lg:text-base">{active.when}</p>
+						<h2 className="font-heading text-[2.125rem] leading-tight text-balance">{active.title}</h2>
+						{active.seasonNote && <p className="mt-1 text-sm text-rubric">{active.seasonNote}</p>}
+					</div>
 				</header>
 
 				<section key={`${active.id}-${lang}`} aria-labelledby="prayer-title" className="flex flex-col gap-5 border-t pt-6">
@@ -406,34 +334,24 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 				</section>
 
 				<nav aria-label="Step through the prayers" className="flex flex-wrap items-center justify-between gap-3 border-t pt-6">
-					<Button
-						type="button"
-						variant="outline"
-						size="lg"
-						onClick={() => goToPrayer(prev.id)}
+					<Link
+						to={prayerUrl({ date, category, id: prev.id })}
+						replace
 						aria-label={`Previous: ${prev.title}`}
-						className="h-11 max-w-full min-w-0 gap-2 px-3.5 text-base text-foreground"
+						className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 max-w-full min-w-0 gap-2 px-3.5 text-base text-foreground')}
 					>
 						<PixelIcon name="left" scale={1} className="shrink-0" />
 						<span className="truncate">{prev.title}</span>
-					</Button>
-					<Button
-						type="button"
-						variant="default"
-						size="lg"
-						onClick={() => goToPrayer(next.id)}
-						className="ml-auto h-11 max-w-full min-w-0 gap-2 px-3.5 text-base"
+					</Link>
+					<Link
+						to={prayerUrl({ date, category, id: next.id })}
+						replace
+						className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'ml-auto h-11 max-w-full min-w-0 gap-2 px-3.5 text-base')}
 					>
 						<span className="truncate">Next: {next.title}</span>
 						<PixelIcon name="right" scale={1} className="shrink-0" />
-					</Button>
+					</Link>
 				</nav>
-				<Link
-					to={backToDay}
-					className={cn(buttonVariants({ variant: 'link' }), '-mt-2 h-auto w-fit p-0 text-base text-muted-foreground hover:text-rubric')}
-				>
-					Back to the day
-				</Link>
 			</div>
 		</main>
 	);
