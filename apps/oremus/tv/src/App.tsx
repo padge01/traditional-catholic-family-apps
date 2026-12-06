@@ -5,6 +5,7 @@ import { createNativeStackNavigator, type NativeStackNavigationProp } from '@rea
 import { PortalHost } from '@rn-primitives/portal';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
+import { colorScheme } from 'nativewind';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -83,9 +84,13 @@ export default function App() {
 		easter: false
 	});
 
-	// Keep Lectern's pixel fonts razor-sharp on web preview, matching apps/oremus/web/app/app.css.
+	// Sync Evening / Day pages with NativeWind on native TV and documentElement on web preview.
 	useEffect(() => {
-		if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+		if (Platform.OS !== 'web') {
+			colorScheme.set(mode);
+			return;
+		}
+		if (typeof document === 'undefined') return;
 		document.documentElement.style.setProperty('-webkit-font-smoothing', 'none');
 		document.body.style.backgroundColor = '#0e0911';
 		document.documentElement.classList.toggle('dark', mode === 'dark');
@@ -179,12 +184,24 @@ export default function App() {
 	);
 
 	if (Platform.OS !== 'web') {
+		// Android TV runs at 960×540 dp (xhdpi on 1080p); Apple TV runs at 1920×1080 pt.
+		// Uniformly scale our 1280×720 TV stage around its center so every screen fills the TV edge-to-edge.
+		const nativeScale = winW > 0 && winH > 0 ? Math.min(winW / TV_WIDTH, winH / TV_HEIGHT) : 1;
 		return (
 			<SafeAreaProvider>
-				<View className={cn(mode === 'dark' && 'dark', 'flex-1 bg-background')}>
+				<View className={cn(mode === 'dark' && 'dark', 'flex-1 items-center justify-center bg-background')}>
 					<StatusBar hidden />
-					{navigator}
-					<PortalHost name="tv-stage" />
+					<View
+						className={cn(mode === 'dark' && 'dark', 'relative overflow-hidden bg-background')}
+						style={{
+							width: TV_WIDTH,
+							height: TV_HEIGHT,
+							transform: nativeScale === 1 ? undefined : [{ scale: nativeScale }]
+						}}
+					>
+						{navigator}
+						<PortalHost name="tv-stage" />
+					</View>
 				</View>
 			</SafeAreaProvider>
 		);

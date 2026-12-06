@@ -70,6 +70,9 @@ export function configureTVRemote() {
 			// Native Android TV / Apple TV remote hardware events.
 			const sub = TVEventHandler.addListener((evt) => {
 				if (!evt?.eventType) return;
+				// Android TV dispatches both ACTION_DOWN (0) and ACTION_UP (1); act only on key-down so every D-pad
+				// press moves one slot instead of two while still supporting held-key repeat.
+				if (Platform.OS === 'android' && evt.eventKeyAction !== 0) return;
 				if (evt.eventType === 'menu') {
 					dispatchBack();
 					return;

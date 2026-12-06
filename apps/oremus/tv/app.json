@@ -5,19 +5,26 @@
     "version": "0.1.0",
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
+    "icon": "./assets/tv-icon.png",
+    "backgroundColor": "#1c1220",
     "plugins": [
       [
         "@react-native-tvos/config-tv",
         {
-          "isTV": true
+          "isTV": true,
+          "androidTVBanner": "./assets/tv-banner.png",
+          "androidTVIcon": "./assets/tv-icon.png"
         }
-      ]
+      ],
+      "./plugins/with-oremus-assets"
     ],
     "android": {
-      "package": "org.traditionalcatholicfamilyapps.oremus.tv"
+      "package": "org.traditionalcatholicfamilyapps.oremus.tv",
+      "backgroundColor": "#1c1220"
     },
     "ios": {
-      "bundleIdentifier": "org.traditionalcatholicfamilyapps.oremus.tv"
+      "bundleIdentifier": "org.traditionalcatholicfamilyapps.oremus.tv",
+      "backgroundColor": "#1c1220"
     },
     "web": {
       "bundler": "metro"

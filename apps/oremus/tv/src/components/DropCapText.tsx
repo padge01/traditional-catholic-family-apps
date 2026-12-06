@@ -1,4 +1,5 @@
 import { Image, Platform, View } from 'react-native';
+import { bundledAssetUri } from '../lib/bundled-assets';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 
@@ -21,7 +22,7 @@ export function DropCapText({
 		return <Text className={cn('text-[22px] leading-[33px] text-foreground', className)}>{text}</Text>;
 	}
 
-	const uri = `/initials/${letter}.png`;
+	const uri = bundledAssetUri(`initials/${letter}.png`);
 
 	if (Platform.OS === 'web') {
 		return (

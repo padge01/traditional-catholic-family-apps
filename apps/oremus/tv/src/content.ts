@@ -5,6 +5,7 @@ import { addDays, format, isValid, parseISO } from 'date-fns';
 import * as v from 'valibot';
 import { Mass, Pictures, Stories, Year, type Day, type Picture } from '@oremus/content/schema';
 import { storyOf } from '@oremus/content/stories';
+import { bundledAssetUri, readBundledJson } from './lib/bundled-assets';
 
 export const FIRST_ISO = '2026-01-01';
 export const LAST_ISO = '2040-12-31';
@@ -26,9 +27,9 @@ let storiesPromise: Promise<Stories> | undefined;
 const masses = new Map<string, Promise<Mass>>();
 
 async function loadJson(path: string): Promise<unknown> {
-	const res = await fetch(`/content/${path}`);
-	if (!res.ok) throw new Error(`Could not load ${path} (${res.status})`);
-	return res.json();
+	const raw = await readBundledJson(`content/${path}`);
+	if (raw == null) throw new Error(`Could not load ${path}`);
+	return raw;
 }
 
 function loadYear(year: number): Promise<Map<string, Day>> {
@@ -86,6 +87,6 @@ export function loadMass(id: string | undefined): Promise<Mass | undefined> {
 	return found;
 }
 
-export const dayMediaUri = (file: string) => `/media/${file}`;
-export const rosaryMediaUri = (art: string) => `/media/rosary/${art}`;
-export const jesseMediaUri = (art: string) => `/media/jesse-tree/${art}`;
+export const dayMediaUri = (file: string) => bundledAssetUri(`media/${file}`);
+export const rosaryMediaUri = (art: string) => bundledAssetUri(`media/rosary/${art}`);
+export const jesseMediaUri = (art: string) => bundledAssetUri(`media/jesse-tree/${art}`);

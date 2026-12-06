@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["OremusAssetsModule"]
+  },
+  "android": {
+    "modules": ["org.traditionalcatholicfamilyapps.oremus.assets.OremusAssetsModule"]
+  }
+}

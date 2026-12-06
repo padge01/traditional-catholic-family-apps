@@ -8,6 +8,7 @@ apps/*/content/.cache
 apps/*/web/test-results
 apps/*/web/playwright-report
 apps/*/tv/.expo
+apps/*/tv/.native-assets
 apps/*/tv/public
 apps/*/tv/android
 apps/*/tv/ios

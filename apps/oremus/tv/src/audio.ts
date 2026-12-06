@@ -6,6 +6,7 @@
 import * as v from 'valibot';
 import type { Lang, RosarySetId } from '@oremus/content/rosary';
 import type { RosaryStep } from './rosary-steps';
+import { bundledAssetUri, readBundledJson } from './lib/bundled-assets';
 
 export const RosaryVoiceSchema = v.object({
 	id: v.string(),
@@ -48,20 +49,18 @@ const cuesCache = new Map<string, Promise<VoiceCues | null>>();
 /** Loads the optional Rosary audio catalog if present on this installation; returns null when absent. */
 export function loadRosaryAudioCatalog(): Promise<RosaryAudioCatalog | null> {
 	if (!catalogPromise) {
-		catalogPromise = fetch('/audio/rosary.json')
-			.then((res) => (res.ok ? res.json() : null))
+		catalogPromise = readBundledJson('audio/rosary.json')
 			.then((raw) => (raw ? v.parse(RosaryAudioCatalogSchema, raw) : null))
 			.catch(() => null);
 	}
 	return catalogPromise;
 }
 
-/** Loads optional bead timestamp cues for a voice (`/audio/cues/<voiceId>.json`); returns null when absent. */
+/** Loads optional bead timestamp cues for a voice (`audio/cues/<voiceId>.json`); returns null when absent. */
 export function loadVoiceCues(voiceId: string): Promise<VoiceCues | null> {
 	let cached = cuesCache.get(voiceId);
 	if (!cached) {
-		cached = fetch(`/audio/cues/${encodeURIComponent(voiceId)}.json`)
-			.then((res) => (res.ok ? res.json() : null))
+		cached = readBundledJson(`audio/cues/${encodeURIComponent(voiceId)}.json`)
 			.then((raw) => (raw ? v.parse(VoiceCuesSchema, raw) : null))
 			.catch(() => null);
 		cuesCache.set(voiceId, cached);
@@ -69,10 +68,9 @@ export function loadVoiceCues(voiceId: string): Promise<VoiceCues | null> {
 	return cached;
 }
 
-/** Resolves a voice's file path for the chosen mystery set into a clean public URI. */
+/** Resolves a voice's file path for the chosen mystery set into a platform asset URI. */
 export function audioTrackUri(voice: RosaryVoice, setId: RosarySetId): string {
-	const file = voice.files[setId];
-	return file.startsWith('/') ? file : `/${file}`;
+	return bundledAssetUri(voice.files[setId]);
 }
 
 /** Formats playback seconds as `m:ss` (or `h:mm:ss` for long chant tracks). */
