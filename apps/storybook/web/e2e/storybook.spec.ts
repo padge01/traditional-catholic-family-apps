@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 type Catalog = {
 	shelves: { id: string; books: string[]; audiobooks?: string[] }[];
+	books: { slug: string; film: boolean; music: boolean; readers: number }[];
 	listen: { audiobooks: { id: string; bookSlug?: string; chapters: unknown[] }[]; music: { id: string }[] };
 };
 
@@ -117,14 +118,28 @@ test('a shelf pops open in a Drawer, and a picture book reads aloud with the wor
 	expect(errors).toEqual([]);
 });
 
+test('on desktop, a shelf opens as a full page under the header without a bottom drawer', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	const errors = watchErrors(page);
+	await page.goto('/');
+	await page.getByRole('list', { name: 'Shelves' }).getByRole('listitem').first().getByRole('button').click();
+	const shelfPage = page.getByTestId('shelf-page');
+	await expect(shelfPage).toBeVisible();
+	await expect(page.getByTestId('shelf-drawer')).toHaveCount(0);
+	await expect(page.locator('header')).toBeVisible();
+	await shelfPage.getByRole('link', { name: 'All shelves' }).click();
+	await expect(page.getByRole('list', { name: 'Shelves' })).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
 test('an audiobook plays from its shelf, changes chapter, and sleeps', async ({ page }) => {
 	const shelfWithAudio = catalog!.shelves.find((s) => (s.audiobooks?.length ?? 0) > 0);
 	test.skip(!shelfWithAudio, 'no standalone audiobooks on shelves');
 	const errors = watchErrors(page);
 	await page.goto(`/?shelf=${shelfWithAudio!.id}`);
-	const drawer = page.getByTestId('shelf-drawer');
-	await expect(drawer).toBeVisible();
-	await drawer.locator('a[href^="/listen/"]').first().click();
+	const shelf = page.getByTestId('shelf-page');
+	await expect(shelf).toBeVisible();
+	await shelf.locator('a[href^="/listen/"]').first().click();
 	await expect(page).toHaveURL(/\/listen\/[a-z0-9-]+$/);
 
 	// Opening it readies the recording.
@@ -212,5 +227,34 @@ test('a title with both editions switches cleanly between Picture Book and Audio
 	await expect(page).toHaveURL(new RegExp(`/listen/${paired!.id}$`));
 	await page.getByRole('tablist', { name: 'Edition' }).getByRole('tab', { name: /Picture Book/ }).click();
 	await expect(page).toHaveURL(new RegExp(`/book/${paired!.bookSlug}$`));
+	expect(errors).toEqual([]);
+});
+
+test('a book with film and music offers readings, I’ll read music, and Watch film in one opener', async ({ page }) => {
+	const withFilm = catalog!.books.find((b) => b.film);
+	test.skip(!withFilm, 'no book with film in library');
+	const errors = watchErrors(page);
+	await page.goto(`/book/${withFilm!.slug}`);
+	const tabs = page.getByRole('tablist', { name: 'Edition' });
+	await expect(tabs).toBeVisible();
+
+	if (withFilm!.music) {
+		const voices = page.getByRole('group', { name: 'Who reads it' });
+		await voices.getByRole('button', { name: /I’ll read/ }).click();
+		await page.getByRole('button', { name: 'Play music' }).click();
+		const audio = page.locator('audio[data-player]');
+		await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0.1), { timeout: 15_000 }).toBe(true);
+	}
+
+	await tabs.getByRole('tab', { name: /Film|film/ }).click();
+	const filmSection = page.getByTestId('book-film');
+	await expect(filmSection).toBeVisible();
+	const video = filmSection.locator('video');
+	await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState >= 1 && v.duration > 0), { timeout: 15_000 }).toBe(true);
+	// Switching to film paused any background audio player.
+	await expect.poll(() => page.locator('audio[data-player]').evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
+
+	await tabs.getByRole('tab', { name: /Picture Book|Read/ }).click();
+	await expect(page.getByTestId('story-words')).toBeVisible();
 	expect(errors).toEqual([]);
 });

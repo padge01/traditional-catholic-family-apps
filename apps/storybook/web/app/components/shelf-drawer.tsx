@@ -7,11 +7,45 @@ import { ScrollArea } from '~/components/ui/scroll-area';
 import type { Audiobook, BookSummary, Shelf } from '~/lib/content';
 import { countInWords } from '~/lib/format';
 import { placeOf, type Places } from '~/lib/progress';
+import { cn } from '~/lib/utils';
 
 type Snapshot = { shelf: Shelf; books: BookSummary[]; audiobooks: Audiobook[] };
 
+/** The grid of picture books and audiobooks inside one shelf, shared by the phone Drawer and desktop shelf page. */
+export function ShelfGrid({
+	label,
+	books,
+	audiobooks,
+	places,
+	className
+}: {
+	label: string;
+	books: BookSummary[];
+	audiobooks: Audiobook[];
+	places: Places;
+	className?: string;
+}) {
+	return (
+		<ul
+			aria-label={label}
+			className={cn('grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 wide:grid-cols-4', className)}
+		>
+			{books.map((b, i) => (
+				<li key={`book:${b.slug}`} className="flex min-w-0">
+					<BookTile book={b} place={placeOf(places, 'book', b.slug)} eager={i < 8} />
+				</li>
+			))}
+			{audiobooks.map((a, i) => (
+				<li key={`audio:${a.id}`} className="flex min-w-0">
+					<AudiobookTile book={a} place={placeOf(places, 'audiobook', a.id)} eager={books.length + i < 8} />
+				</li>
+			))}
+		</ul>
+	);
+}
+
 /**
- * A shelf popped open in a Base UI Drawer: holds the rendered snapshot until Base UI's `onOpenChangeComplete`
+ * A shelf popped open in a Base UI Drawer on phones: holds the rendered snapshot until Base UI's `onOpenChangeComplete`
  * finishes the slide-down exit animation so swiping down never flickers or flashes an empty drawer.
  */
 export function ShelfDrawer({
@@ -67,18 +101,13 @@ export function ShelfDrawer({
 							</DrawerClose>
 						</DrawerHeader>
 						<ScrollArea className="min-h-0 flex-1">
-							<ul className="grid grid-cols-2 gap-3 px-4 py-4 sm:grid-cols-3 sm:gap-4 sm:px-6 sm:py-5 wide:grid-cols-4">
-								{active.books.map((b, i) => (
-									<li key={`book:${b.slug}`} className="flex min-w-0">
-										<BookTile book={b} place={placeOf(places, 'book', b.slug)} eager={i < 6} />
-									</li>
-								))}
-								{active.audiobooks.map((a, i) => (
-									<li key={`audio:${a.id}`} className="flex min-w-0">
-										<AudiobookTile book={a} place={placeOf(places, 'audiobook', a.id)} eager={active.books.length + i < 6} />
-									</li>
-								))}
-							</ul>
+							<ShelfGrid
+								label={active.shelf.label}
+								books={active.books}
+								audiobooks={active.audiobooks}
+								places={places}
+								className="px-4 py-4 sm:px-6 sm:py-5"
+							/>
 						</ScrollArea>
 					</>
 				)}

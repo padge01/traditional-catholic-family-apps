@@ -2,14 +2,15 @@ import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Moon, Pause, Play, X } from 'lucide-react';
 import { usePlayer, useCurrentTime } from '~/audio/player';
+import { MUSIC_ID } from '~/audio/programs';
 import { Cover } from '~/components/cover';
 import { NowPlayingSheet } from '~/components/player/now-playing-sheet';
 import { useSleepStatus } from '~/components/player/sleep-timer';
 import { Button } from '~/components/ui/button';
 
 /** Whether the page shown is the one that already holds the player's full controls. */
-function onOwnPage(kind: string, href: string, pathname: string) {
-	return kind !== 'music' && href === pathname;
+function onOwnPage(programId: string, href: string, pathname: string) {
+	return programId !== MUSIC_ID && href === pathname;
 }
 
 /**
@@ -21,7 +22,8 @@ export function MiniPlayer() {
 	const { pathname } = useLocation();
 	const [sheet, setSheet] = useState(false);
 	const { program, track } = player;
-	const visible = Boolean(program && track && !onOwnPage(program.kind, program.href, pathname));
+	const isGlobalMusic = program?.id === MUSIC_ID;
+	const visible = Boolean(program && track && !onOwnPage(program.id, program.href, pathname));
 	const sleep = useSleepStatus(program?.kind === 'audiobook' ? 'chapter' : 'piece');
 	return (
 		<>
@@ -45,7 +47,7 @@ export function MiniPlayer() {
 												{sleep ??
 													(program.kind === 'audiobook'
 														? `Chapter ${player.index + 1} · ${track.title}`
-														: program.kind === 'music'
+														: isGlobalMusic
 															? 'Music'
 															: program.subtitle)}
 											</span>
@@ -54,7 +56,7 @@ export function MiniPlayer() {
 								</>
 							);
 							const look = 'flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-md';
-							return program.kind === 'music' ? (
+							return isGlobalMusic ? (
 								<button type="button" className={look} onClick={() => setSheet(true)} aria-label={`${track.title}: open the player`}>
 									{body}
 								</button>
@@ -73,7 +75,7 @@ export function MiniPlayer() {
 					</div>
 				</section>
 			)}
-			{program?.kind === 'music' && <NowPlayingSheet open={sheet && visible} onOpenChange={setSheet} />}
+			{isGlobalMusic && <NowPlayingSheet open={sheet && visible} onOpenChange={setSheet} />}
 		</>
 	);
 }

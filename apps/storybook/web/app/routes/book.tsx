@@ -1,21 +1,24 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { data, Link, useNavigate } from 'react-router';
-import { BookOpen, Check, Headphones, Pause, Play } from 'lucide-react';
+import { data, Link, useNavigate, useSearchParams } from 'react-router';
+import { BookOpen, Check, Film, Headphones, Music, Pause, Play } from 'lucide-react';
 import { pageAt } from '@storybook-app/core/timing';
 import { blocks } from '@storybook-app/core/words';
 import type { Route } from './+types/book';
 import { usePlayer, useFrameTime } from '~/audio/player';
-import { bookProgram } from '~/audio/programs';
+import { bookMusicId, bookMusicProgram, bookProgram } from '~/audio/programs';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { loadBook, type Book, type Page } from '~/lib/content';
+import { length } from '~/lib/format';
 import { mediaUrl } from '~/lib/media';
 import { browserStore, placeOf, readPlaces, savePlace } from '~/lib/progress';
 import { pageStart, spotAt } from '~/lib/reading';
 import { cn } from '~/lib/utils';
+
+type Voice = number | 'music';
 
 export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 	const book = await loadBook(params.slug);
@@ -26,22 +29,31 @@ export async function clientLoader({ params }: Route.ClientLoaderArgs) {
 export const meta: Route.MetaFunction = ({ loaderData }) => [{ title: loaderData ? `${loaderData.book.title} · Storybook` : 'Storybook' }];
 
 /**
- * The picture book reader: fits cleanly inside the single viewport on every phone and desktop using flexbox and an
- * inner Base UI ScrollArea for long page text, keeping the picture and controls steady without page scrolling.
+ * The unified book opener: one place for a picture book's read-aloud narrations, optional "I'll read" music, optional
+ * animated film, and optional full audiobook tab. Fits cleanly inside the viewport on every phone and desktop.
  */
 export default function Reader({ loaderData }: Route.ComponentProps) {
 	const { book, place } = loaderData;
 	const navigate = useNavigate();
+	const [params, setParams] = useSearchParams();
 	const player = usePlayer();
 	const program = useMemo(() => bookProgram(book), [book]);
+	const musicProgram = useMemo(() => bookMusicProgram(book), [book]);
 	const active = player.program?.kind === 'book' && player.program.id === book.slug;
+	const musicActive = Boolean(musicProgram && player.program?.kind === 'music' && player.program.id === bookMusicId(book.slug));
+
+	const view: 'book' | 'film' = params.get('view') === 'film' && book.film ? 'film' : 'book';
+	const hasEditions = Boolean(book.film || book.audiobookId);
 
 	const begun = place && !place.done ? place : undefined;
-	const [reading, setReading] = useState(() => (active ? player.index : Math.min(begun?.index ?? 0, book.readings.length - 1)));
-	const timings = book.readings[reading].timings;
+	const [voice, setVoice] = useState<Voice>(() =>
+		musicActive ? 'music' : active ? player.index : Math.min(begun?.index ?? 0, book.readings.length - 1)
+	);
+	const readingIndex = voice === 'music' ? 0 : voice;
+	const timings = book.readings[readingIndex].timings;
 	const [shownPage, setShownPage] = useState(() => (begun ? (begun.page ?? pageAt(timings, begun.time)) : 0));
 
-	const following = active && player.index === reading;
+	const following = view === 'book' && voice !== 'music' && active && player.index === voice;
 	const t = useFrameTime(following);
 	const spot = following ? spotAt(timings, t) : null;
 	const page = spot ? spot.page : shownPage;
@@ -53,30 +65,64 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 		if (spot) setShownPage(spot.page);
 	}, [spot?.page]);
 
+	const switchView = useCallback(
+		(next: string) => {
+			if (next === 'audiobook' && book.audiobookId) {
+				navigate(`/listen/${book.audiobookId}`);
+				return;
+			}
+			if (next === 'film' && book.film) {
+				player.pause();
+				setParams({ view: 'film' }, { replace: true });
+				return;
+			}
+			if (next === 'book') {
+				setParams({}, { replace: true });
+			}
+		},
+		[book.audiobookId, book.film, navigate, player, setParams]
+	);
+
 	const turn = useCallback(
 		(to: number) => {
 			const p = Math.min(Math.max(0, to), last);
 			setShownPage(p);
 			if (following) player.seek(pageStart(timings, p));
 			else
-				savePlace(browserStore(), { kind: 'book', id: book.slug, index: reading, time: pageStart(timings, p), at: Date.now(), done: false, page: p, pages: book.pages.length });
+				savePlace(browserStore(), { kind: 'book', id: book.slug, index: readingIndex, time: pageStart(timings, p), at: Date.now(), done: false, page: p, pages: book.pages.length });
 		},
-		[following, player, timings, last, book, reading]
+		[following, player, timings, last, book, readingIndex]
 	);
 
 	const playPause = useCallback(() => {
+		if (voice === 'music') {
+			if (!musicProgram) return;
+			if (musicActive) player.toggle();
+			else player.load(musicProgram, 0, { play: true });
+			return;
+		}
 		if (following) player.toggle();
-		else player.load(program, reading, { at: pageStart(timings, page), play: true });
-	}, [following, player, program, reading, timings, page]);
+		else player.load(program, voice, { at: pageStart(timings, page), play: true });
+	}, [voice, musicProgram, musicActive, following, player, program, timings, page]);
 
-	const chooseReading = (r: number) => {
-		if (r === reading) return;
-		setReading(r);
-		if (active) player.load(program, r, { at: pageStart(book.readings[r].timings, page), play: player.playing });
+	const chooseVoice = (next: Voice) => {
+		if (next === voice) return;
+		const wasPlaying = (active || musicActive) && player.playing;
+		setVoice(next);
+		if (next === 'music') {
+			if (!musicProgram) return;
+			if (wasPlaying) player.load(musicProgram, 0, { play: true });
+			else if (active) player.pause();
+			return;
+		}
+		if (wasPlaying || active || musicActive) {
+			player.load(program, next, { at: pageStart(book.readings[next].timings, page), play: wasPlaying });
+		}
 	};
 
-	// ← and → turn the page; the space bar plays or pauses (unless a control that uses those keys has them).
+	// ← and → turn the page; the space bar plays or pauses (unless watching the film or inside a control).
 	useEffect(() => {
+		if (view !== 'book') return;
 		const onKey = (e: KeyboardEvent) => {
 			if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
 			const target = e.target as HTMLElement;
@@ -90,10 +136,10 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 		};
 		window.addEventListener('keydown', onKey);
 		return () => window.removeEventListener('keydown', onKey);
-	}, [turn, playPause, page]);
+	}, [view, turn, playPause, page]);
 
 	const p = book.pages[page];
-	const playing = following && player.playing;
+	const playing = voice === 'music' ? musicActive && player.playing : following && player.playing;
 	return (
 		<main id="main" className="mx-auto flex h-full w-full max-w-6xl flex-col overflow-hidden px-4 pt-2 sm:px-6 sm:pt-3">
 			<div className="flex shrink-0 items-center gap-2 pb-2">
@@ -102,24 +148,28 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 					<span className="hidden sm:inline">Shelf</span>
 				</Link>
 				<h1 className="min-w-0 flex-1 truncate text-center text-lg text-foreground sm:text-xl">{book.title}</h1>
-				{book.audiobookId ? (
-					<Tabs
-						value="book"
-						onValueChange={(v) => {
-							if (v === 'audiobook' && book.audiobookId) navigate(`/listen/${book.audiobookId}`);
-						}}
-					>
+				{hasEditions ? (
+					<Tabs value={view} onValueChange={switchView}>
 						<TabsList className="h-9" aria-label="Edition">
 							<TabsTrigger value="book" className="gap-1.5 px-2.5 text-sm">
 								<BookOpen className="size-3.5" aria-hidden="true" />
 								<span className="hidden sm:inline">Picture Book</span>
 								<span className="sm:hidden">Read</span>
 							</TabsTrigger>
-							<TabsTrigger value="audiobook" className="gap-1.5 px-2.5 text-sm">
-								<Headphones className="size-3.5" aria-hidden="true" />
-								<span className="hidden sm:inline">Audiobook</span>
-								<span className="sm:hidden">Listen</span>
-							</TabsTrigger>
+							{book.film && (
+								<TabsTrigger value="film" className="gap-1.5 px-2.5 text-sm">
+									<Film className="size-3.5" aria-hidden="true" />
+									<span className="hidden sm:inline">{book.film.label}</span>
+									<span className="sm:hidden">Film</span>
+								</TabsTrigger>
+							)}
+							{book.audiobookId && (
+								<TabsTrigger value="audiobook" className="gap-1.5 px-2.5 text-sm">
+									<Headphones className="size-3.5" aria-hidden="true" />
+									<span className="hidden sm:inline">Audiobook</span>
+									<span className="sm:hidden">Listen</span>
+								</TabsTrigger>
+							)}
 						</TabsList>
 					</Tabs>
 				) : (
@@ -127,23 +177,51 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 				)}
 			</div>
 
-			<article
-				aria-label={page ? `Page ${page} of ${last}` : 'Title page'}
-				className="grid min-h-0 flex-1 grid-rows-[minmax(0,44%)_minmax(0,1fr)] gap-3 pb-2 wide:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] wide:grid-rows-1 wide:items-center wide:gap-10"
-			>
-				<Picture page={p} />
-				<Words page={p} pageIndex={page} word={word} showNote={book.readings.length === 1} />
-			</article>
+			{view === 'film' && book.film ? (
+				<section
+					aria-label={book.film.label}
+					data-testid="book-film"
+					className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 pb-4"
+				>
+					<div className="flex min-h-0 w-full flex-1 items-center justify-center">
+						<video
+							key={book.film.file}
+							src={mediaUrl(book.film.file)}
+							poster={book.film.poster ? mediaUrl(book.film.poster) : undefined}
+							controls
+							playsInline
+							preload="metadata"
+							onPlay={() => player.pause()}
+							className="max-h-full w-full max-w-full rounded-xl border border-border/70 bg-black shadow-lift sm:h-full sm:w-auto"
+						>
+							{book.film.captions && <track kind="captions" src={mediaUrl(book.film.captions)} default />}
+						</video>
+					</div>
+					<p className="shrink-0 text-center text-sm text-muted-foreground sm:text-base">
+						{book.film.label} · {length(book.film.duration)}
+					</p>
+				</section>
+			) : (
+				<>
+					<article
+						aria-label={page ? `Page ${page} of ${last}` : 'Title page'}
+						className="grid min-h-0 flex-1 grid-rows-[minmax(0,44%)_minmax(0,1fr)] gap-3 pb-2 wide:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] wide:grid-rows-1 wide:items-center wide:gap-10"
+					>
+						<Picture page={p} />
+						<Words page={p} pageIndex={page} word={word} showNote={book.readings.length === 1 && !book.music} />
+					</article>
 
-			<Controls
-				book={book}
-				page={page}
-				reading={reading}
-				playing={playing}
-				onTurn={turn}
-				onPlay={playPause}
-				onReading={chooseReading}
-			/>
+					<Controls
+						book={book}
+						page={page}
+						voice={voice}
+						playing={playing}
+						onTurn={turn}
+						onPlay={playPause}
+						onVoice={chooseVoice}
+					/>
+				</>
+			)}
 		</main>
 	);
 }
@@ -234,27 +312,33 @@ const Words = memo(function Words({ page, pageIndex, word, showNote }: { page: P
 function Controls({
 	book,
 	page,
-	reading,
+	voice,
 	playing,
 	onTurn,
 	onPlay,
-	onReading
+	onVoice
 }: {
 	book: Book;
 	page: number;
-	reading: number;
+	voice: Voice;
 	playing: boolean;
 	onTurn: (page: number) => void;
 	onPlay: () => void;
-	onReading: (r: number) => void;
+	onVoice: (v: Voice) => void;
 }) {
 	const last = book.pages.length - 1;
+	const showVoices = book.readings.length > 1 || Boolean(book.music);
+	const playLabel = voice === 'music' ? (playing ? 'Pause music' : 'Play music') : playing ? 'Pause' : 'Read to me';
 	return (
 		<div className="shrink-0 -mx-4 border-t-[3px] border-double border-gold bg-paper px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] sm:-mx-6 sm:px-6">
-			{book.readings.length > 1 && (
+			{showVoices && (
 				<ToggleGroup
-					value={[String(reading)]}
-					onValueChange={(v) => v[0] !== undefined && onReading(Number(v[0]))}
+					value={[String(voice)]}
+					onValueChange={(v) => {
+						const picked = v[0];
+						if (picked === undefined) return;
+						onVoice(picked === 'music' ? 'music' : Number(picked));
+					}}
 					variant="outline"
 					spacing={2}
 					className="mx-auto mb-2 flex w-fit max-w-full flex-wrap justify-center"
@@ -262,10 +346,16 @@ function Controls({
 				>
 					{book.readings.map((r, i) => (
 						<ToggleGroupItem key={r.id} value={String(i)} className="h-10 gap-1.5 px-3 text-[0.9375rem] aria-pressed:border-2 aria-pressed:border-foreground">
-							{i === reading && <Check className="size-4" aria-hidden="true" />}
+							{voice === i && <Check className="size-4" aria-hidden="true" />}
 							{r.label ?? `Reading ${i + 1}`}
 						</ToggleGroupItem>
 					))}
+					{book.music && (
+						<ToggleGroupItem value="music" className="h-10 gap-1.5 px-3 text-[0.9375rem] aria-pressed:border-2 aria-pressed:border-foreground">
+							{voice === 'music' ? <Check className="size-4" aria-hidden="true" /> : <Music className="size-3.5" aria-hidden="true" />}
+							I’ll read
+						</ToggleGroupItem>
+					)}
 				</ToggleGroup>
 			)}
 			<div className="mx-auto grid max-w-xl grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -274,7 +364,7 @@ function Controls({
 					<span className="hidden sm:inline">Before</span>
 				</Button>
 				<div className="flex flex-col items-center gap-0.5">
-					<Button className="size-12 rounded-full p-0 shadow-lift sm:size-14 [&_svg:not([class*=size-])]:size-6 sm:[&_svg:not([class*=size-])]:size-7" onClick={onPlay} aria-label={playing ? 'Pause' : 'Read to me'} data-testid="play-pause">
+					<Button className="size-12 rounded-full p-0 shadow-lift sm:size-14 [&_svg:not([class*=size-])]:size-6 sm:[&_svg:not([class*=size-])]:size-7" onClick={onPlay} aria-label={playLabel} data-testid="play-pause">
 						{playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" className="translate-x-0.5" />}
 					</Button>
 					<span className="text-sm text-muted-foreground tabular-nums" data-testid="page-number">

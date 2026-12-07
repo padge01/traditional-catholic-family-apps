@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { AudioLines, Check, Clock, Headphones } from 'lucide-react';
+import { AudioLines, Check, Clock, Film, Headphones } from 'lucide-react';
 import { usePlayer } from '~/audio/player';
 import { BookCover, Cover } from '~/components/cover';
 import { AspectRatio } from '~/components/ui/aspect-ratio';
@@ -23,15 +23,29 @@ export function BookTile({ book, place, eager }: { book: BookSummary; place?: Pl
 				<CardContent className="flex h-full min-w-0 flex-1 flex-col gap-2 p-0">
 					<div className="relative">
 						<BookCover path={book.coverThumb ?? book.cover} width={book.coverW} height={book.coverH} eager={eager} />
-						{book.audiobookId && (
-							<Badge
-								variant="secondary"
-								className="absolute right-1.5 bottom-1.5 gap-1 border border-border/80 bg-card/95 px-1.5 py-0.5 text-xs text-foreground shadow-xs"
-								title="Includes full chaptered audiobook"
-							>
-								<Headphones className="size-3" aria-hidden="true" />
-								<span className="sr-only">Also includes full audiobook</span>
-							</Badge>
+						{(book.film || book.audiobookId) && (
+							<div className="absolute right-1.5 bottom-1.5 flex items-center gap-1">
+								{book.film && (
+									<Badge
+										variant="secondary"
+										className="gap-1 border border-border/80 bg-card/95 px-1.5 py-0.5 text-xs text-foreground shadow-xs"
+										title="Includes animated film"
+									>
+										<Film className="size-3" aria-hidden="true" />
+										<span>Film</span>
+									</Badge>
+								)}
+								{book.audiobookId && (
+									<Badge
+										variant="secondary"
+										className="gap-1 border border-border/80 bg-card/95 px-1.5 py-0.5 text-xs text-foreground shadow-xs"
+										title="Includes full chaptered audiobook"
+									>
+										<Headphones className="size-3" aria-hidden="true" />
+										<span>Audio</span>
+									</Badge>
+								)}
+							</div>
 						)}
 					</div>
 					<div className="flex min-w-0 flex-1 flex-col gap-0.5 px-0.5">

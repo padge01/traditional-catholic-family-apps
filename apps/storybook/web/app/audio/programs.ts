@@ -43,3 +43,21 @@ export function bookProgram(book: Book): Program {
 		pages: { count: book.pages.length, at: (index, time) => pageAt(book.readings[index]?.timings ?? [], time) }
 	};
 }
+
+export function bookMusicId(slug: string) {
+	return `book-music:${slug}`;
+}
+
+/** Background music played underneath a picture book when a parent chooses "I'll read". */
+export function bookMusicProgram(book: Book): Program | null {
+	if (!book.music) return null;
+	return {
+		kind: 'music',
+		id: bookMusicId(book.slug),
+		title: book.title,
+		subtitle: book.music.label,
+		cover: book.coverThumb ?? book.cover,
+		href: `/book/${book.slug}`,
+		tracks: [{ id: 'music', title: book.title, file: book.music.audio, duration: book.music.duration }]
+	};
+}
