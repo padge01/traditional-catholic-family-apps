@@ -1,10 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { data, Link, useNavigate, useSearchParams } from 'react-router';
-import { BookOpen, Check, Film, Headphones, Music, Pause, Play } from 'lucide-react';
+import { BookOpen, Check, Film, Headphones, Music, Pause, Play, RotateCcw, RotateCw } from 'lucide-react';
 import { pageAt } from '@storybook-app/core/timing';
 import { blocks } from '@storybook-app/core/words';
 import type { Route } from './+types/book';
-import { usePlayer, useFrameTime } from '~/audio/player';
+import { SKIP, usePlayer, useFrameTime } from '~/audio/player';
 import { bookMusicId, bookMusicProgram, bookProgram } from '~/audio/programs';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
@@ -104,6 +104,36 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 		if (following) player.toggle();
 		else player.load(program, voice, { at: pageStart(timings, page), play: true });
 	}, [voice, musicProgram, musicActive, following, player, program, timings, page]);
+
+	const skipBy = useCallback(
+		(delta: number) => {
+			if (voice === 'music') return;
+			if (following) {
+				player.skip(delta);
+				return;
+			}
+			const duration = book.readings[voice].duration;
+			const target = Math.min(Math.max(0, pageStart(timings, page) + delta), Math.max(0, duration - 0.25));
+			setShownPage(pageAt(timings, target));
+			player.load(program, voice, { at: target, play: false });
+		},
+		[voice, following, player, book.readings, timings, page, program]
+	);
+
+	const jumpToWord = useCallback(
+		(wordIndex: number) => {
+			if (voice === 'music') return;
+			const at = timings[page]?.times[wordIndex];
+			if (at === undefined) return;
+			if (following) {
+				player.seek(at);
+				if (!player.playing) player.play();
+			} else {
+				player.load(program, voice, { at, play: true });
+			}
+		},
+		[voice, timings, page, following, player, program]
+	);
 
 	const chooseVoice = (next: Voice) => {
 		if (next === voice) return;
@@ -208,7 +238,13 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 						className="grid min-h-0 flex-1 grid-rows-[minmax(0,44%)_minmax(0,1fr)] gap-3 pb-2 wide:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] wide:grid-rows-1 wide:items-center wide:gap-10"
 					>
 						<Picture page={p} />
-						<Words page={p} pageIndex={page} word={word} showNote={book.readings.length === 1 && !book.music} />
+						<Words
+							page={p}
+							pageIndex={page}
+							word={word}
+							showNote={book.readings.length === 1 && !book.music}
+							onWord={voice === 'music' ? undefined : jumpToWord}
+						/>
 					</article>
 
 					<Controls
@@ -218,6 +254,7 @@ export default function Reader({ loaderData }: Route.ComponentProps) {
 						playing={playing}
 						onTurn={turn}
 						onPlay={playPause}
+						onSkip={skipBy}
 						onVoice={chooseVoice}
 					/>
 				</>
@@ -244,7 +281,19 @@ const Picture = memo(function Picture({ page }: { page: Page }) {
  * The page's words inside a Base UI ScrollArea: short pages center cleanly, longer pages scroll smoothly inside the
  * text region without ever pushing the illustration or bottom controls off screen.
  */
-const Words = memo(function Words({ page, pageIndex, word, showNote }: { page: Page; pageIndex: number; word: number; showNote: boolean }) {
+const Words = memo(function Words({
+	page,
+	pageIndex,
+	word,
+	showNote,
+	onWord
+}: {
+	page: Page;
+	pageIndex: number;
+	word: number;
+	showNote: boolean;
+	onWord?: (index: number) => void;
+}) {
 	const viewportRef = useRef<HTMLDivElement>(null);
 	const contentRef = useRef<HTMLDivElement>(null);
 
@@ -292,7 +341,12 @@ const Words = memo(function Words({ page, pageIndex, word, showNote }: { page: P
 									{line.map((w, wi) => (
 										<span key={w.i}>
 											{wi > 0 && ' '}
-											<span data-w={w.i} data-said={w.i === word ? '' : undefined}>
+											<span
+												data-w={w.i}
+												data-said={w.i === word ? '' : undefined}
+												onClick={onWord ? () => onWord(w.i) : undefined}
+												className={onWord ? 'cursor-pointer hover:bg-mark/50' : undefined}
+											>
 												{w.w}
 											</span>
 										</span>
@@ -316,6 +370,7 @@ function Controls({
 	playing,
 	onTurn,
 	onPlay,
+	onSkip,
 	onVoice
 }: {
 	book: Book;
@@ -324,11 +379,14 @@ function Controls({
 	playing: boolean;
 	onTurn: (page: number) => void;
 	onPlay: () => void;
+	onSkip: (seconds: number) => void;
 	onVoice: (v: Voice) => void;
 }) {
 	const last = book.pages.length - 1;
 	const showVoices = book.readings.length > 1 || Boolean(book.music);
+	const showSkip = voice !== 'music';
 	const playLabel = voice === 'music' ? (playing ? 'Pause music' : 'Play music') : playing ? 'Pause' : 'Read to me';
+	const skipBtn = 'relative size-11 p-0 text-foreground sm:size-12 [&_svg:not([class*=size-])]:size-6';
 	return (
 		<div className="shrink-0 -mx-4 border-t-[3px] border-double border-gold bg-paper px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom,0px))] sm:-mx-6 sm:px-6">
 			{showVoices && (
@@ -364,9 +422,27 @@ function Controls({
 					<span className="hidden sm:inline">Before</span>
 				</Button>
 				<div className="flex flex-col items-center gap-0.5">
-					<Button className="size-12 rounded-full p-0 shadow-lift sm:size-14 [&_svg:not([class*=size-])]:size-6 sm:[&_svg:not([class*=size-])]:size-7" onClick={onPlay} aria-label={playLabel} data-testid="play-pause">
-						{playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" className="translate-x-0.5" />}
-					</Button>
+					<div className="flex items-center gap-2 sm:gap-3">
+						{showSkip && (
+							<Button variant="ghost" className={skipBtn} aria-label={`Back ${SKIP} seconds`} onClick={() => onSkip(-SKIP)}>
+								<RotateCcw />
+								<span className="absolute text-[0.5625rem] font-bold" aria-hidden="true">
+									{SKIP}
+								</span>
+							</Button>
+						)}
+						<Button className="size-12 rounded-full p-0 shadow-lift sm:size-14 [&_svg:not([class*=size-])]:size-6 sm:[&_svg:not([class*=size-])]:size-7" onClick={onPlay} aria-label={playLabel} data-testid="play-pause">
+							{playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" className="translate-x-0.5" />}
+						</Button>
+						{showSkip && (
+							<Button variant="ghost" className={skipBtn} aria-label={`On ${SKIP} seconds`} onClick={() => onSkip(SKIP)}>
+								<RotateCw />
+								<span className="absolute text-[0.5625rem] font-bold" aria-hidden="true">
+									{SKIP}
+								</span>
+							</Button>
+						)}
+					</div>
 					<span className="text-sm text-muted-foreground tabular-nums" data-testid="page-number">
 						{page ? `Page ${page} of ${last}` : 'Title page'}
 					</span>

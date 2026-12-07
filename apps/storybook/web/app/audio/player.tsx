@@ -118,6 +118,7 @@ export function AudioPlayerProvider({ children }: { children: ReactNode }) {
 			const track = program.tracks[index];
 			if (!el || !track) return;
 			pendingSeek.current = at > 0 ? at : null;
+			timeStore.set(at);
 			el.src = mediaUrl(track.file);
 			applyRate(el, program.kind, now.current.speed);
 			el.load();

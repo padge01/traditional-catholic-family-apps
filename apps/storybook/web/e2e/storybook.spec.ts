@@ -110,7 +110,22 @@ test('a shelf pops open in a Drawer, and a picture book reads aloud with the wor
 	await page.getByRole('button', { name: 'Read to me' }).click();
 	await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
 	await expect(page.locator('[data-said]')).toHaveCount(1, { timeout: 10_000 });
+
+	// +15s / -15s skip within the recording, and tapping a word jumps straight to it.
+	const audio = page.locator('audio[data-player]');
+	const beforeSkip = await audio.evaluate((a: HTMLAudioElement) => a.currentTime);
+	await page.getByRole('button', { name: 'On 15 seconds' }).click();
+	await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime), { timeout: 5_000 }).toBeGreaterThan(beforeSkip + 10);
+	await page.getByRole('button', { name: 'Back 15 seconds' }).click();
+	await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.currentTime), { timeout: 5_000 }).toBeLessThan(beforeSkip + 5);
+
 	await page.getByRole('button', { name: 'Pause' }).click();
+	const targetWord = page.locator('[data-w]').nth(3);
+	if (await targetWord.count()) {
+		await targetWord.click();
+		await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+		await page.getByRole('button', { name: 'Pause' }).click();
+	}
 
 	// The place is kept, and the front page offers to carry on.
 	await page.getByRole('link', { name: 'Storybook, the bookshelf' }).click();
