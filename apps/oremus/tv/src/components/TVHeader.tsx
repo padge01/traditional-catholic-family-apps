@@ -3,6 +3,7 @@ import { SpatialNavigationView } from 'react-tv-space-navigation';
 import type { Day } from '@oremus/content/schema';
 import { cn } from '../lib/utils';
 import type { Mode } from '../theme';
+import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
 import { Ribbon } from './Ribbon';
 import { Button } from './ui/button';
@@ -42,6 +43,7 @@ export interface TVHeaderProps {
  * All five buttons stay mounted in one horizontal row, so Left and Right always walk them in the order they are drawn.
  */
 export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }: TVHeaderProps) {
+	const chant = useChant();
 	return (
 		<>
 			<Ribbon color={ribbonColor} />
@@ -78,7 +80,26 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 						})}
 					</View>
 
-					<View className="flex-1 items-end">
+					<View className="flex-1 flex-row items-center justify-end gap-1.5">
+						{chant.tracks.length > 0 && (
+							<Button
+								variant={chant.playing ? 'outline' : 'ghost'}
+								size="sm"
+								onPress={chant.openDialog}
+								accessibilityLabel={
+									chant.playing && chant.activeTrack
+										? `Sacred chant playing: ${chant.activeTrack.label}. Open chant menu`
+										: 'Sacred chant and polyphony'
+								}
+							>
+								<PixelIcon
+									name={chant.playing ? 'volume' : 'music'}
+									className={chant.playing ? 'bg-rubric' : 'bg-foreground'}
+									scale={2}
+								/>
+								<Text className="text-[17px] text-foreground">{chant.playing ? 'Playing' : 'Chant'}</Text>
+							</Button>
+						)}
 						<Button
 							variant="ghost"
 							size="sm"

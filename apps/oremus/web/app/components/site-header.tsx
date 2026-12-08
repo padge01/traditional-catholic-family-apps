@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import type { Day } from '@oremus/content/schema';
 import oremusO from '~/assets/O.png';
+import { ChantButton, ChantDialog } from '~/components/chant-dialog';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
 import { Calendar } from '~/components/ui/calendar';
@@ -126,6 +127,7 @@ function MenuButton() {
 					))}
 				</nav>
 				<div className="mt-auto border-t px-6 py-2">
+					<ChantButton labelled onOpen={() => setOpen(false)} />
 					<ThemeButton labelled />
 				</div>
 			</SheetContent>
@@ -138,7 +140,7 @@ function Facts({ items, className }: { items: React.ReactNode[]; className?: str
 	return (
 		<div className={cn('flex flex-wrap items-center justify-center gap-x-3 gap-y-1 wide:gap-x-4', className)}>
 			{items.map((item, i) => (
-				<span key={i} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+				<span key={i} className="inline-flex items-center justify-center gap-1.5 text-center wide:whitespace-nowrap">
 					{item}
 				</span>
 			))}
@@ -385,11 +387,13 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 						</div>
 					)}
 					{date && day && <Ribbon color={day.color} />}
-					<div className="absolute top-1 right-4 hidden wide:flex">
+					<div className="absolute top-1 right-4 hidden items-center gap-1 wide:flex">
+						<ChantButton />
 						<ThemeButton />
 					</div>
 				</div>
 			</header>
+			<ChantDialog season={day?.season} />
 			{((date && day) || loading) && <Masthead date={date} day={day} />}
 		</>
 	);

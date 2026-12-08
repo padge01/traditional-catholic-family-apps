@@ -2,6 +2,7 @@ import { isRouteErrorResponse, Links, Meta, Outlet, Scripts, ScrollRestoration }
 import type { Route } from './+types/root';
 import { Notice } from '~/components/notice';
 import { SiteHeader } from '~/components/site-header';
+import { ChantProvider } from '~/lib/chant';
 import { day } from '~/lib/content';
 import { dateFrom } from '~/lib/dates';
 import './app.css';
@@ -20,7 +21,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				<Links />
 			</head>
 			<body className="min-h-dvh antialiased">
-				{children}
+				<ChantProvider>{children}</ChantProvider>
 				<ScrollRestoration />
 				<Scripts />
 			</body>

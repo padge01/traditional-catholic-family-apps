@@ -11,6 +11,8 @@ import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { mysteriesFor } from '@oremus/content/liturgy';
 import type { Day } from '@oremus/content/schema';
+import { ChantProvider } from './components/ChantContext';
+import { ChantDialog } from './components/ChantDialog';
 import type { TVRoute } from './components/TVHeader';
 import { StagePortalContext } from './components/ui/dialog';
 import { Text } from './components/ui/text';
@@ -221,8 +223,11 @@ export default function App() {
 							transform: nativeScale === 1 ? undefined : [{ scale: nativeScale }]
 						}}
 					>
-						{navigator}
-						<PortalHost name="tv-stage" />
+						<ChantProvider>
+							{navigator}
+							<ChantDialog season={daySeason} />
+							<PortalHost name="tv-stage" />
+						</ChantProvider>
 					</View>
 				</View>
 			</SafeAreaProvider>
@@ -268,8 +273,11 @@ export default function App() {
 						}
 					>
 						<StagePortalContext.Provider value={stageEl}>
-							{navigator}
-							<PortalHost name="tv-stage" />
+							<ChantProvider>
+								{navigator}
+								<ChantDialog season={daySeason} />
+								<PortalHost name="tv-stage" />
+							</ChantProvider>
 						</StagePortalContext.Provider>
 					</View>
 				</View>

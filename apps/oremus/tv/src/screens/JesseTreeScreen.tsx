@@ -1,4 +1,4 @@
-import { useIsFocused } from '@react-navigation/native';
+import { useScreenFocus } from '../components/ChantContext';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
@@ -69,7 +69,7 @@ function ProgressStrip({ day }: { day: number }) {
 }
 
 export function JesseTreeScreen({ date, dayColor, onBack, onNavigate, mode, onToggleMode }: JesseTreeScreenProps) {
-	const isScreenFocused = useIsFocused();
+	const isScreenFocused = useScreenFocus();
 	const openingDay = jesseDayForDate(date) ?? 1;
 	const [dayNumber, setDayNumber] = useState(openingDay);
 	const [artOpen, setArtOpen] = useState(false);

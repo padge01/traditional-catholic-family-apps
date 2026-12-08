@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { availableChantTracks } from '@oremus/content/chant';
 
 const tvRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(tvRoot, 'public');
@@ -17,10 +18,13 @@ for (const folder of ['content', 'media', 'initials']) {
 }
 
 // Optional local audio folder outside git (default ~/.cache/family-tv-media/oremus/audio, overridable via OREMUS_MEDIA).
-// Public builds without a local audio folder skip this quietly and run in text-only mode.
+// Public builds without a local audio folder skip this quietly and write an empty chant manifest.
 const mediaRoot = process.env.OREMUS_MEDIA || join(homedir(), '.cache', 'family-tv-media', 'oremus');
 const audioSrc = join(mediaRoot, 'audio');
 const audioDst = join(pub, 'audio');
-if (!existsSync(audioDst) && existsSync(audioSrc)) {
-	symlinkSync(audioSrc, audioDst, 'dir');
+let tracks = [];
+if (existsSync(audioSrc)) {
+	if (!existsSync(audioDst)) symlinkSync(audioSrc, audioDst, 'dir');
+	tracks = availableChantTracks(readdirSync(audioSrc));
 }
+writeFileSync(join(pub, 'chant.json'), JSON.stringify({ tracks }));

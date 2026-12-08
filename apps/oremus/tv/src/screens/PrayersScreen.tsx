@@ -1,4 +1,4 @@
-import { useIsFocused } from '@react-navigation/native';
+import { useScreenFocus } from '../components/ChantContext';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 import {
@@ -165,7 +165,7 @@ function PrayerStanza({ stanza, dropCap }: { stanza: string; dropCap: boolean })
 }
 
 export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onToggleMode }: PrayersScreenProps) {
-	const isScreenFocused = useIsFocused();
+	const isScreenFocused = useScreenFocus();
 	const seasonPrayers = useMemo(() => prayersForSeason(season), [season]);
 
 	const [category, setCategory] = useState<'all' | PrayerCategory>('all');

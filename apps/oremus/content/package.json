@@ -9,7 +9,8 @@
     "./stories": "./src/stories.ts",
     "./rosary": "./src/rosary/index.ts",
     "./jesse-tree": "./src/jesse-tree.ts",
-    "./prayers": "./src/prayers.ts"
+    "./prayers": "./src/prayers.ts",
+    "./chant": "./src/chant.ts"
   },
   "scripts": {
     "build": "node src/build.ts"

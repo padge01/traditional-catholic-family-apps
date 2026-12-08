@@ -1,4 +1,4 @@
-import { useIsFocused } from '@react-navigation/native';
+import { useScreenFocus } from '../components/ChantContext';
 import { type ReactNode, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
@@ -236,7 +236,7 @@ function DayDetails({ iso, day }: { iso: string; day: Day | undefined }) {
 }
 
 export function CalendarScreen({ date, onOpenDay, onBack, dayColor, onNavigate, mode, onToggleMode }: CalendarScreenProps) {
-	const isScreenFocused = useIsFocused();
+	const isScreenFocused = useScreenFocus();
 	const today = todayIso();
 	const [shown, setShown] = useState<YearMonth>(() => monthOf(date));
 	const [focusedIso, setFocusedIso] = useState(() => focusIsoFor(monthOf(date), date));

@@ -5,3 +5,7 @@
 # React Router
 /.react-router/
 /build/
+
+# Optional local audio (never committed to git)
+/public/audio
+/public/chant.json

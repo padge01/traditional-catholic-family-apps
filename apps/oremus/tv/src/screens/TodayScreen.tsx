@@ -1,4 +1,4 @@
-import { useIsFocused } from '@react-navigation/native';
+import { useScreenFocus } from '../components/ChantContext';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
@@ -57,7 +57,7 @@ export function TodayScreen({
 	mode,
 	onToggleMode
 }: TodayScreenProps) {
-	const isScreenFocused = useIsFocused();
+	const isScreenFocused = useScreenFocus();
 	const [day, setDay] = useState<Day | null>(null);
 	const [nextDay, setNextDay] = useState<Day | null>(null);
 	const [art, setArt] = useState<Picture | null>(null);

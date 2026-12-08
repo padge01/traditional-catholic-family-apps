@@ -3,6 +3,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import { View } from 'react-native';
 import type { RosarySetId } from '@oremus/content/rosary';
 import { audioTrackUri, formatAudioTime, type RosaryVoice } from '../audio';
+import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
@@ -36,6 +37,10 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 	const player = useAudioPlayer({ uri }, { updateInterval: 500 });
 	const status = useAudioPlayerStatus(player);
 	const lastUriRef = useRef(uri);
+	const chant = useChant();
+
+	// Mutually exclusive audio focus: starting Chant pauses Rosary, and starting Rosary pauses Chant.
+	useEffect(() => chant.registerForegroundPauser(() => player.pause()), [chant, player]);
 
 	useImperativeHandle(
 		ref,
@@ -71,8 +76,12 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 	}, [current, status.playing, onTimeUpdate]);
 
 	const togglePlay = () => {
-		if (status.playing) player.pause();
-		else player.play();
+		if (status.playing) {
+			player.pause();
+		} else {
+			chant.pause();
+			player.play();
+		}
 	};
 
 	const seekBy = (delta: number) => {

@@ -26,6 +26,7 @@ import {
 	type RosaryAudioCatalog,
 	type VoiceCues
 } from '../audio';
+import { useScreenFocus } from '../components/ChantContext';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
 import { PaperBackground } from '../components/Paper';
@@ -317,7 +318,8 @@ export function RosaryScreen({
 	mode,
 	onToggleMode
 }: RosaryScreenProps) {
-	const isScreenFocused = useIsFocused();
+	const isRouteFocused = useIsFocused();
+	const isScreenFocused = useScreenFocus();
 	const [userSetId, setUserSetId] = useState<RosarySetId | null>(null);
 	const setId = userSetId ?? initialSet;
 	const [lang, setLang] = useState<Lang>('en');
@@ -679,7 +681,7 @@ export function RosaryScreen({
 									ref={audioRef}
 									voice={activeVoice}
 									setId={setId}
-									isActive={isScreenFocused}
+									isActive={isRouteFocused}
 									synced={Boolean(setCues)}
 									extraLabel={extraLabel}
 									onTimeUpdate={handleAudioTimeUpdate}
