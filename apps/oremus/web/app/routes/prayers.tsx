@@ -17,6 +17,7 @@ import { Switch } from '~/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { day } from '~/lib/content';
 import { dateFrom, today } from '~/lib/dates';
+import { TO_TOP } from '~/lib/page-scroll';
 import { cn } from '~/lib/utils';
 import type { Route } from './+types/prayers';
 
@@ -337,6 +338,7 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 					<Link
 						to={prayerUrl({ date, category, id: prev.id })}
 						replace
+						state={TO_TOP}
 						aria-label={`Previous: ${prev.title}`}
 						className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'h-11 max-w-full min-w-0 gap-2 px-3.5 text-base text-foreground')}
 					>
@@ -346,6 +348,7 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 					<Link
 						to={prayerUrl({ date, category, id: next.id })}
 						replace
+						state={TO_TOP}
 						className={cn(buttonVariants({ variant: 'default', size: 'lg' }), 'ml-auto h-11 max-w-full min-w-0 gap-2 px-3.5 text-base')}
 					>
 						<span className="truncate">Next: {next.title}</span>

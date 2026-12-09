@@ -106,7 +106,7 @@ for (const width of [320, 390]) {
 		await page.getByRole('button', { name: /1 of 13.*Opening prayers/ }).click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Litany' }).click();
 		await expect(page.locator('#litany')).toBeVisible();
-		expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+		expect(await page.evaluate(() => document.getElementById('page')!.scrollWidth <= document.getElementById('page')!.clientWidth)).toBe(true);
 	});
 }
 

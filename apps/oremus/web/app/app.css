@@ -121,6 +121,9 @@
       font-size: 112.5%;
     }
     -webkit-font-smoothing: none;
+  }
+  /* The page's frame (root.tsx), where the page scrolls: the window itself never does. */
+  #page {
     /* No scrollbar is drawn (the page still scrolls by wheel, touch and keys), so no page is narrower than another and
        nothing moves sideways between them, and the header's and rail's gold lines run edge to edge. */
     scrollbar-width: none;

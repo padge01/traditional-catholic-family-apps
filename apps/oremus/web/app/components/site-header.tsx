@@ -11,6 +11,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '~/components/ui/sheet';
 import { FIRST, LAST, iso, long, shift, short, today } from '~/lib/dates';
 import { titleSize } from '~/lib/feast-title';
+import { setEvening } from '~/lib/theme';
 import { COLORS, RANKS, feastName, seasonLabel } from '~/lib/liturgy';
 import { SECTIONS } from '~/lib/sections';
 import { cn } from '~/lib/utils';
@@ -75,14 +76,8 @@ function ThemeButton({ labelled = false }: { labelled?: boolean }) {
 	const [dark, setDark] = useState(false);
 	useEffect(() => setDark(document.documentElement.classList.contains('dark')), []);
 	const toggle = () => {
-		const next = !dark;
-		document.documentElement.classList.toggle('dark', next);
-		try {
-			localStorage.setItem('theme', next ? 'dark' : 'light');
-		} catch {
-			/* not remembered */
-		}
-		setDark(next);
+		setEvening(!dark);
+		setDark(!dark);
 	};
 	const label = dark ? 'Day pages' : 'Evening pages';
 	return labelled ? (

@@ -7,14 +7,14 @@ for (const width of [390, 1440]) {
 		await page.goto('/?date=2026-07-27');
 		const rail = page.getByRole('navigation', { name: /tomorrow/i });
 		await expect(rail.getByRole('link', { name: /Tomorrow.*Sts\. Nazarius/ })).toBeVisible();
-		await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+		await page.evaluate(() => document.getElementById('page')!.scrollTo(0, document.getElementById('page')!.scrollHeight));
 		const box = (await rail.boundingBox())!;
 		expect(Math.round(box.y + box.height)).toBe(800);
 		const end = await page.evaluate(() => [...document.querySelectorAll('main > div > *')].at(-1)!.getBoundingClientRect().bottom);
 		expect(end).toBeLessThanOrEqual(box.y);
 		expect((await page.locator('header').boundingBox())!.y).toBe(0);
 		// A page scrolled to its top starts below the header, not under it.
-		await page.evaluate(() => scrollTo(0, 0));
+		await page.evaluate(() => document.getElementById('page')!.scrollTo(0, 0));
 		const header = (await page.locator('header').boundingBox())!;
 		expect((await page.locator('main').boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
 	});
@@ -125,5 +125,37 @@ test('on a computer the story, the picture and the rail fit one screen with noth
 	await page.setViewportSize({ width: 1440, height: 814 });
 	await page.goto('/?date=2026-12-04');
 	await expect(page.getByRole('tabpanel')).toContainText('Today we remember');
-	expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBe(0);
+	expect(await page.evaluate(() => document.getElementById('page')!.scrollHeight - document.getElementById('page')!.clientHeight)).toBe(0);
+});
+
+// The window never scrolls (on an iPhone a scrolling window blurs the page under the status bar): the page scrolls in
+// its own frame, a new page opens at its top, and Back returns to where the page was left.
+test('the page scrolls in its frame, not the window, and Back returns to where it was', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 800 });
+	await page.goto('/?date=2026-07-27');
+	await expect(page.getByRole('tabpanel', { name: 'Story' })).toBeVisible();
+	await page.mouse.move(195, 400);
+	await page.mouse.wheel(0, 500);
+	const frame = page.locator('#page');
+	await expect.poll(() => frame.evaluate((f) => f.scrollTop)).toBeGreaterThan(300);
+	expect(await page.evaluate(() => scrollY)).toBe(0);
+	// The keys that scroll a page still scroll it, before anything has been pressed or clicked.
+	await page.goto('/?date=2026-07-27');
+	await expect(page.getByRole('tabpanel', { name: 'Story' })).toBeVisible();
+	await page.keyboard.press('PageDown');
+	await expect.poll(() => frame.evaluate((f) => f.scrollTop)).toBeGreaterThan(300);
+	await page.mouse.wheel(0, 500);
+	// Where the wheel came to rest.
+	let left = -1;
+	for (let now = await frame.evaluate((f) => f.scrollTop); now !== left; now = await frame.evaluate((f) => f.scrollTop)) {
+		left = now;
+		await page.waitForTimeout(200);
+	}
+	expect(left).toBeGreaterThan(300);
+	await page.getByRole('link', { name: /Tomorrow/ }).click();
+	await expect(page).toHaveURL(/2026-07-28/);
+	await expect.poll(() => frame.evaluate((f) => f.scrollTop)).toBe(0);
+	await page.goBack();
+	await expect(page).toHaveURL(/2026-07-27/);
+	await expect.poll(() => frame.evaluate((f) => f.scrollTop)).toBe(left);
 });

@@ -39,7 +39,7 @@ for (const scheme of ['light', 'dark'] as const)
 			await expect(great.getByRole('link', { name: /Immaculate Conception/ })).toBeVisible();
 			await expect(great.getByRole('link', { name: /Christmas|Nativity/ }).first()).toBeVisible();
 
-			const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+			const sideways = await page.evaluate(() => document.getElementById('page')!.scrollWidth - document.getElementById('page')!.clientWidth);
 			expect(sideways).toBe(0);
 			const days = page.locator('#main ol > li');
 			await expect(days).toHaveCount(31);

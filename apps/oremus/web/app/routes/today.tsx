@@ -106,7 +106,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 	const mysteries = mysteriesFor(date, d.season);
 
 	return (
-		<main id="main" className="mx-auto mb-rail grid max-w-[40rem] gap-x-14 gap-y-8 px-4 pt-6 pb-16 sm:px-6 wide:max-w-6xl wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] wide:py-0">
+		<main id="main" className="mx-auto grid max-w-[40rem] gap-x-14 gap-y-8 px-4 pt-6 pb-[calc(4rem+var(--spacing-rail))] sm:px-6 wide:max-w-6xl wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] wide:pt-0 wide:pb-[calc(var(--spacing-rail)+3px)]">
 			{/* On a computer the picture holds still, centred between the header and the rail, while the reading beside it
 			    scrolls. Its column is exactly that space, kept in place (sticky) all the way down. */}
 			{art && (
@@ -143,7 +143,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 				</div>
 			)}
 
-			<div className="flex min-w-0 max-w-[64ch] flex-col gap-6 wide:py-10">
+			<div className="flex min-w-0 max-w-[64ch] flex-col gap-6 wide:pt-10">
 				{d.title && <p className="-mb-2 font-heading text-[1.375rem] leading-tight text-muted-foreground">{d.title}</p>}
 				<JesseTreeLink date={date} />
 				{/* The day opens on the children's story and what to look for in the picture; the Gospel and Collect of the day's
@@ -234,8 +234,8 @@ function JesseTreeLink({ date }: { date: string }) {
 
 /**
  * Kept at the foot of the screen under a gold rule like the header's: the Rosary of the day, and tomorrow's feast (its
- * colour named, never only shown). On a phone the button says only "Rosary", so both fit. The page keeps the rail's
- * height free at its end (mb-rail), so nothing is left behind it.
+ * colour named, never only shown). On a phone the button says only "Rosary", so both fit. The page's padding at its end
+ * is the rail's height and more, so the page can always scroll clear of it (e2e/today.spec.ts).
  */
 function BottomRail({ date, next, mysteries }: { date: string; next: Day | undefined; mysteries: Mysteries }) {
 	return (

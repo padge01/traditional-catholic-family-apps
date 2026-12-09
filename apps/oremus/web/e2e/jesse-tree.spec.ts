@@ -99,7 +99,7 @@ test('on a phone the day button opens all 25 days in a sheet', async ({ page }) 
 	await expect(page.getByRole('heading', { level: 2, name: /The Nativity/ })).toBeVisible();
 	// The last day ends on the way back to the day.
 	await expect(page.getByRole('link', { name: 'Back to the day' })).toHaveAttribute('href', '/?date=2026-12-04');
-	expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+	expect(await page.evaluate(() => document.getElementById('page')!.scrollWidth - document.getElementById('page')!.clientWidth)).toBeLessThanOrEqual(1);
 });
 
 test('pressing the painting opens it full screen', async ({ page }) => {

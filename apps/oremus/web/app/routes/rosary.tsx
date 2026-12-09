@@ -26,6 +26,7 @@ import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { day } from '~/lib/content';
 import { dateFrom, today } from '~/lib/dates';
 import { mysteriesFor } from '~/lib/liturgy';
+import { pageScroller } from '~/lib/page-scroll';
 import { cn } from '~/lib/utils';
 import type { Route } from './+types/rosary';
 
@@ -549,9 +550,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 			const el = partTopRef.current;
 			if (!el) return;
 			const headerH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0;
-			if (el.getBoundingClientRect().top < headerH) {
-				window.scrollTo({ top: Math.max(0, window.scrollY + el.getBoundingClientRect().top - headerH - 16), behavior: 'auto' });
-			}
+			if (el.getBoundingClientRect().top < headerH) pageScroller()?.scrollBy({ top: el.getBoundingClientRect().top - headerH - 16 });
 		});
 	};
 

@@ -50,7 +50,7 @@ test.describe('Prayers', () => {
 		await page.goto('/prayers');
 		await expect(page.getByRole('heading', { name: 'Daily Prayers', level: 2 })).toBeVisible();
 		await expect(page.locator('main section img')).toHaveCount(20);
-		const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+		const overflow = await page.evaluate(() => document.getElementById('page')!.scrollWidth - document.getElementById('page')!.clientWidth);
 		expect(overflow).toBeLessThanOrEqual(1);
 		expect(errors).toEqual([]);
 	});
