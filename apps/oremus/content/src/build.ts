@@ -5,14 +5,14 @@
  *   stories.json           the children's stories, by feast and by season (the build stops if a day would have none)
  *   missal/<id>.json       each distinct Mass, Latin beside English, from Divinum Officium (see src/missal.ts)
  *   pictures.json          the day pictures' titles, artists and notes
- *   ../media/rosary/<file> each mystery's painting, from media/rosary/
- *   ../media/jesse-tree/<file> each Jesse Tree day's painting, from media/jesse-tree/
- *   ../media/<file>        each picture the calendar uses, copied from media/ (the build stops if one is missing or not the size its record gives)
+ *
+ * and checks every picture the calendar, the Rosary, the Jesse Tree and the Prayers name is in media/ at the size its
+ * record gives (the build stops if not). The site serves media/ itself, as /media (web/scripts/link-pictures.mjs).
  *
  * The SSPX answers are cached in data/ordo/ so a rebuild needs no network: delete a year's file to fetch it again.
  *   YEARS=2026-2040 pnpm content
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { imageSize } from 'image-size';
@@ -144,9 +144,8 @@ writeFileSync(join(out, 'stories.json'), JSON.stringify(stories));
 const unread = Object.keys(stories.feasts).filter((feast) => !storied.has(feast));
 if (unread.length) console.log(`Stories no day reads, for no feast bears their name:\n  ${unread.join('\n  ')}`);
 
-// The pictures themselves: only those the calendar uses, and every one of them at the size its record gives, so a
-// thumbnail never stands in for the real picture.
-const media = join(root, '../web/public/media');
+// The pictures themselves: every one the calendar uses, at the size its record gives, so a thumbnail never stands in
+// for the real picture.
 const missing = Object.values(pictures).filter((p) => !existsSync(join(root, 'media', p.file)));
 if (missing.length) throw new Error(`pictures missing from content/media: ${missing.map((p) => p.file).join(', ')}`);
 const wrong = Object.values(pictures).flatMap((p) => {
@@ -154,11 +153,6 @@ const wrong = Object.values(pictures).flatMap((p) => {
 	return width === p.w && height === p.h ? [] : [`${p.file} is ${width}×${height}, not ${p.w}×${p.h}`];
 });
 if (wrong.length) throw new Error(`pictures the wrong size: ${wrong.join(', ')}`);
-rmSync(media, { recursive: true, force: true });
-for (const p of Object.values(pictures)) {
-	mkdirSync(dirname(join(media, p.file)), { recursive: true });
-	copyFileSync(join(root, 'media', p.file), join(media, p.file));
-}
 console.log('pictures', Object.keys(pictures).length);
 
 // The Rosary's paintings, one for each mystery, checked against the sizes the mysteries give.
@@ -170,8 +164,6 @@ const unlikePaintings = paintings.flatMap((m) => {
 	return width === m.w && height === m.h ? [] : [`${m.art} is ${width}×${height}, not ${m.w}×${m.h}`];
 });
 if (unlikePaintings.length) throw new Error(`Rosary paintings: ${unlikePaintings.join(', ')}`);
-mkdirSync(join(media, 'rosary'), { recursive: true });
-for (const m of paintings) copyFileSync(join(root, 'media/rosary', m.art), join(media, 'rosary', m.art));
 console.log('Rosary paintings', paintings.length);
 
 // The Jesse Tree's paintings, one for each day of December 1 to 25, checked against the sizes the days give.
@@ -182,11 +174,9 @@ const unlikeJesse = JESSE_TREE.flatMap((d) => {
 	return width === d.w && height === d.h ? [] : [`${d.art} is ${width}×${height}, not ${d.w}×${d.h}`];
 });
 if (unlikeJesse.length) throw new Error(`Jesse Tree paintings: ${unlikeJesse.join(', ')}`);
-mkdirSync(join(media, 'jesse-tree'), { recursive: true });
-for (const d of JESSE_TREE) copyFileSync(join(root, 'media/jesse-tree', d.art), join(media, 'jesse-tree', d.art));
 console.log('Jesse Tree paintings', JESSE_TREE.length);
 
-// The Prayers' paintings: verify every referenced painting's dimensions, and copy unique ones from media/prayers/.
+// The Prayers' paintings, checked against the sizes the prayers give.
 const allPrayers = [...FAMILY_PRAYERS, REGINA_CAELI];
 const unlikePrayers = allPrayers.flatMap((p) => {
 	const file = join(root, 'media', p.art);
@@ -195,12 +185,4 @@ const unlikePrayers = allPrayers.flatMap((p) => {
 	return width === p.w && height === p.h ? [] : [`${p.art} is ${width}×${height}, not ${p.w}×${p.h}`];
 });
 if (unlikePrayers.length) throw new Error(`Prayer paintings: ${unlikePrayers.join(', ')}`);
-let copiedPrayerPaintings = 0;
-for (const p of allPrayers) {
-	if (!p.art.startsWith('prayers/')) continue;
-	const dst = join(media, p.art);
-	mkdirSync(dirname(dst), { recursive: true });
-	copyFileSync(join(root, 'media', p.art), dst);
-	copiedPrayerPaintings++;
-}
-console.log('Prayer paintings', allPrayers.length, `(${copiedPrayerPaintings} unique)`);
+console.log('Prayer paintings', allPrayers.length);

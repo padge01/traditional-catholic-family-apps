@@ -15,6 +15,8 @@ import { availableChantTracks } from '@oremus/content/chant';
 
 const tvRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const webPublic = join(tvRoot, '../web/public');
+// The built content and the gilded initials from the website's public folder; the pictures from their source folder.
+const SOURCES = { content: join(webPublic, 'content'), media: join(tvRoot, '../content/media'), initials: join(webPublic, 'initials') };
 const stageRoot = join(tvRoot, '.native-assets', 'oremus');
 
 function copyTree(src, dst) {
@@ -32,8 +34,7 @@ function copyTree(src, dst) {
 rmSync(stageRoot, { recursive: true, force: true });
 mkdirSync(stageRoot, { recursive: true });
 
-for (const folder of ['content', 'media', 'initials']) {
-	const src = join(webPublic, folder);
+for (const [folder, src] of Object.entries(SOURCES)) {
 	if (!existsSync(src)) {
 		throw new Error(`Missing ${src}. Run \`pnpm oremus:content\` before staging native TV assets.`);
 	}

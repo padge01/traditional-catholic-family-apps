@@ -10,9 +10,8 @@ node_modules
 apps/*/web/public/media
 apps/*/web/public/content
 apps/*/web/public/audio
-# Oremus's content and pictures are built on the Mac and go in with its site (apps/oremus/web/Dockerfile).
+# Oremus's built content is in git and goes in with its site (apps/oremus/web/Dockerfile).
 !apps/oremus/web/public/content
-!apps/oremus/web/public/media
 apps/*/content/.cache
 apps/*/tv/public
 .DS_Store

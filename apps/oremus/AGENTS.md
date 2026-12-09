@@ -30,8 +30,9 @@ apps/oremus/roku/      (to come) Roku channel, reading the same content
 
 ```bash
 pnpm install
-pnpm oremus:content    # rebuild web/public/content (YEARS=2026-2040; SSPX answers cached in content/data/ordo)
-                       # needs git and perl: clones Divinum Officium into content/.cache on first run (~2 min)
+pnpm oremus:content    # rebuild web/public/content, which is in git (YEARS=2026-2040; SSPX answers cached in
+                       # content/data/ordo); needs git and perl: clones Divinum Officium into content/.cache on
+                       # first run (~2 min). Pictures stay in content/media; the site links them as /media.
 pnpm oremus:dev        # website on http://localhost:5173
 pnpm oremus:typecheck
 pnpm oremus:test       # unit tests (Vitest) for web/app/lib and content/src

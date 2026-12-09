@@ -3,9 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/link-audio.mjs",
+    "prebuild": "node scripts/link-pictures.mjs && node scripts/link-audio.mjs",
     "build": "react-router build",
-    "predev": "node scripts/link-audio.mjs",
+    "predev": "node scripts/link-pictures.mjs && node scripts/link-audio.mjs",
     "dev": "react-router dev",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
