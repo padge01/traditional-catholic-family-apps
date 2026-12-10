@@ -104,7 +104,7 @@ test("the day opens on the children's story and what to look for; the Gospel and
 	const story = page.getByRole('tabpanel', { name: 'Story' });
 	const gospel = page.getByRole('tabpanel', { name: 'Gospel' });
 	await expect(page.getByRole('tab', { name: 'Story' })).toHaveAttribute('aria-selected', 'true');
-	await expect(story).toContainText('Today we remember St. Peter Chrysologus');
+	await expect(story).toContainText('St. Peter Chrysologus was the bishop of Ravenna');
 	await expect(story).toContainText('Look closely:');
 	await expect(gospel).toHaveCount(0);
 	await page.getByRole('tab', { name: 'Gospel' }).click();
@@ -123,11 +123,20 @@ test("a weekday of Advent tells its Sunday's Gospel story, in any year, and a ne
 	await expect(page.getByRole('tabpanel')).toContainText('St. John the Baptist sent friends to ask Jesus');
 });
 
-test('on a computer the story, the picture and the rail fit one screen with nothing to scroll', async ({ page }) => {
+// The longest stories run to five lines, so the day's details below them may need a scroll; the story, what to look
+// for in the picture, and the picture itself never do.
+test('on a computer the story, what to look for and the picture fit above the rail without scrolling', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 814 });
-	await page.goto('/?date=2026-12-04');
-	await expect(page.getByRole('tabpanel')).toContainText('Today we remember');
-	expect(await page.evaluate(() => document.getElementById('page')!.scrollHeight - document.getElementById('page')!.clientHeight)).toBe(0);
+	for (const date of ['2026-12-04', '2026-07-25']) {
+		await page.goto(`/?date=${date}`);
+		const story = page.getByRole('tabpanel', { name: 'Story' });
+		await expect(story).toContainText('Look closely:');
+		const rail = (await page.getByRole('navigation', { name: /tomorrow/i }).boundingBox())!.y;
+		const look = (await story.getByText('Look closely:').locator('..').boundingBox())!;
+		const picture = (await page.locator('figure img').boundingBox())!;
+		expect(look.y + look.height).toBeLessThanOrEqual(rail);
+		expect(picture.y + picture.height).toBeLessThanOrEqual(rail);
+	}
 });
 
 // The window never scrolls (on an iPhone a scrolling window blurs the page under the status bar): the page scrolls in

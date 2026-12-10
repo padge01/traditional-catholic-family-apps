@@ -7,8 +7,8 @@ import { storyOf, sundayOf } from './stories.ts';
 const stories = v.parse(Stories, JSON.parse(readFileSync(new URL('../data/day-stories.json', import.meta.url), 'utf8')));
 
 test('a feast with a story of its own has it in any season', () => {
-	expect(storyOf(stories, { feast: 'St. Peter Chrysologus', season: 'adventus' })).toMatch(/^Today we remember St\. Peter Chrysologus/);
-	expect(storyOf(stories, { feast: 'St. Peter Chrysologus', season: 'postpentecosten' })).toMatch(/^Today we remember St\. Peter Chrysologus/);
+	expect(storyOf(stories, { feast: 'St. Peter Chrysologus', season: 'adventus' })).toMatch(/^St\. Peter Chrysologus was the bishop of Ravenna/);
+	expect(storyOf(stories, { feast: 'St. Peter Chrysologus', season: 'postpentecosten' })).toBe(stories.feasts['St. Peter Chrysologus']);
 });
 
 test("a weekday that says its Sunday's Mass again tells its Sunday's story, so each week of Advent has its own", () => {
@@ -29,12 +29,21 @@ test("a weekday that says its Sunday's Mass again tells its Sunday's story, so e
 
 test("any other day has its season's story", () => {
 	expect(storyOf(stories, { feast: 'Feria II after Ash Wednesday', season: 'quadragesimae' })).toBe(stories.seasons.quadragesimae);
-	expect(storyOf(stories, { feast: 'St. Leo the Great', season: 'paschatis' })).toMatch(/^It is bright Eastertide/);
+	expect(storyOf(stories, { feast: 'A saint with no story yet', season: 'paschatis' })).toMatch(/^It is bright Eastertide/);
 });
 
 test('the days between the Ascension and Pentecost are still Eastertide, and the week of Pentecost is Pentecost', () => {
-	expect(storyOf(stories, { feast: 'Feria V after the Ascension', season: 'ascensionis' })).toMatch(/Eastertide/);
-	expect(storyOf(stories, { feast: 'Thursday after Pentecost', season: 'pentecostes' })).toMatch(/Holy Ghost/);
+	expect(storyOf(stories, { feast: 'A saint with no story yet', season: 'ascensionis' })).toMatch(/went up into Heaven/);
+	expect(storyOf(stories, { feast: 'A saint with no story yet', season: 'pentecostes' })).toMatch(/Holy Ghost/);
+});
+
+test('no two days tell the same story, except Pentecost and its octave', () => {
+	const seen = new Map<string, string>();
+	for (const [key, story] of [...Object.entries(stories.seasons), ...Object.entries(stories.feasts)]) {
+		if (key === 'Pentecost Sunday') continue;
+		expect(seen.get(story), `${key} repeats ${seen.get(story)}`).toBeUndefined();
+		seen.set(story, key);
+	}
 });
 
 test('a season the stories do not know has none', () => {
