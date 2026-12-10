@@ -116,9 +116,11 @@ test("the day opens on the children's story and what to look for; the Gospel and
 	await expect(page.getByRole('tab', { name: 'Story' })).toBeFocused();
 });
 
-test('a day with no story of its own has its season\'s, in any year', async ({ page }) => {
+test("a weekday of Advent tells its Sunday's Gospel story, in any year, and a new week a new one", async ({ page }) => {
 	await page.goto('/?date=2034-12-05');
-	await expect(page.getByRole('tabpanel')).toContainText('It is Advent');
+	await expect(page.getByRole('tabpanel')).toContainText('He will come again on the clouds');
+	await page.goto('/?date=2034-12-12');
+	await expect(page.getByRole('tabpanel')).toContainText('St. John the Baptist sent friends to ask Jesus');
 });
 
 test('on a computer the story, the picture and the rail fit one screen with nothing to scroll', async ({ page }) => {

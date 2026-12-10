@@ -12,7 +12,8 @@ export interface ToggleOption<T extends string> {
 /**
  * Joined segmented chooser built on `@rn-primitives/toggle-group` + `react-tv-space-navigation`.
  * Uses `SpatialNavigationNode isFocusable` so `@rn-primitives/toggle-group`'s own button stays the single interactive element.
- * Active choice uses both rubric fill AND a dot marker so colour is never the only sign.
+ * The chosen one is filled AND carries a dot, so colour is never the only sign. Every choice keeps the dot's space and a
+ * 2px ring's space, so nothing changes width or shifts when the choice or the focus moves.
  */
 export function ToggleGroup<T extends string>({
 	options,
@@ -37,13 +38,11 @@ export function ToggleGroup<T extends string>({
 				if (next) onValueChange(next as T);
 			}}
 			accessibilityLabel={accessibilityLabel}
-			className={cn('flex-row items-center rounded-md border border-border bg-card', className)}
+			className={cn('flex-row items-center self-start rounded-md border border-border bg-card p-[3px]', className)}
 		>
-			<SpatialNavigationView direction="horizontal">
-				{options.map((opt, idx) => {
+			<SpatialNavigationView direction="horizontal" style={{ gap: 3 }}>
+				{options.map((opt) => {
 					const selected = opt.value === value;
-					const first = idx === 0;
-					const last = idx === options.length - 1;
 					return (
 						<SpatialNavigationNode key={opt.value} isFocusable onSelect={() => onValueChange(opt.value)}>
 							{({ isFocused }) => (
@@ -52,16 +51,13 @@ export function ToggleGroup<T extends string>({
 									focusable={false}
 									accessibilityLabel={opt.label}
 									className={cn(
-										'flex-row items-center gap-1.5 border-2 border-transparent',
-										compact ? 'px-3.5 py-1.5' : 'px-4 py-2',
-										!first && 'border-l border-l-border',
-										first && 'rounded-l-[5px]',
-										last && 'rounded-r-[5px]',
+										'flex-row items-center gap-1.5 rounded-[4px] border-2',
+										compact ? 'px-3 py-1' : 'px-3.5 py-1.5',
 										selected ? 'bg-primary' : isFocused ? 'bg-focus-bg' : 'bg-transparent',
-										isFocused && 'border-ring'
+										isFocused ? 'border-ring' : 'border-transparent'
 									)}
 								>
-									{selected && <View className="h-1.5 w-1.5 rounded-full bg-primary-foreground" />}
+									<View className={cn('h-1.5 w-1.5 rounded-full bg-primary-foreground', !selected && 'opacity-0')} />
 									<Text
 										className={cn(
 											compact ? 'text-[17px]' : 'text-[18px]',

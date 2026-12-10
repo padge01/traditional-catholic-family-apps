@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Initial } from '~/components/missal-text';
 import { PixelIcon } from '~/components/pixel-icon';
+import { PrayerSoundButton } from '~/components/prayer-sound';
 import { Button, buttonVariants } from '~/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '~/components/ui/dialog';
 import { Switch } from '~/components/ui/switch';
@@ -330,8 +331,10 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 					</h3>
 					<Painting key={active.art} prayer={active} className="[--frame-h:48dvh] wide:hidden" />
 					<p className="text-base text-muted-foreground">{active.note}</p>
+					{active.sound && <PrayerSoundButton key={active.id} sound={active.sound} />}
 					<PrayerWords text={active[lang]} lang={lang} />
 					<p className="-mt-1 hidden text-base text-muted-foreground wide:block">{active.artCredit}</p>
+					{active.sound && <p className="-mt-3 text-sm text-muted-foreground">{active.sound.credit}</p>}
 				</section>
 
 				<nav aria-label="Step through the prayers" className="flex flex-wrap items-center justify-between gap-3 border-t pt-6">

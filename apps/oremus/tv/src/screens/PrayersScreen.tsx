@@ -27,6 +27,7 @@ import { TVDialog } from '../components/ui/dialog';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { ToggleGroup, type ToggleOption } from '../components/ui/toggle-group';
+import { PrayerSoundButton } from '../components/PrayerSoundButton';
 import { prayerMediaUri } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
@@ -187,7 +188,7 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	const activeIdx = openId ? visiblePrayers.findIndex((p) => p.id === openId) : -1;
 	const active: FamilyPrayer | null = activeIdx >= 0 ? visiblePrayers[activeIdx] : null;
 
-	const reservedRows = active ? (active.seasonNote ? 1 : 0) + (active.note.length > 56 ? 1 : 0) : 0;
+	const reservedRows = active ? (active.seasonNote ? 1 : 0) + (active.note.length > 56 ? 1 : 0) + (active.sound ? 1 : 0) : 0;
 	const pages = useMemo(
 		() => (active ? paginatePrayerText(active[lang], { reservedRows }) : []),
 		[active, lang, reservedRows]
@@ -430,6 +431,15 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 									</View>
 
 									<Text className="text-[18px] leading-[25px] text-muted-foreground">{active.note}</Text>
+
+									{active.sound ? (
+										<View className="flex-row items-center gap-4">
+											<PrayerSoundButton key={active.id} sound={active.sound} />
+											<Text numberOfLines={2} className="flex-1 text-[14px] leading-[18px] text-muted-foreground">
+												{active.sound.credit}
+											</Text>
+										</View>
+									) : null}
 
 									<Separator />
 

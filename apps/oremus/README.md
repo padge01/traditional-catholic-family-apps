@@ -75,6 +75,10 @@ pnpm oremus:e2e        # browser tests, in Chrome
   and the institution that holds it are shown beneath it, and listed in `content/data/day-pictures.json`. The Rosary,
   Jesse Tree and Prayers paintings are credited in `content/src`. Some holders, such as the BnF (Gallica), ask for
   credit or set terms of their own for reuse.
+- **The Angelus bells** (`content/media/sounds/angelus-bells.mp3`) are the Angelus rung at St. Mary in Lyskirchen,
+  Cologne, recorded by Andreasdz. and shared on
+  [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Angelusl%C3%A4uten_Beispiel.ogg) under
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); converted to MP3, otherwise unchanged.
 - **The fonts** are Jacquard 24, by Sarah Cadigan-Fried, under the SIL Open Font License, and Alagard, by Hewett
   Tsoi.
 - **The children's stories**, the "Look closely" notes and the captions were written for Oremus, under the repository's

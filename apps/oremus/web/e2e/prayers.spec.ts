@@ -54,4 +54,27 @@ test.describe('Prayers', () => {
 		expect(overflow).toBeLessThanOrEqual(1);
 		expect(errors).toEqual([]);
 	});
+
+	test('the Angelus rings its bells, and the button says when they are ringing', async ({ page }) => {
+		const errors: string[] = [];
+		page.on('pageerror', (e) => errors.push(String(e)));
+		page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+
+		await page.goto('/prayers?id=angelus&date=2026-12-10');
+		await expect(page.getByRole('heading', { name: 'The Angelus', level: 2 })).toBeVisible();
+		const ring = page.getByRole('button', { name: 'Ring the bells' });
+		await ring.click();
+		const stop = page.getByRole('button', { name: 'Stop the bells' });
+		await expect(stop).toBeVisible();
+		await expect(stop).toHaveAttribute('aria-pressed', 'true');
+		await stop.click();
+		await expect(page.getByRole('button', { name: 'Ring the bells' })).toBeVisible();
+		await expect(page.getByText(/Angelus bells of St\. Mary in Lyskirchen/)).toBeVisible();
+
+		// A prayer without a recording has no such button.
+		await page.goto('/prayers?id=guardian-angel&date=2026-12-10');
+		await expect(page.getByRole('heading', { name: 'Guardian Angel', level: 2 })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Ring the bells' })).toHaveCount(0);
+		expect(errors).toEqual([]);
+	});
 });

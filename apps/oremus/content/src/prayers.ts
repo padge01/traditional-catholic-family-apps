@@ -25,9 +25,25 @@ export interface FamilyPrayer {
 	artCredit: string;
 	/** Plain family note explaining when/why we pray it (never set out as a prayer itself). */
 	note: string;
+	/** A recording to play with the prayer, path relative to `media/` (the Angelus bells). */
+	sound?: PrayerSound;
 	en: string;
 	la: string;
 }
+
+export interface PrayerSound {
+	file: string;
+	/** What the button says, e.g. "Ring the bells". */
+	label: string;
+	credit: string;
+}
+
+/** The Angelus as rung in the Rhineland: three strokes, three times, then the bells in full. */
+export const ANGELUS_BELLS: PrayerSound = {
+	file: 'sounds/angelus-bells.mp3',
+	label: 'Ring the bells',
+	credit: 'Angelus bells of St. Mary in Lyskirchen, Cologne · recorded by Andreasdz., CC BY-SA 3.0'
+};
 
 export const PRAYER_CATEGORIES: { id: 'all' | PrayerCategory; label: string }[] = [
 	{ id: 'all', label: 'All' },
@@ -127,6 +143,7 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 		h: 804,
 		artCredit: 'Jean-François Millet · The Angelus',
 		note: 'When the bells ring, we pause to remember the Angel visiting Mary.',
+		sound: ANGELUS_BELLS,
 		en: asText(AFTER_ROSARY.angelus, 'en'),
 		la: asText(AFTER_ROSARY.angelus, 'la')
 	},
@@ -314,6 +331,7 @@ export const REGINA_CAELI: FamilyPrayer = {
 	h: 1400,
 	artCredit: 'Carl Bloch · The Resurrection',
 	note: 'In Eastertide we rejoice with Our Lady, because her Son is risen.',
+	sound: ANGELUS_BELLS,
 	en: asText(AFTER_ROSARY.reginaCaeli, 'en'),
 	la: asText(AFTER_ROSARY.reginaCaeli, 'la')
 };
