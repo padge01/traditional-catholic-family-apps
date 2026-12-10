@@ -88,7 +88,7 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 		art: 'rosary/joyful-1-annunciation.jpg',
 		w: 764,
 		h: 650,
-		artCredit: 'Fra Angelico · Annunciation (Prado)',
+		artCredit: 'Fra Angelico · The Annunciation (Museo Diocesano, Cortona)',
 		note: 'The very first greeting the Angel Gabriel brought to Our Lady.',
 		en: 'Hail Mary, full of grace, the Lord is with thee;\nblessed art thou among women,\nand blessed is the fruit of thy womb, Jesus.\n\nHoly Mary, Mother of God,\npray for us sinners, now and at the hour of our death.\nAmen.',
 		la: 'Ave María, grátia plena, Dóminus tecum.\nBenedícta tu in muliéribus,\net benedíctus fructus ventris tui, Jesus.\n\nSancta María, Mater Dei,\nora pro nobis peccatóribus, nunc, et in hora mortis nostræ.\nAmen.'
@@ -181,7 +181,7 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 		art: 'rosary/glorious-4-assumption.jpg',
 		w: 1280,
 		h: 2409,
-		artCredit: 'Titian · Assumption of the Virgin',
+		artCredit: 'Veronese · Assumption of the Virgin',
 		note: 'The oldest known prayer to Our Lady, prayed by Christians since the third century.',
 		en: 'We fly to thy patronage, O holy Mother of God;\ndespise not our petitions in our necessities,\nbut deliver us always from all dangers,\nO glorious and blessed Virgin. Amen.',
 		la: 'Sub tuum præsídium confúgimus, sancta Dei Génitrix;\nnostras deprecatiónes ne despícias in necessitátibus,\nsed a perículis cunctis líbera nos semper,\nVirgo gloriósa et benedícta. Amen.'
@@ -272,7 +272,7 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 		art: 'rosary/sorrowful-1-agony.jpg',
 		w: 1280,
 		h: 1534,
-		artCredit: 'Giovanni Bellini · Agony in the Garden',
+		artCredit: 'Carl Bloch · Gethsemane',
 		note: 'Telling God we are truly sorry for our sins and asking His grace to amend our lives.',
 		en: 'O my God, I am heartily sorry for having offended Thee,\nand I detest all my sins because of Thy just punishments,\nbut most of all because they offend Thee, my God,\nwho art all-good and deserving of all my love.\nI firmly resolve, with the help of Thy grace,\nto sin no more and to avoid the near occasions of sin. Amen.',
 		la: 'Deus meus, ex toto corde meo pænitet me ómnium meórum peccatórum,\neáque detéstor, quia peccándo non solum pœnas a te juste statútas proméritus sum,\nsed præsértim quia offéndi te, summum bonum,\nac dignum qui super ómnia diligáris.\nÍdeo fírmiter propóno, adjuvánte grátia tua,\nde cétero me non peccatúrum peccandíque occasiónes próximas fugitúrum. Amen.'

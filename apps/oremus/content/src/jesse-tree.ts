@@ -319,7 +319,7 @@ export const JESSE_TREE: JesseDay[] = v.parse(JesseTree, [
 		symbol: 'Little Lamb & Shell',
 		scripture: 'St. Matthew 3:3',
 		verse: 'For this is he that was spoken of by Isaias the prophet, saying: A voice of one crying in the desert, Prepare ye the way of the Lord, make straight his paths.',
-		story: 'Jesus’ cousin John lived out in the wild desert, wearing camel’s hair and telling everyone the happiest news: “Get ready! Jesus is coming very soon!” Look how gently young John holds his little lamb.',
+		story: 'Jesus’ cousin John lived out in the wild desert, wearing camel’s hair and telling everyone the happiest news: “Get ready! Jesus is coming very soon!” Look how his little lamb snuggles up beside him.',
 		lookFor: 'The little fuzzy lamb resting right beside young St. John.',
 		art: '21-john-baptist.jpg',
 		w: 1200,
@@ -360,7 +360,7 @@ export const JESSE_TREE: JesseDay[] = v.parse(JesseTree, [
 		scripture: 'Micheas 5:2',
 		verse: 'And thou, Bethlehem Ephrata, art a little one among the thousands of Juda: out of thee shall he come forth unto me that is to be the ruler in Israel.',
 		story: 'Tonight is Christmas Eve! Mary and Joseph travelled all the way to little Bethlehem to be counted, just as the emperor had ordered. The town was so full that there was no room for them at the inn—and tonight Baby Jesus will be born!',
-		lookFor: 'Can you find Mary in her blue cloak riding the donkey, with Joseph walking beside her into snowy Bethlehem?',
+		lookFor: 'They are small, near the bottom on the right: can you find Mary wrapped in her cloak on the donkey, and Joseph walking ahead of her into snowy Bethlehem?',
 		// commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_The_Numbering_at_Bethlehem_-_Google_Art_Project.jpg
 		art: '24-bethlehem.jpg',
 		w: 1600,

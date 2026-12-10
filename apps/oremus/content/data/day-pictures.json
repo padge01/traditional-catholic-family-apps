@@ -106,7 +106,7 @@
 			"by": "Master of the Chronique scandaleuse, about 1500",
 			"kept": "Poncher Hours. Los Angeles, J. Paul Getty Museum",
 			"caption": "Crowned with stars and hands joined, the Virgin stands amid a cloud of angels above Saint Barbara, holding a palm, and Saint Catherine, leaning on the sword of her martyrdom.",
-			"note": "The red and blue clouds are full of tiny angel faces. Find the green palm branch and the two gold crowns below.",
+			"note": "The red and blue clouds are full of tiny angel faces. Find the palm branch, the sword and the two gold crowns below.",
 			"w": 722,
 			"h": 1100
 		},
@@ -115,7 +115,7 @@
 			"title": "The Virgin and Child in a Garden",
 			"by": "Simon Bening",
 			"kept": "Triptych of the Virgin and Child",
-			"caption": "In the centre the Virgin holds the Child in an enclosed garden, surrounded by music-making angels; the wings show the Nativity and Jesus among the Doctors.",
+			"caption": "In the centre the Virgin holds the Child in an enclosed garden, surrounded by angels who play, read and offer a little bird, while Saint Joseph walks by the garden wall.",
 			"note": "One angel plays a harp and one holds a little bird. Can you spot the peacock by the garden wall?",
 			"w": 784,
 			"h": 1100
@@ -135,7 +135,7 @@
 			"title": "Christ before Annas",
 			"by": "Simon Bening, about 1525-1530",
 			"kept": "Prayer Book of Cardinal Albrecht of Brandenburg. Los Angeles, J. Paul Getty Museum",
-			"caption": "At night, by torchlight, the bound Christ is brought before the high priest Annas, while a servant raises his hand to strike him.",
+			"caption": "At night, by torchlight, the bound Christ is brought before the high priest Annas, while a servant lights the way with a torch.",
 			"note": "A black dog with a red collar trots across the floor. Can you find the blue flag with a moon and stars?",
 			"w": 738,
 			"h": 1100
@@ -215,7 +215,7 @@
 			"title": "The Circumcision",
 			"by": "Simon Bening, about 1525-1530",
 			"kept": "Prayer Book of Cardinal Albrecht of Brandenburg. Los Angeles, J. Paul Getty Museum",
-			"caption": "In a temple hung with blue curtains, the priest circumcises the Christ Child, held by the Virgin on a draped altar, before Saint Joseph and onlookers.",
+			"caption": "In a temple hung with blue curtains, the priest circumcises the Christ Child on a draped altar, before Saint Joseph and onlookers.",
 			"note": "Blue curtains hang all around. Can you find the lady with a long plait down her back?",
 			"w": 701,
 			"h": 1100
@@ -1036,7 +1036,7 @@
 			"by": "Limbourg Brothers, about 1411-1416",
 			"kept": "Très Riches Heures of the Duke of Berry. Chantilly, Musée Condé",
 			"caption": "Beneath the star and the singing angels, the eldest Magus kisses the foot of the Child seated on the Virgin’s lap, while the other two and their vast retinue await their turn.",
-			"note": "Angels sing from song sheets above the stable. Can you find the two spotted cats with red collars?",
+			"note": "Angels sing from song sheets above the stable. Can you find the three spotted hunting cats with red collars?",
 			"w": 762,
 			"h": 1100
 		},
@@ -1135,7 +1135,7 @@
 			"title": "The Dormition of the Virgin",
 			"by": "Master of Catherine of Cleves, about 1440",
 			"kept": "Hours of Catherine of Cleves. New York, The Morgan Library and Museum",
-			"caption": "The Apostles surround the bed of the dying Virgin; Saint Peter, in liturgical vestments, reads the prayers for the dying while Saint John places a candle in her hands.",
+			"caption": "The Apostles surround the bed of the dying Virgin; Saint Peter, vested as a bishop, holds out the candle to her while an apostle in red reads the prayers for the dying.",
 			"note": "Gold stars twinkle on the blue roof over the bed. Find the two friends peeking over the side.",
 			"w": 733,
 			"h": 1100
@@ -1295,7 +1295,7 @@
 			"title": "The Adoration of the Magi",
 			"by": "Master of Catherine of Cleves, about 1440",
 			"kept": "Hours of Catherine of Cleves. New York, The Morgan Library and Museum",
-			"caption": "Before the stable the eldest of the Magi kneels before the Child seated on the Virgin’s lap, while the other two point to the star; the border depicts a coral rosary, the star and a purse.",
+			"caption": "Before the stable the eldest of the Magi kneels before the Child seated on the Virgin’s lap, while the second points to the star and the youngest waits with his gift; the border depicts a coral rosary, the star and a purse.",
 			"note": "A long string of red beads runs round the page. Can you find the gold star, the cross and the blue purse?",
 			"w": 733,
 			"h": 1100
@@ -1305,7 +1305,7 @@
 			"title": "The Adoration of the Magi",
 			"by": "about 1400-1410",
 			"kept": "Book of hours. Los Angeles, J. Paul Getty Museum",
-			"caption": "Against a ground of golden scrolls the enthroned Virgin presents the Child to the eldest Magus, kneeling in a red cloak, while the other two point to the star.",
+			"caption": "Against a ground of golden scrolls the enthroned Virgin presents the Child to the eldest Magus, kneeling in a red cloak, while the second points to the star and the youngest waits with his gift.",
 			"note": "The oldest king has put his crown down on the grass. Find the star shining in a little blue circle.",
 			"w": 795,
 			"h": 1100
@@ -1356,7 +1356,7 @@
 			"by": "about 1250-1260",
 			"kept": "Wenceslaus Psalter. Los Angeles, J. Paul Getty Museum",
 			"caption": "Four medallions unfold the promise and its fulfilment: the tree springing from the sleeping Jesse, the Annunciation, the Nativity and the Annunciation to the Shepherds, framed by four prophets holding scrolls.",
-			"note": "Four men in round frames hold long white scrolls. Can you find the little bird at the very top?",
+			"note": "Four men in round frames hold long white scrolls. Can you find the little white dove perched on top of the tree?",
 			"w": 765,
 			"h": 1100
 		},
@@ -1555,7 +1555,7 @@
 			"title": "Elijah Calling Down Fire from Heaven",
 			"by": "Master of James IV of Scotland, about 1510-1520",
 			"kept": "Spinola Hours. Los Angeles, J. Paul Getty Museum",
-			"caption": "On Mount Carmel the prophet Elijah and the kneeling people see fire from heaven consume the bull offered on the altar; in the border, workmen cut stone and raise a building, probably Solomon’s Temple.",
+			"caption": "On Mount Carmel the prophet Elijah and the kneeling people see fire from heaven consume the bull offered on the altar; in the border, workmen cut stone and raise the Tower of Babel, as the words at the foot of the page say.",
 			"note": "Fire comes down from the sky onto the altar. Find the big wooden wheel and the builders on the ladders!",
 			"w": 783,
 			"h": 1100
@@ -1805,7 +1805,7 @@
 			"title": "The Virgin with a Carnation and Music-Making Angels",
 			"by": "Jean Poyer and workshop, about 1490-1500",
 			"kept": "Leaf from a book of hours. Minneapolis Institute of Art",
-			"caption": "Seated on a cushion, the Virgin offers the standing Child a carnation, a sign of love and a foreshadowing of the Passion, while angels play the lute, the bagpipe and the rebec.",
+			"caption": "Seated on a cushion, the Virgin offers the standing Child a carnation, a sign of love and a foreshadowing of the Passion, while angels play the lute, the recorder and the rebec.",
 			"note": "Mary holds a little red flower for Baby Jesus. Count the angels behind her: there are four!",
 			"w": 800,
 			"h": 1084
@@ -1985,7 +1985,7 @@
 			"title": "Saint John the Baptist",
 			"by": "Willem Vrelant, early 1460s",
 			"kept": "Arenberg Hours. Los Angeles, J. Paul Getty Museum",
-			"caption": "Clad in camel hair beneath a blue mantle, the Forerunner holds a book and points to the Lamb of God with its banner, lying at his feet in a landscape.",
+			"caption": "Clad in camel hair beneath a blue mantle, the Forerunner holds a book and points to the Lamb of God with its banner, standing beside him in a landscape.",
 			"note": "St John the Baptist has bare feet. He points to a little lamb carrying a flag. Can you find his red book?",
 			"w": 739,
 			"h": 1100
