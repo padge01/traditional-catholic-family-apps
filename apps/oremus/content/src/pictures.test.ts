@@ -56,6 +56,10 @@ describe('day picture choices', () => {
 		expect(saintKind('Sts. Perpetua and Felicity Martyrs')).toMatchObject({ woman: true, martyr: true });
 		expect(saintKind('St. Bartholomew the Apostle')).toMatchObject({ man: true, martyr: true });
 		expect(saintKind('St. John Mary Vianney')).toMatchObject({ woman: false, man: true });
+		// Our Lady in a saint's title says nothing about the saint.
+		expect(saintKind('St. Anne Mother of the Blessed Virgin Mary')).toMatchObject({ woman: true, virgin: false });
+		expect(saintKind('St. Joseph Spouse of the Blessed Virgin Mary')).toEqual({ woman: false, man: true, martyr: false, virgin: false });
+		expect(saintKind('St. Gabriel of the Sorrowful Virgin')).toEqual({ woman: false, man: true, martyr: false, virgin: false });
 		expect(standInFault('389', 'Female Martyrs and Saints Worshipping the Lamb', 'St. Teresa of Avila Virgin')).toBe('a stand-in of the wrong kind');
 		expect(standInFault('1', 'The Denial of Saint Peter', 'St. Didacus Confessor')).toBe('names Saint Peter');
 		expect(standInFault('501', 'Saint John the Baptist', 'Beheading of St. John the Baptist')).toBeUndefined();

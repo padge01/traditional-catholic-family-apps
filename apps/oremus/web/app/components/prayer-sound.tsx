@@ -14,8 +14,19 @@ export function PrayerSoundButton({ sound }: { sound: PrayerSound }) {
 	const [playing, setPlaying] = useState(false);
 	const chant = useChant();
 
-	// Leaving the prayer stops the bells.
-	useEffect(() => () => audioRef.current?.pause(), []);
+	// Any other sound starting on the page (the chant, most often) stops the bells, so two never play at once; leaving
+	// the prayer stops them too. A media element's play event does not bubble, so it is caught on its way down.
+	useEffect(() => {
+		const bells = audioRef.current;
+		const onOtherPlay = (e: Event) => {
+			if (e.target !== bells) bells?.pause();
+		};
+		document.addEventListener('play', onOtherPlay, true);
+		return () => {
+			document.removeEventListener('play', onOtherPlay, true);
+			bells?.pause();
+		};
+	}, []);
 
 	const toggle = () => {
 		const audio = audioRef.current;
@@ -36,7 +47,6 @@ export function PrayerSoundButton({ sound }: { sound: PrayerSound }) {
 				type="button"
 				variant={playing ? 'default' : 'outline'}
 				onClick={toggle}
-				aria-pressed={playing}
 				className="h-11 w-fit gap-2.5 px-4 text-base"
 			>
 				<PixelIcon name={playing ? 'mute' : 'volume'} scale={2} className="shrink-0" />

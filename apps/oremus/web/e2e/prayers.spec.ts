@@ -66,7 +66,20 @@ test.describe('Prayers', () => {
 		await ring.click();
 		const stop = page.getByRole('button', { name: 'Stop the bells' });
 		await expect(stop).toBeVisible();
-		await expect(stop).toHaveAttribute('aria-pressed', 'true');
+		// Turning to Latin keeps them ringing.
+		await page.getByRole('switch', { name: 'Latin' }).click();
+		await expect(page.getByText('Ángelus Dómini nuntiávit Maríæ', { exact: false })).toBeVisible();
+		await expect(stop).toBeVisible();
+		expect(await page.locator('audio[src$="angelus-bells.mp3"]').evaluate((a: HTMLAudioElement) => a.paused)).toBe(false);
+		// Any other sound starting stops them, so the chant and the bells never play together.
+		await page.evaluate(() => {
+			const other = document.createElement('audio');
+			document.body.append(other);
+			other.dispatchEvent(new Event('play'));
+		});
+		await expect(page.getByRole('button', { name: 'Ring the bells' })).toBeVisible();
+		await page.getByRole('switch', { name: 'Latin' }).click();
+		await page.getByRole('button', { name: 'Ring the bells' }).click();
 		await stop.click();
 		await expect(page.getByRole('button', { name: 'Ring the bells' })).toBeVisible();
 		await expect(page.getByText(/Angelus bells of St\. Mary in Lyskirchen/)).toBeVisible();

@@ -325,14 +325,14 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 					</div>
 				</header>
 
-				<section key={`${active.id}-${lang}`} aria-labelledby="prayer-title" className="flex flex-col gap-5 border-t pt-6">
+				<section key={active.id} aria-labelledby="prayer-title" className="flex flex-col gap-5 border-t pt-6">
 					<h3 id="prayer-title" className="sr-only">
 						{active.title}
 					</h3>
 					<Painting key={active.art} prayer={active} className="[--frame-h:48dvh] wide:hidden" />
 					<p className="text-base text-muted-foreground">{active.note}</p>
 					{active.sound && <PrayerSoundButton key={active.id} sound={active.sound} />}
-					<PrayerWords text={active[lang]} lang={lang} />
+					<PrayerWords key={lang} text={active[lang]} lang={lang} />
 					<p className="-mt-1 hidden text-base text-muted-foreground wide:block">{active.artCredit}</p>
 					{active.sound && <p className="-mt-3 text-sm text-muted-foreground">{active.sound.credit}</p>}
 				</section>

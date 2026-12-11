@@ -12,7 +12,10 @@ const WOMEN = /\b(Perpetua|Felicity|Felicitas|Symphorosa|Anastasia|Rufina|Secund
 const MEN = /\b(Pope|Bishop|Abbot|Confessor|King|Emperor|Duke|Priest|Deacon|Monk|Hermit|Doctor|Brothers|Founders)\b|\bSts?\. (Peter|Paul|John|James|Francis|Anthony|Joseph|Lawrence|Stephen|Vincent|Nereus|Nazarius|Gervase|Cyril|Fabian|Cosmas|Processus|Felix|Timothy|Ignatius|Polycarp)\b/;
 
 /** The kind of saint (or saints) a feast is kept for, from its name in the Ordo. */
-export function saintKind(feast: string): SaintKind {
+export function saintKind(name: string): SaintKind {
+	// Our Lady named in a saint's title ("Spouse of the Blessed Virgin Mary", "of the Sorrowful Virgin") says nothing
+	// about the saint.
+	const feast = name.replace(/\b(Blessed|Sorrowful) Virgin( Mary)?\b/g, '');
 	const woman = /\b(Virgins?|Widow|Queen|Penitent|Matron)\b/.test(feast) || WOMEN.test(feast);
 	const man = MEN.test(feast) || !woman;
 	// The apostles all died for Christ, St. John alone excepted.
