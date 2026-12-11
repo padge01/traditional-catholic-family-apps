@@ -9,6 +9,7 @@ import {
 	ROSARY_SETS,
 	buildScript,
 	paintingForPart,
+	pointFor,
 	type Bi,
 	type Block,
 	type Lang,
@@ -602,6 +603,10 @@ export function RosaryScreen({
 
 										{step.kind === 'decade-hail-mary' && (
 											<View className="gap-3.5">
+												<Text className="text-[20px] leading-[28px] text-foreground">
+													<Text className="text-rubric">Think of this: </Text>
+													{pointFor(setId, i, step.bead)}
+												</Text>
 												<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[22px] leading-[33px]" />
 												<Separator />
 												<Text className="text-[18px] leading-[26px] text-muted-foreground">

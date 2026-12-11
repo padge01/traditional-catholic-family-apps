@@ -52,6 +52,20 @@ test('the +1 and Undo buttons count the Hail Marys and survive a reload', async 
 	await expect(page.getByRole('group', { name: 'The first decade' })).toContainText('3 of 10');
 });
 
+test('each Hail Mary of a decade has its own point to think of, and the page does not move as it changes', async ({ page }) => {
+	await page.goto(`${TUESDAY}&step=mystery-1`);
+	const point = page.locator('[data-current]');
+	const plus = page.getByRole('group', { name: 'The first decade' }).getByRole('button', { name: /Add one Hail Mary/ });
+	const after = page.getByRole('button', { name: /^Glory Be/ });
+
+	await expect(point).toHaveText('Think of this at Hail Mary 1: Jesus goes into the Garden of Olives.');
+	const pageTop = () => after.evaluate((el) => el.getBoundingClientRect().top - el.closest('section')!.getBoundingClientRect().top);
+	const top = await pageTop();
+	for (let i = 0; i < 3; i++) await plus.click();
+	await expect(point).toHaveText('Think of this at Hail Mary 4: Jesus is sorrowful, even unto death.');
+	expect(await pageTop()).toBe(top);
+});
+
 test('the prayers after follow the month and the season', async ({ page }) => {
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.goto(TUESDAY);

@@ -71,6 +71,9 @@ pnpm oremus:e2e        # browser tests, in Chrome
   engine (MIT licence), following the 1960 rubrics.
 - **The prayers and the Rosary** are the Church's traditional prayers, in English and Latin. The Jesse Tree's verses
   are from the Douay-Rheims Bible (Challoner).
+- **The Rosary's points of meditation** (one for each Hail Mary) are from *The Rosary of the Blessed Virgin Mary; with
+  prayers and points of meditation*, for the members of the Living Rosary (1870), public domain, scanned at
+  [archive.org](https://archive.org/details/RosaryOfTheBlessedVirginMary).
 - **The pictures** are reproductions of public-domain works, mostly illuminated manuscripts. Each one's title, artist
   and the institution that holds it are shown beneath it, and listed in `content/data/day-pictures.json`. The Rosary,
   Jesse Tree and Prayers paintings are credited in `content/src`. Some holders, such as the BnF (Gallica), ask for
