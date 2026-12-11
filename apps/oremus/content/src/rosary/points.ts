@@ -1,7 +1,8 @@
 import type { RosarySetId } from './mysteries.ts';
 
 /**
- * Ten short points of meditation for each mystery, one for each Hail Mary of the decade, as printed in "The Rosary of
+ * Ten short points of meditation for each mystery (printed one for each Hail Mary; the app reads them together as the
+ * mystery is announced), as printed in "The Rosary of
  * the Blessed Virgin Mary; with prayers and points of meditation. Adapted for the use of members of the Living Rosary"
  * (Archconfraternity of the Living Rosary, 1870; public domain; archive.org/details/RosaryOfTheBlessedVirginMary). The
  * same points are reprinted in "The Holy Rosary Illustrated" (Philadelphia, 1894, with the approbation of Archbishop
@@ -198,7 +199,7 @@ export const POINTS: Record<RosarySetId, string[][]> = {
 	]
 };
 
-/** The point to think of at a Hail Mary of a decade: bead 1 to 10. */
-export function pointFor(set: RosarySetId, mystery: number, bead: number): string | undefined {
-	return POINTS[set][mystery]?.[bead - 1];
+/** A mystery's meditation, read once when it is announced: its ten points as one short paragraph. */
+export function meditationFor(set: RosarySetId, mystery: number): string {
+	return POINTS[set][mystery].join(' ');
 }

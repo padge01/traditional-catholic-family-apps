@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ROSARY_SETS } from './mysteries.ts';
-import { POINTS, pointFor } from './points.ts';
+import { POINTS, meditationFor } from './points.ts';
 
 describe('the 1870 points of meditation', () => {
 	it('give ten points, one for each Hail Mary, to every one of the fifteen mysteries', () => {
@@ -19,9 +19,8 @@ describe('the 1870 points of meditation', () => {
 		}
 	});
 
-	it('follow the mystery: the Annunciation begins with the Holy Trinity and the Crucifixion ends with His Spirit given up', () => {
-		expect(pointFor('joyful', 0, 1)).toBe('The most Holy Trinity consents to the Incarnation of Jesus Christ.');
-		expect(pointFor('sorrowful', 4, 10)).toBe('Jesus gives up His Spirit into the hands of God His Father.');
-		expect(pointFor('glorious', 4, 11)).toBeUndefined();
+	it('read as one meditation for each mystery, from the Holy Trinity at the Annunciation to His Spirit given up', () => {
+		expect(meditationFor('joyful', 0)).toMatch(/^The most Holy Trinity consents to the Incarnation of Jesus Christ\. Mary is chosen/);
+		expect(meditationFor('sorrowful', 4)).toMatch(/“It is finished!” Jesus gives up His Spirit into the hands of God His Father\.$/);
 	});
 });

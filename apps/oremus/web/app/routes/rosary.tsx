@@ -1,10 +1,10 @@
 import {
 	LAMB_OF_GOD,
 	LITANY_OPENING,
-	POINTS,
 	PRAYER_LINES,
 	ROSARY_SETS,
 	buildScript,
+	meditationFor,
 	paintingForPart,
 	resolvePart,
 	rosaryParts,
@@ -250,24 +250,6 @@ function Beads({ count, label, said, onChange }: { count: number; label: string;
 					Undo
 				</Button>
 			</div>
-		</div>
-	);
-}
-
-/**
- * The point to think of at the Hail Mary about to be said, from the 1870 Living Rosary booklet. All ten sit in the same
- * grid cell and only the current one shows, so the space is always the tallest point's and nothing below ever moves.
- */
-function BeadPoint({ points, said }: { points: string[]; said: number }) {
-	const current = Math.min(said, points.length - 1);
-	return (
-		<div className="grid text-[1.0625rem]">
-			{points.map((point, n) => (
-				<p key={n} data-current={n === current || undefined} className={cn('col-start-1 row-start-1', n !== current && 'invisible')}>
-					<span className="text-rubric">Think of this at Hail Mary {n + 1}: </span>
-					{point}
-				</p>
-			))}
 		</div>
 	);
 }
@@ -675,6 +657,10 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 									<p className="text-muted-foreground italic">{m.verse}</p>
 								</div>
 								<Painting mystery={m} className="[--frame-h:52dvh] wide:hidden" />
+								<p>
+									<span className="text-rubric">Meditation: </span>
+									{meditationFor(setId, i)}
+								</p>
 								<p className="text-[1.0625rem]">
 									<span className="text-rubric">For the children: </span>
 									{m.toddlerLine} {m.lookFor}
@@ -682,7 +668,6 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 								<FoldedPrayer name="Our Father" lines={P.ourFather} lang={lang} />
 								<FoldedPrayer name="Ten Hail Marys" lines={P.hailMary} lang={lang}>
 									<Beads count={10} label={`The ${ORDINAL[i].toLowerCase()} decade`} said={said(activePart.id)} onChange={setSaid(activePart.id)} />
-									<BeadPoint points={POINTS[setId][i]} said={said(activePart.id)} />
 								</FoldedPrayer>
 								<FoldedPrayer name="Glory Be" lines={P.gloryBe} lang={lang} />
 								{i === 0 ? (
