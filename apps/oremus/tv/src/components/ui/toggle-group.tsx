@@ -66,6 +66,8 @@ export function ToggleGroup<T extends string>({
 									>
 										{opt.label}
 									</Text>
+									{/* The dot's space again on the right, so the label sits centred in the focus ring. */}
+									<View className="h-1.5 w-1.5" />
 								</ToggleGroupPrimitive.Item>
 							)}
 						</SpatialNavigationNode>

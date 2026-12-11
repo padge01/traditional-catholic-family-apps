@@ -69,11 +69,18 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 									onPress={() => onNavigate(s.id)}
 									accessibilityLabel={here ? `${s.label}, open now` : s.label}
 								>
-									<View className={cn('flex-row items-center gap-1.5 border-b-2 pb-0.5', here ? 'border-gold' : 'border-transparent')}>
+									{/* The cross marks the page you are on. Its space is kept on both sides, so the label stays centred
+									    in the focus ring and nothing moves when the page changes. */}
+									<View className="flex-row items-center gap-1.5">
 										<View className={here ? undefined : 'opacity-0'}>
 											<PixelIcon name="cross" className="bg-rubric" scale={1} />
 										</View>
-										<Text className={cn('text-[18px]', here ? 'text-foreground' : 'text-muted-foreground')}>{s.label}</Text>
+										<View className={cn('border-b-2 pb-0.5', here ? 'border-gold' : 'border-transparent')}>
+											<Text className={cn('text-[18px]', here ? 'text-foreground' : 'text-muted-foreground')}>{s.label}</Text>
+										</View>
+										<View className="opacity-0">
+											<PixelIcon name="cross" className="bg-rubric" scale={1} />
+										</View>
 									</View>
 								</Button>
 							);
