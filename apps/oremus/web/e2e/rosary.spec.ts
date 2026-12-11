@@ -129,3 +129,9 @@ test("a decade's prayers open to their whole words, and fold away again", async 
 	await page.keyboard.press('Enter');
 	await expect(decade).toContainText('As it was in the beginning');
 });
+
+test('the Rosary ends with the Sign of the Cross once, inside the last prayer', async ({ page }) => {
+	await page.goto(`${TUESDAY}&step=divine-assistance`);
+	await expect(page.getByRole('heading', { name: 'May the divine assistance' })).toBeVisible();
+	await expect(page.locator('#divine-assistance').getByText(/In the name of the Father/)).toHaveCount(1);
+});

@@ -660,12 +660,6 @@ export function RosaryScreen({
 									) : (
 										<View className="gap-3">
 											<AfterPageView blocks={step.prayer.pages[step.pageIndex] ?? []} lang={lang} />
-											{step.partId === 'divine-assistance' && step.pageIndex === step.totalPages - 1 && (
-												<View className="gap-1.5 border-t border-border pt-3">
-													<Text className="font-heading text-[22px] text-rubric">Sign of the Cross</Text>
-													<PrayerParagraphs lines={P.sign} lang={lang} sizeClass="text-[21px] leading-[30px]" />
-												</View>
-											)}
 										</View>
 									)}
 								</View>

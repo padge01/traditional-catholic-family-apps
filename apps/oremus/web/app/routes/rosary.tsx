@@ -695,11 +695,6 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 								{activePart.note && <p className="mt-1 text-base text-muted-foreground">{activePart.note}</p>}
 							</div>
 							<AfterText prayer={activePart.prayer} lang={lang} />
-							{activePart.id === 'divine-assistance' && (
-								<Prayer name="Sign of the Cross">
-									<Lines lines={scriptLines(P.sign, lang)} />
-								</Prayer>
-							)}
 						</section>
 					)}
 				</div>
