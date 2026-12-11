@@ -188,17 +188,14 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	const activeIdx = openId ? visiblePrayers.findIndex((p) => p.id === openId) : -1;
 	const active: FamilyPrayer | null = activeIdx >= 0 ? visiblePrayers[activeIdx] : null;
 
-	const reservedRows = active ? (active.seasonNote ? 1 : 0) + (active.note.length > 56 ? 1 : 0) + (active.sound ? 1 : 0) : 0;
+	const reservedRows = active ? (active.seasonNote ? 1 : 0) + (active.note.length > 80 ? 1 : 0) + (active.sound ? 1 : 0) : 0;
 	const pages = useMemo(
-		() => (active ? paginatePrayerText(active[lang], { reservedRows }) : []),
+		() => (active ? paginatePrayerText(active[lang], { reservedRows, maxRows: 11, rowChars: 60, stanzaGap: 0.35 }) : []),
 		[active, lang, reservedRows]
 	);
 	const clampedReadingPage = Math.min(readingPage, Math.max(0, pages.length - 1));
 	const currentStanzas = pages[clampedReadingPage] ?? [];
 
-	const prevPrayer = active
-		? visiblePrayers[(activeIdx - 1 + visiblePrayers.length) % visiblePrayers.length]
-		: null;
 	const nextPrayer = active ? visiblePrayers[(activeIdx + 1) % visiblePrayers.length] : null;
 	const filterLabel =
 		category === 'all'
@@ -353,11 +350,6 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	// ——— Open Prayer View: Same TVHeader + painting on left + paginated EN/LA text on right ———
 	const credit = splitCredit(active.artCredit);
 
-	const handlePrev = () => {
-		if (clampedReadingPage > 0) setReadingPage(clampedReadingPage - 1);
-		else if (prevPrayer) openPrayer(prevPrayer.id);
-	};
-
 	const handleNext = () => {
 		if (clampedReadingPage < pages.length - 1) setReadingPage(clampedReadingPage + 1);
 		else if (nextPrayer) openPrayer(nextPrayer.id);
@@ -459,14 +451,19 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 
 					<GoldRule />
 
-					{/* Bottom rail: All Prayers (back to picture browser), primary Next (page or prayer), and Previous */}
+					{/* Bottom rail, as on the Rosary: Previous (a page back, or back to all prayers, like the remote's Back
+					    button), the primary Next (page or prayer), and Skip ahead to the next prayer. */}
 					<SpatialNavigationView direction="horizontal">
 						<View className="w-full flex-row items-center px-9 py-3">
 							<View className="flex-1 items-start">
-								<Button variant="ghost" onPress={closePrayer} accessibilityLabel="Back to all prayers">
+								<Button
+									variant="ghost"
+									onPress={clampedReadingPage > 0 ? () => setReadingPage(clampedReadingPage - 1) : closePrayer}
+									accessibilityLabel={clampedReadingPage > 0 ? `Previous page: Page ${clampedReadingPage} of ${pages.length}` : 'Back to all prayers'}
+								>
 									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
 									<Text className="text-[18px] text-muted-foreground">
-										{category === 'all' ? 'All Prayers' : filterLabel}
+										{clampedReadingPage > 0 ? 'Previous' : category === 'all' ? 'All Prayers' : filterLabel}
 									</Text>
 								</Button>
 							</View>
@@ -492,22 +489,14 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 							</View>
 
 							<View className="flex-1 items-end">
-								<Button
-									variant="ghost"
-									onPress={handlePrev}
-									accessibilityLabel={
-										clampedReadingPage > 0
-											? `Previous page: Page ${clampedReadingPage} of ${pages.length}`
-											: `Previous prayer: ${prevPrayer?.title ?? ''}`
-									}
-								>
-									<PixelIcon name="left" className="bg-muted-foreground" scale={2} />
-									<Text numberOfLines={1} className="max-w-[240px] text-[18px] text-muted-foreground">
-										{clampedReadingPage > 0
-											? `Page ${clampedReadingPage} of ${pages.length}`
-											: prevPrayer?.title ?? ''}
-									</Text>
-								</Button>
+								{clampedReadingPage < pages.length - 1 && nextPrayer ? (
+									<Button variant="ghost" onPress={() => openPrayer(nextPrayer.id)} accessibilityLabel={`Skip to ${nextPrayer.title}`}>
+										<Text numberOfLines={1} className="max-w-[300px] text-[18px] text-muted-foreground">
+											Skip: {nextPrayer.title}
+										</Text>
+										<PixelIcon name="right" className="bg-muted-foreground" scale={2} />
+									</Button>
+								) : null}
 							</View>
 						</View>
 					</SpatialNavigationView>

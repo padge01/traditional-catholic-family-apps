@@ -98,7 +98,7 @@ export function paginateMissalLines(lines: Line[], maxChars = 480, rowChars?: nu
  */
 export function paginatePrayerText(
 	text: string,
-	{ reservedRows = 0, maxRows = 10, rowChars = 50 }: { reservedRows?: number; maxRows?: number; rowChars?: number } = {}
+	{ reservedRows = 0, maxRows = 10, rowChars = 50, stanzaGap = 0.7 }: { reservedRows?: number; maxRows?: number; rowChars?: number; stanzaGap?: number } = {}
 ): string[][] {
 	const budget = Math.max(4, maxRows - reservedRows);
 	const lineRows = (line: string) => Math.max(1, Math.ceil(line.length / rowChars)) * 1.12;
@@ -139,7 +139,7 @@ export function paginatePrayerText(
 
 	for (const stanza of stanzas) {
 		const stanzaRows = stanza.split('\n').reduce((sum, l) => sum + lineRows(l), 0);
-		const gap = current.length > 0 ? 0.7 : 0;
+		const gap = current.length > 0 ? stanzaGap : 0;
 		if (current.length > 0 && rows + gap + stanzaRows > budget) {
 			pages.push(current);
 			current = [stanza];
