@@ -1,11 +1,11 @@
 # Traditional Catholic Family Apps
 
 Apps for praying and reading together at home, by the traditional (1962) calendar. Each one runs on your own computer,
-your own Wi-Fi or your own TV, with no account and no outside service.
+your own Wi-Fi or your own TV, with no account. Oremus also has a connected TV edition that streams audio and larger paintings.
 
 | App | What it is |
 | --- | --- |
-| [Oremus](apps/oremus/README.md) | Family prayer for each day of the 1962 calendar: the day's feast, a picture and a short story for children, the Gospel and Collect, the Mass in Latin and English, the Rosary, the Jesse Tree in Advent, and daily prayers. A website, and an Android TV app. |
+| [Oremus](apps/oremus/README.md) | Family prayer for the 1962 calendar: the day's feast, picture and children's story, the Mass and Divine Office in Latin and English, the Rosary, the Jesse Tree in Advent and daily prayers. Installable website, native TV app targeting Android TV, Fire OS and Apple TV, and a [Roku app](apps/oremus/roku/README.md) that loads Mass and Office on demand. |
 | Storybook (`apps/storybook`) | Picture books read aloud with each word lit as it is read, with audiobooks and calm music, from your own library of books. |
 
 ## Running it

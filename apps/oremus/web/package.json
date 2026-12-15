@@ -3,13 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/link-pictures.mjs && node scripts/link-audio.mjs",
+    "prebuild": "node scripts/public-site.mjs stage",
     "build": "react-router build",
+    "postbuild": "node scripts/public-site.mjs verify",
     "predev": "node scripts/link-pictures.mjs && node scripts/link-audio.mjs",
     "dev": "react-router dev",
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "test:release": "playwright test --config playwright.release.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

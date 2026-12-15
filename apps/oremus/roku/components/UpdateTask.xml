@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="UpdateTask" extends="Task">
+  <interface>
+    <field id="base" type="string" />
+    <field id="edition" type="assocarray" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="UpdateFormat.brs" />
+  <script type="text/brightscript" uri="UpdateTask.brs" />
+</component>

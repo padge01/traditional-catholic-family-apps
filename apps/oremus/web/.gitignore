@@ -5,6 +5,7 @@
 # React Router
 /.react-router/
 /build/
+/.release-public/
 
 # Optional local audio (never committed to git)
 /public/audio

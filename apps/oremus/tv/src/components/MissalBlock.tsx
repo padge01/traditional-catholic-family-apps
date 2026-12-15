@@ -14,7 +14,7 @@ export function RichLine({ text, rubric }: { text: string; rubric?: boolean }) {
 						{part}
 					</Text>
 				) : (
-					<Text key={i}>{part}</Text>
+					part
 				)
 			)}
 		</>
@@ -65,7 +65,7 @@ export function MissalBlock({ lines, withInitial }: { lines: Line[]; withInitial
 				if (l[0] === 'h') {
 					return (
 						<Text key={i} className="text-[18px] leading-[26px] text-rubric">
-							<RichLine text={l[1]} />
+							<RichLine text={l.slice(1).join(' ')} rubric />
 						</Text>
 					);
 				}

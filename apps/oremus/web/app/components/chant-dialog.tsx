@@ -5,7 +5,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { useChant } from '~/lib/chant';
 import { cn } from '~/lib/utils';
 
-/** Header or mobile-menu trigger for Sacred Chant & Polyphony; hidden when no local audio tracks are installed. */
 export function ChantButton({ labelled = false, onOpen }: { labelled?: boolean; onOpen?: () => void }) {
 	const { tracks, playing, activeTrack, setOpen } = useChant();
 	if (tracks.length === 0) return null;
@@ -62,11 +61,11 @@ export function ChantDialog({ season }: { season?: string }) {
 						Sacred Chant &amp; Polyphony
 					</DialogTitle>
 					<DialogDescription className="text-base text-muted-foreground">
-						Gentle Gregorian chant and sacred polyphony while you pray.
+						{tracks[0]?.file.startsWith('media/') ? 'Gregorian Vespers in honour of St Vincent Pallotti.' : 'Gentle Gregorian chant and sacred polyphony while you pray.'}
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="flex flex-col gap-2" role="list" aria-label="Chant recordings">
+				<div className="flex flex-col gap-2" role="group" aria-label="Chant recordings">
 					<button
 						type="button"
 						onClick={stop}

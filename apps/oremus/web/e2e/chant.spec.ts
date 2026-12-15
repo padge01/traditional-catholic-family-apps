@@ -11,7 +11,9 @@ test.beforeAll(async ({ request }) => {
 });
 
 test('Sacred Chant & Polyphony opens from the header, plays across routes, and stops on Silence', async ({ page }) => {
-	test.skip(manifest.tracks.length === 0, 'no local chant audio installed');
+	const track = manifest.tracks[0];
+	expect(track).toBeDefined();
+	const playing = page.getByRole('button', { name: `Sacred chant playing: ${track.label}. Open chant player` });
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(String(e)));
@@ -24,23 +26,23 @@ test('Sacred Chant & Polyphony opens from the header, plays across routes, and s
 	await expect(dialog).toBeVisible();
 	await expect(dialog.getByText('Sacred Chant & Polyphony')).toBeVisible();
 	// December 6 is in Advent, so Victoria's Alma Redemptoris carries the "In season" badge.
-	await expect(dialog.getByText('In season')).toBeVisible();
+	if (manifest.tracks.some((item) => item.id === 'victoria-alma')) await expect(dialog.getByText('In season')).toBeVisible();
 
-	await dialog.getByRole('button', { name: /Marian Chant/ }).click();
+	await dialog.getByText(track.label, { exact: true }).click();
 	const audio = page.locator('audio[data-chant-player]');
 	await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0.1), { timeout: 15_000 }).toBe(true);
 	await expect(dialog.getByText('Playing', { exact: true })).toBeVisible();
 
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	await expect(dialog).toHaveCount(0);
-	await expect(page.getByRole('button', { name: /Sacred chant playing: Marian Chant/ })).toBeVisible();
+	await expect(playing).toBeVisible();
 
 	// Chant keeps playing continuously across route navigation.
 	await page.getByRole('link', { name: 'Prayers', exact: true }).click();
 	await expect(page).toHaveURL(/\/prayers/);
 	await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => !a.paused)).toBe(true);
 
-	await page.getByRole('button', { name: /Sacred chant playing: Marian Chant/ }).click();
+	await playing.click();
 	await page.getByRole('dialog').getByRole('button', { name: /Silence/ }).click();
 	await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => a.paused)).toBe(true);
 

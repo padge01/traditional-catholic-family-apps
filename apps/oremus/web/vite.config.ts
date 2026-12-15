@@ -6,7 +6,10 @@ import { PAPER } from './app/lib/theme.ts';
 
 const BUILT = String(Date.now());
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+	define: { 'import.meta.env.OREMUS_BUILD': JSON.stringify(command === 'build' ? BUILT : 'development') },
+	publicDir: command === 'build' ? '.release-public' : 'public',
+	optimizeDeps: { entries: ['app/root.tsx', 'app/routes/*.tsx'] },
 	plugins: [
 		tailwindcss(),
 		reactRouter(),
@@ -14,7 +17,7 @@ export default defineConfig({
 		// already opened, for prayer without the network. The recordings are never cached or touched by the worker: the
 		// browser streams them itself, with the range requests a long recording needs.
 		VitePWA({
-			registerType: 'autoUpdate',
+			registerType: 'prompt',
 			injectRegister: false,
 			// React Router writes the client to build/client, and its pages only after the bundles are closed, so the two
 			// pages every address can open from are listed by hand, with this build's time as their version.
@@ -41,26 +44,36 @@ export default defineConfig({
 			// The icons are in public/, so the files below already list them.
 			includeManifestIcons: false,
 			workbox: {
-				globPatterns: ['**/*.{js,css,html,ttf,woff2,png,svg,ico}'],
-				// Not the pictures, the days' texts (both kept as they are opened, below) or the recordings.
-				globIgnores: ['media/**', 'content/**', 'audio/**'],
+				clientsClaim: true,
+				skipWaiting: false,
+				globPatterns: ['**/*.{js,css,html,ttf,woff2,png,svg,ico}', 'content/calendar/*.json', 'content/*.json', 'licenses/*.txt'],
+				globIgnores: ['media/**', 'audio/**'],
 				additionalManifestEntries: [
 					{ url: 'index.html', revision: BUILT },
 					{ url: '__spa-fallback.html', revision: BUILT }
 				],
 				navigateFallback: '/__spa-fallback.html',
-				navigateFallbackDenylist: [/^\/(media|content|audio)\//, /\.(json|webmanifest)$/],
+				navigateFallbackDenylist: [/^\/(media|content|audio|assets|initials|licenses)\//, /\.[\w-]+$/],
 				runtimeCaching: [
 					{
-						// The calendar, the Masses, the stories and the chant list: fresh when online, kept for when not.
-						urlPattern: ({ url }) => url.pathname.endsWith('.json'),
+						urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/content\/(office|full-mass)\//.test(url.pathname),
+						handler: 'NetworkFirst',
+						options: { cacheName: 'oremus-books', networkTimeoutSeconds: 4, cacheableResponse: { statuses: [200] } }
+					},
+					{
+						urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/content/missal/'),
+						handler: 'NetworkFirst',
+						options: { cacheName: 'oremus-missal', networkTimeoutSeconds: 4, cacheableResponse: { statuses: [200] } }
+					},
+					{
+						urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname === '/chant.json',
 						handler: 'NetworkFirst',
 						options: { cacheName: 'oremus-content', networkTimeoutSeconds: 4, expiration: { maxEntries: 400 } }
 					},
 					{
 						// The day's pictures and the paintings (never the recordings).
 						urlPattern: ({ url }) => url.pathname.startsWith('/media/') && /\.(jpe?g|png|webp|avif)$/i.test(url.pathname),
-						handler: 'CacheFirst',
+						handler: 'StaleWhileRevalidate',
 						options: { cacheName: 'oremus-pictures', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60 } }
 					}
 				]
@@ -70,4 +83,4 @@ export default defineConfig({
 	resolve: {
 		tsconfigPaths: true
 	}
-});
+}));

@@ -20,7 +20,7 @@ function decode(s: string) {
 }
 
 /** Text as it is stored: no markup characters, no braces of its own, single spaces. */
-const clean = (s: string) => decode(s).replace(/[<>{}︎️]/g, '').replace(/\s+/g, ' ');
+export const clean = (s: string) => decode(s).replace(/[<>{}︎️]/g, '').replace(/\s+/g, ' ');
 
 const attr = (tag: string, name: string) => new RegExp(`${name}\\s*=\\s*['"]?([^'"\\s>]+)`, 'i').exec(tag)?.[1] ?? '';
 
@@ -86,7 +86,7 @@ function join(runs: Run[], wrapRed = true) {
 }
 
 /** One printed line, or `omitted` for a part that is not said today ("Gloria omit."). */
-function parseLine(html: string): { line: Line; omitted?: boolean } {
+function parseLine(html: string, full: boolean): { line: Line; omitted?: boolean } {
 	const runs = runsOf(html).filter((r, i, all) => r.text.trim() || (i > 0 && i < all.length - 1));
 	if (!runs.some((r) => r.text.trim())) return { line: 0 };
 	const [first, ...rest] = runs;
@@ -97,7 +97,9 @@ function parseLine(html: string): { line: Line; omitted?: boolean } {
 	if (first.red && first.bold && (first.size === '+1' || first.size === '+2')) {
 		const next = rest[0];
 		// A red initial runs straight into its word: "T" + "o You I lift up my soul".
-		if (next && !next.red && next.size !== '-1' && /^\S/.test(next.text)) return { line: join(runs.map((r) => ({ ...r, red: false }))) };
+		if (next && !next.red && next.size !== '-1' && /^\S/.test(next.text)) {
+			return { line: join(runs.map((run, index) => (full && index > 0 ? run : { ...run, red: false }))) };
+		}
 		const title = first.text.trim();
 		const note = rest
 			.filter((r) => r.size === '-1')
@@ -126,11 +128,11 @@ function parseLine(html: string): { line: Line; omitted?: boolean } {
 }
 
 /** A table cell's lines, with no gap at either end and never two together. */
-function parseCell(html: string): Line[] {
+export function parseCell(html: string, full = false): Line[] {
 	const said = html
 		.replace(/<DIV\b[^>]*>[\s\S]*?<\/DIV>/gi, '')
 		.split(/<br\s*\/?>/i)
-		.map(parseLine)
+		.map((line) => parseLine(line, full))
 		.filter((p) => !p.omitted)
 		.map((p) => p.line);
 	const lines = said.filter((l, i) => l !== 0 || (i > 0 && said[i - 1] !== 0));
@@ -170,12 +172,12 @@ function heading(lines: Line[]): [string, Line[]] {
 const omitted = (lines: Line[]) => lines.every((l) => (typeof l === 'string' ? /^omit\.?$/i.test(l.trim()) : Array.isArray(l) && (l[0] === 'h' || (l[0] === 'r' && /^omit\.?$/i.test(l[1].trim())))));
 
 /** The engine's page for one Mass: its Latin title and its parts, Latin beside English. */
-export function parseMass(html: string): { title: string; parts: Part[] } {
+export function parseMass(html: string, cell = parseCell): { title: string; parts: Part[] } {
 	const title = clean(/<P ALIGN="CENTER">([\s\S]*?)<\/P>/i.exec(html)?.[1].replace(/<(SPAN|BR)\b[\s\S]*$/i, '').replace(/<[^>]+>/g, ' ') ?? '').trim();
 	const table = (html.split(/<H2 ID='Missatop'>[^<]*<\/H2>/i)[1] ?? html).split(/<\/TABLE>/i)[0];
 	const parts: Part[] = [];
 	for (const tr of table.split(/<TR\b[^>]*>/i).slice(1)) {
-		const cells = [...tr.matchAll(/<TD\b[^>]*>([\s\S]*?)(?=<TD\b|<\/TR>|$)/gi)].map((m) => parseCell(m[1].replace(/<\/TD>\s*$/i, '')));
+		const cells = [...tr.matchAll(/<TD\b[^>]*>([\s\S]*?)(?=<TD\b|<\/TR>|$)/gi)].map((m) => cell(m[1].replace(/<\/TD>\s*$/i, '')));
 		if (cells.length < 2) continue;
 		const [laTitle, la] = heading(cells[0]);
 		const [enTitle, en] = heading(cells[1]);

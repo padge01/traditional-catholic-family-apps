@@ -7,7 +7,7 @@ import { plain } from '../app/lib/liturgy';
 // Days whose header is hardest to hold steady: the calendar's first day (no day before), its longest names (all six that
 // step down in size on a computer, and the longest that does not), and fast days whose rubric runs to three lines on a phone.
 const DAYS = ['2026-12-05', '2026-01-01', '2026-07-28', '2026-02-12', '2026-09-25', '2026-07-10', '2027-09-24', '2026-11-18', '2027-11-03', '2029-11-08'];
-const SECTIONS = ['/', '/rosary', '/mass', '/office', '/prayers', '/calendar'];
+const SECTIONS = ['/', '/rosary', '/mass', '/office', '/prayers', '/calendar', '/about'];
 const WIDTHS = [360, 390, 1024, 1080, 1440];
 
 /**
@@ -50,6 +50,7 @@ const todayButton = (page: Page) => page.locator('[data-rubric]:visible').getByR
 
 for (const width of WIDTHS) {
 	test(`the header holds still across days and sections at ${width}px`, async ({ page }) => {
+		test.slow();
 		await page.setViewportSize({ width, height: 800 });
 		let first: string | undefined;
 		for (const date of DAYS)

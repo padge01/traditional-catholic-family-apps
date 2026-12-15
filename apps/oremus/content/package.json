@@ -4,16 +4,24 @@
   "type": "module",
   "exports": {
     "./schema": "./src/schema.ts",
+    "./mass": "./src/mass.ts",
+    "./office": "./src/office.ts",
+    "./full-mass": "./src/full-mass.ts",
+    "./check-books": "./src/check-books.mjs",
+    "./check-chant": "./src/check-chant.mjs",
     "./liturgy": "./src/liturgy.ts",
     "./readings": "./src/readings.ts",
     "./stories": "./src/stories.ts",
     "./rosary": "./src/rosary/index.ts",
     "./jesse-tree": "./src/jesse-tree.ts",
     "./prayers": "./src/prayers.ts",
-    "./chant": "./src/chant.ts"
+    "./chant": "./src/chant.ts",
+    "./sung-rosary": "./src/sung-rosary.ts"
   },
   "scripts": {
-    "build": "node src/build.ts"
+    "build": "node src/build.ts && pnpm build:office && pnpm build:full-mass",
+    "build:office": "node src/office-build.ts",
+    "build:full-mass": "node src/full-mass-build.ts"
   },
   "dependencies": {
     "image-size": "^2.2.0",

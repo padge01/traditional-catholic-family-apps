@@ -1,10 +1,3 @@
-/**
- * Sacred Chant & Polyphony catalog shared by Oremus TV and Web.
- *
- * Recordings themselves live outside git (`$OREMUS_MEDIA/audio`, default `~/.cache/family-tv-media/oremus/audio`)
- * so public builds stay light and work cleanly with zero audio files present. Local/home builds write a `chant.json`
- * manifest listing only the tracks whose MP3 files exist on disk.
- */
 import * as v from 'valibot';
 
 export const ChantTrackSchema = v.object({
@@ -23,6 +16,26 @@ export const ChantCatalogSchema = v.object({
 
 export type ChantTrack = v.InferOutput<typeof ChantTrackSchema>;
 export type ChantCatalog = v.InferOutput<typeof ChantCatalogSchema>;
+
+export const PUBLIC_CHANT = v.parse(ChantCatalogSchema, {
+	tracks: [
+		['Ave Maria', 'ave-maria'],
+		['Pater Noster', 'pater-noster'],
+		['Antiphona et Magnificat', 'antiphona-et-magnificat'],
+		['Deus in adjutorium meum intende', 'deus-in-adjutorium-meum-intende'],
+		['Kyrie eleison', 'kyrie-eleison'],
+		['Oratio de S. V. Pallotti', 'oratio-de-s-v-pallotti']
+	].map(([label, slug]) => ({
+		id: `chant-${slug}`,
+		label,
+		subtitle: 'Schola Gregoriana · Ołtarzew',
+		file: `media/sounds/chant-${slug}.mp3`
+	}))
+});
+
+export function chantCatalog(local: ChantTrack[]): ChantCatalog {
+	return local.length ? { tracks: local } : PUBLIC_CHANT;
+}
 
 export const CHANT_TRACKS: readonly ChantTrack[] = [
 	{

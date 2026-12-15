@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { DefaultFocus, SpatialNavigationFocusableView } from 'react-tv-space-navigation';
+import { pictureUpgrade } from '../lib/bundled-assets';
 import { cn } from '../lib/utils';
 import { Text } from './ui/text';
 
@@ -21,6 +22,7 @@ export interface FrameProps {
  */
 export function Frame({ uri, width, height, title, subtitle, faded = false, onPress, defaultFocus = false }: FrameProps) {
 	const [box, setBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
+	const full = pictureUpgrade(uri);
 
 	let imgW = 0;
 	let imgH = 0;
@@ -42,7 +44,10 @@ export function Frame({ uri, width, height, title, subtitle, faded = false, onPr
 			<View className={cn('border border-gold bg-card p-[2px]', faded && 'opacity-55')}>
 				<View className="border border-gold bg-card p-[7px]">
 					{imgW > 0 && imgH > 0 ? (
-						<Image source={{ uri }} style={{ width: imgW, height: imgH }} resizeMode="contain" accessibilityLabel={title} />
+						<View key={uri} style={{ width: imgW, height: imgH }}>
+							<Image source={{ uri }} style={{ width: imgW, height: imgH }} resizeMode="contain" accessibilityLabel={title} />
+							{full && <Image accessible={false} source={{ uri: full }} style={{ position: 'absolute', width: imgW, height: imgH }} resizeMode="contain" />}
+						</View>
 					) : (
 						<View className="h-40 w-40" />
 					)}

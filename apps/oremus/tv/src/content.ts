@@ -10,15 +10,15 @@ import { bundledAssetUri, readBundledJson } from './lib/bundled-assets';
 export const FIRST_ISO = '2026-01-01';
 export const LAST_ISO = '2040-12-31';
 
-export const todayIso = () => format(new Date(), 'yyyy-MM-dd');
+export const todayIso = (now = new Date()) => format(now, 'yyyy-MM-dd');
 export const shiftIso = (iso: string, days: number) => format(addDays(parseISO(iso), days), 'yyyy-MM-dd');
 export const formatLongDate = (iso: string) => format(parseISO(iso), 'EEEE, MMMM d, yyyy');
 
-export function validIso(raw: string | null | undefined): string {
+export function validIso(raw: string | null | undefined): string | null {
 	if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw) && isValid(parseISO(raw)) && raw >= FIRST_ISO && raw <= LAST_ISO) {
 		return raw;
 	}
-	return todayIso();
+	return null;
 }
 
 const years = new Map<number, Promise<Map<string, Day>>>();

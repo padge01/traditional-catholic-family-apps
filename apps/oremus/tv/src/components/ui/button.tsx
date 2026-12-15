@@ -79,6 +79,7 @@ export function Button({
 			onSelect={disabled ? undefined : onPress}
 			viewProps={{
 				accessibilityLabel: accessibilityLabel ?? label,
+				'aria-disabled': disabled,
 				accessibilityState: { disabled }
 			}}
 		>

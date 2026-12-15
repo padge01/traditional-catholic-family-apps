@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="CalendarTile" extends="Group">
+  <interface>
+    <field id="itemContent" type="node" onChange="renderTile" />
+    <field id="focusPercent" type="float" onChange="renderTile" />
+    <field id="itemHasFocus" type="boolean" />
+    <field id="width" type="float" />
+    <field id="height" type="float" />
+  </interface>
+  <script type="text/brightscript" uri="CalendarTile.brs" />
+  <children>
+    <Label id="number" width="96" height="67" vertAlign="center" horizAlign="center">
+      <Font role="font" uri="pkg:/assets/AlagardLectern.ttf" size="23" />
+    </Label>
+  </children>
+</component>

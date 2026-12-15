@@ -1,8 +1,7 @@
 import type { RosarySetId } from './mysteries.ts';
 
 /**
- * Ten short points of meditation for each mystery (printed one for each Hail Mary; the app reads them together as the
- * mystery is announced), as printed in "The Rosary of
+ * Ten points of meditation for each mystery, printed one for each Hail Mary in "The Rosary of
  * the Blessed Virgin Mary; with prayers and points of meditation. Adapted for the use of members of the Living Rosary"
  * (Archconfraternity of the Living Rosary, 1870; public domain; archive.org/details/RosaryOfTheBlessedVirginMary). The
  * same points are reprinted in "The Holy Rosary Illustrated" (Philadelphia, 1894, with the approbation of Archbishop
@@ -199,7 +198,33 @@ export const POINTS: Record<RosarySetId, string[][]> = {
 	]
 };
 
-/** A mystery's meditation, read once when it is announced: its ten points as one short paragraph. */
-export function meditationFor(set: RosarySetId, mystery: number): string {
-	return POINTS[set][mystery].join(' ');
+const standalonePointNumbers: Record<RosarySetId, number[][]> = {
+	joyful: [
+		[1, 2, 4, 6, 10],
+		[3, 4, 5, 6, 7],
+		[2, 3, 4, 6, 9, 10],
+		[1, 4, 6, 9, 10],
+		[4, 5, 7, 9, 10]
+	],
+	sorrowful: [
+		[1, 2, 3, 4, 6, 7],
+		[1, 2, 5, 6, 9],
+		[4, 7, 8, 9, 10],
+		[2, 4, 5, 9, 10],
+		[4, 5, 6, 9, 10]
+	],
+	glorious: [
+		[1, 2, 3, 5, 6, 7, 9, 10],
+		[2, 6, 7, 8, 10],
+		[1, 4, 7, 8, 9],
+		[1, 2, 3, 4, 5, 7, 8, 9],
+		[1, 2, 3, 4, 5, 7, 8, 9]
+	]
+};
+
+export function meditationFor(set: RosarySetId, mystery: number, date: string): string {
+	const choices = standalonePointNumbers[set][mystery];
+	const day = Date.parse(`${date}T00:00:00Z`) / 86_400_000;
+	const pointNumber = choices[(day + mystery) % choices.length];
+	return POINTS[set][mystery][pointNumber - 1];
 }

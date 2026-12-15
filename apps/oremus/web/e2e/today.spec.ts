@@ -81,9 +81,9 @@ test('a tablet gets one centred column', async ({ page }) => {
 	expect(main.width).toBeLessThanOrEqual(40 * rem);
 });
 
-test('a page still being made has one way on: back to the same day', async ({ page }) => {
+test('the Office leads back to the same day', async ({ page }) => {
 	await page.goto('/office?date=2026-12-08');
-	await page.getByRole('main').getByRole('link').click();
+	await page.getByRole('link', { name: 'Back to the day' }).click();
 	await expect(page).toHaveURL(/\/\?date=2026-12-08$/);
 });
 

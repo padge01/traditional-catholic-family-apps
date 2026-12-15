@@ -19,8 +19,20 @@ describe('the 1870 points of meditation', () => {
 		}
 	});
 
-	it('read as one meditation for each mystery, from the Holy Trinity at the Annunciation to His Spirit given up', () => {
-		expect(meditationFor('joyful', 0)).toMatch(/^The most Holy Trinity consents to the Incarnation of Jesus Christ\. Mary is chosen/);
-		expect(meditationFor('sorrowful', 4)).toMatch(/“It is finished!” Jesus gives up His Spirit into the hands of God His Father\.$/);
-	});
+	for (const { id, mysteries } of Object.values(ROSARY_SETS)) {
+		for (const [index, mystery] of mysteries.entries()) {
+			it(`rotate one short, verbatim point daily for ${mystery.title}`, () => {
+				const dates = Array.from({ length: 17 }, (_, offset) => new Date(Date.UTC(2028, 1, 23 + offset)).toISOString().slice(0, 10));
+				const lines = dates.map((date) => meditationFor(id, index, date));
+				for (const [day, line] of lines.entries()) {
+					expect(POINTS[id][index]).toContain(line);
+					expect(line.length).toBeLessThanOrEqual(70);
+					expect(meditationFor(id, index, dates[day])).toBe(line);
+					if (day >= 1) expect(line).not.toBe(lines[day - 1]);
+					if (day >= 7) expect(line).not.toBe(lines[day - 7]);
+				}
+				expect(new Set(lines).size).toBeGreaterThanOrEqual(5);
+			});
+		}
+	}
 });

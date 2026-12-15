@@ -3,7 +3,16 @@
  * Native Android TV and Apple TV builds resolve `bundled-assets.native.ts` instead.
  */
 
+import type { FamilyPrayer } from '@oremus/content/prayers';
+
+export const deliveredPrayer = (prayer: FamilyPrayer) => prayer;
 const normalizePath = (relPath: string) => relPath.replace(/^\/+/, '');
+
+export const rosaryCatalogPath = 'rosary-audio.json';
+export const initializeDelivery = async () => {};
+export const pictureUpgrade = (_uri: string): string | null => null;
+export const missingAudioBytes = (): number | null => null;
+export const saveAudio = async (_signal: AbortSignal, _progress: (done: number, total: number) => void) => {};
 
 /** Returns a URI for an image, initial, or optional audio track inside Oremus's asset tree. */
 export function bundledAssetUri(relPath: string): string {

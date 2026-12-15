@@ -2,16 +2,23 @@
 
 Traditional Catholic family prayer for each day of the 1962 calendar, from 2026 to 2040.
 
-- **Today:** the day's feast, its colour and rank, a picture with something for children to look for, a short story
-  for children, and the day's Gospel and Collect.
-- **Mass:** the day's Mass, Latin beside English.
-- **Rosary:** the mysteries of the day, part by part, with a bead counter, in English or Latin.
+- **Today:** the feast, its colour and rank, a children's story, a picture and available readings.
+- **Mass:** the day's propers or the full Order of Mass, with a choice of forms when there is more than one.
+- **Divine Office:** Matins, Lauds, Prime, Terce, Sext, None, Vespers and Compline. The reader opens at Lauds.
+- **Rosary:** the mysteries of the day, one rotating meditation per decade, a bead counter and optional synchronised recordings.
 - **Jesse Tree:** a story and painting for each day of Advent.
-- **Prayers:** daily, Marian and Eucharistic prayers and devotions, English beside Latin.
-- **Calendar:** each month, with its great days and its fasting and abstinence.
+- **Prayers:** daily, Marian and Eucharistic prayers and devotions.
+- **Calendar:** each month, with US holy days of obligation and the SSPX's fasting and abstinence marks.
+- **About** (web): sources, installation, offline status and details to copy when reporting a correction.
 
-It is a website (`web/`) that works as an app on a phone's home screen and keeps working offline, and an Android TV app
-(`tv/`). Both read the same content (`content/`).
+The installable website (`web/`) and the native app targeting Android TV, Fire OS and Apple TV ([TV guide](tv/README.md))
+read the same content (`content/`). Mass and Office are in Latin and English, with a side-by-side option on the web.
+Prayers and Rosary also offer [selected Irish texts](content/data/irish-sources.md). Unavailable Irish texts remain
+in English. The prayer book has 12 of 20 entries in Irish (11 in Eastertide, when the Regina Caeli replaces the Angelus).
+
+All 5,479 days have stories, pictures and all eight hours of the Roman Office. Each hour shows its own title, which
+can differ from the US calendar. On 5,424 days the Mass includes a Gospel or Passion. On the other 55 the sources
+disagree, so Oremus omits the Mass and its readings rather than substitute another feast. See [content review](CONTENT-REVIEW.md).
 
 ## Running it
 
@@ -23,9 +30,17 @@ pnpm oremus:dev        # http://localhost:5173
 pnpm oremus:build      # a static site in web/build/client
 ```
 
-Everything the site needs is in git: the calendar, the Masses and the pictures. The built site is plain files, so any
-web server can serve it. It needs one rule: an address that is not a file is answered with `__spa-fallback.html`.
-Phones only keep the site offline when it is served over https.
+The calendar, Masses, Office, pictures and licensed recordings are checked in. The public build stages an allowlist
+and checks the resulting site, including recording hashes. Serve only `apps/oremus/web/build/client/`, never the development tree.
+
+### Offline on a phone
+
+Open the production site over HTTPS. Use **Share → Add to Home Screen** in Safari on iPhone or the install option
+in Chrome on Android. Launch the installed app online and check **About → Ready for offline prayer** before going
+offline. This saves the calendar, stories, prayer book and Rosary, plus the Office and available Mass texts
+(propers and full order) for today and tomorrow.
+Other dates' readings, pictures and recordings may need a connection. Browser storage can be cleared; reconnect to refresh
+the copy. To pick up a new build, close all Oremus tabs and app windows, then reopen online.
 
 ### On a home server
 
@@ -38,12 +53,20 @@ docker run -d -p 8075:3000 -v /path/to/oremus-media:/media:ro oremus
 
 The mounted folder is optional (see below).
 
-### Recordings (optional)
+### Recordings
 
-No recordings are in git. To have the chant player, put MP3s in an `audio/` folder with the file names listed in
+The public site and TV app include the Angelus bells, six Gregorian chants and three sung Latin Rosaries with
+synchronised prayer and bead cues. See [recording sources and licences](content/data/recordings.md).
+
+To replace the chant selection locally, put MP3s in an `audio/` folder with the file names listed in
 `content/src/chant.ts`. For `pnpm oremus:dev` the folder is `~/.cache/family-tv-media/oremus/audio` (or
-`$OREMUS_MEDIA/audio`); for the Docker image, mount the folder holding `audio/` at `/media`. Without them the chant
-button stays hidden.
+`$OREMUS_MEDIA/audio`); for the Docker image, mount the folder holding `audio/` at `/media`.
+
+For recorded Rosaries, `audio/rosary.json` holds a `voices` array and an optional `default` voice ID. Each voice
+has an `id`, `label`, `lang` (`en` or `la`) and `files` mapping sets (`joyful`, `sorrowful`, `glorious`) to paths
+such as `audio/joyful.mp3`. In `audio/cues/<id>.json`, each recorded set has a `duration` in seconds and `steps`
+mapping Rosary step IDs to arrays of start times in seconds (`null` for an omitted cue). Optional `extras` are
+`[seconds, label]` pairs. The public build never copies this local directory.
 
 ## Rebuilding the content
 
@@ -51,25 +74,53 @@ button stays hidden.
 pnpm oremus:content
 ```
 
-This rewrites `web/public/content` from the sources below and checks it. It needs git and perl. On its first run it
-downloads Divinum Officium into `content/.cache`, which takes about two minutes. The calendar's answers are kept in
-`content/data/ordo`, so it needs no network after that.
+This rewrites `web/public/content` and checks it. It needs git and Perl. On first use it fetches the pinned
+Divinum Officium revision into `content/.cache`. The calendar responses are in `content/data/ordo`. Review the
+generated diff and [known exceptions](CONTENT-REVIEW.md) before accepting any change. A site build or release
+check uses the checked-in data and does not regenerate it.
 
-## Checks
+## Release checks
 
 ```bash
-pnpm oremus:typecheck
-pnpm oremus:test       # unit tests
-pnpm oremus:e2e        # browser tests, in Chrome
+pnpm oremus:release
 ```
+
+From the repository root, this checks web and TV types and unit tests, runs browser tests in Chrome, builds the
+public site, then exercises that build on loopback including offline, date changes, deep links and playback of
+the bundled recordings. Inspect `apps/oremus/web/test-results/` for the nine web views at 390,
+1024 and 1440 px in light and dark. The [CI workflow](../../.github/workflows/oremus.yml) uses Chromium in a
+clean checkout, also checks TV staging, and saves the web build and screenshots for 14 days. It never deploys.
+
+### Before sharing
+
+For the split website and media build, follow [hosting and content updates](tv/UPDATES.md). The local checks do
+not upload a site, switch a live edition or update an already installed app.
+
+1. Have the maintainer review both themes and the content exceptions with the chapel's books. Check the reuse
+   terms and credits for the texts, adapted fonts, pictures and bells. Resolve any outstanding permissions.
+2. With approval, serve the verified artifact at the root of an HTTPS origin. Serve files and prerendered pages
+   first; use `__spa-fallback.html` for other page routes, not missing assets. Revalidate HTML, JSON, `sw.js`
+   and the manifest; cache hashed assets as immutable. See [nginx settings](web/docker/nginx.conf).
+3. Test a fresh install on iPhone and Android, not just a browser preview. Check Today and tomorrow's readings,
+   a decade, a prayer and a calendar link after a cold start in airplane mode. Reconnect, check a new build and
+   confirm a Rosary in progress is not interrupted. Verify the date and build in **About → Copy details**.
+4. With permission, invite three to five families for a week. Ask for copied correction details and what went
+   wrong. Fix and recheck issues before requesting approval to publish more widely.
+5. Switch complete builds atomically. Retain the previous artifact and its hashed resources for existing clients.
+   To roll back, restore that artifact, revalidate the worker and pages, then check the build in About after reopening.
+
+TV packaging, signing, remote checks and approval are separate. See the [TV checklist](tv/README.md#public-build-checklist),
+[Play and Fire OS builds](tv/ANDROID.md) and [store submission kit](store/README.md). The [Roku app](roku/README.md)
+includes Today, the calendar, available English Gospels and Collects, the Rosary, daily prayers and the Jesse Tree.
+Its connected edition loads Mass and Office texts on demand, requests larger pictures and streams recordings.
 
 ## Sources and credits
 
 - **The calendar** (each day's feast, rank, colour, commemorations, fasting and abstinence) is the SSPX Ordo for the
   United States, from [ordo.fsspx.org](https://ordo.fsspx.org).
-- **The Masses** are produced by the [Divinum Officium](https://github.com/DivinumOfficium/divinum-officium) project's
+- **The Masses and Office** are produced by the [Divinum Officium](https://github.com/DivinumOfficium/divinum-officium) project's
   engine (MIT licence), following the 1960 rubrics.
-- **The prayers and the Rosary** are the Church's traditional prayers, in English and Latin. The Jesse Tree's verses
+- **The prayers and the Rosary** include Irish forms from [An Teagasg Críosdaidhe (1920)](content/data/irish-sources.md) alongside English and Latin. The Jesse Tree's verses
   are from the Douay-Rheims Bible (Challoner).
 - **The Rosary's meditations** (read as each mystery begins) are the points of meditation from *The Rosary of the Blessed Virgin Mary; with
   prayers and points of meditation*, for the members of the Living Rosary (1870), public domain, scanned at
@@ -78,11 +129,13 @@ pnpm oremus:e2e        # browser tests, in Chrome
   and the institution that holds it are shown beneath it, and listed in `content/data/day-pictures.json`. The Rosary,
   Jesse Tree and Prayers paintings are credited in `content/src`. Some holders, such as the BnF (Gallica), ask for
   credit or set terms of their own for reuse.
+- **The Gregorian chants and sung Rosaries** retain [their own licences](content/data/recordings.md), not the code licence.
 - **The Angelus bells** (`content/media/sounds/angelus-bells.mp3`) are the Angelus rung at St. Mary in Lyskirchen,
   Cologne, recorded by Andreasdz. and shared on
   [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Angelusl%C3%A4uten_Beispiel.ogg) under
   [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); converted to MP3, otherwise unchanged.
-- **The fonts** are Jacquard 24, by Sarah Cadigan-Fried, under the SIL Open Font License, and Alagard, by Hewett
-  Tsoi.
+- **The fonts** are Jacquard 24 by Sarah Cadigan-Fried under the [SIL Open Font License](web/public/licenses/Jacquard24.txt)
+  and [Alagard by Hewett Tsoi](https://www.dafont.com/alagard.font), adapted for Oremus. The site also includes
+  the [Divinum Officium](web/public/licenses/Divinum-Officium.txt) and [Oremus](web/public/licenses/Oremus.txt) licences.
 - **The children's stories**, the "Look closely" notes and the captions were written for Oremus, under the repository's
   MIT licence. They are never presented as the Church's own text.

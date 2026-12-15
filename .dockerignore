@@ -10,6 +10,8 @@ node_modules
 apps/*/web/public/media
 apps/*/web/public/content
 apps/*/web/public/audio
+apps/*/web/public/chant.json
+apps/*/web/.release-public
 # Oremus's built content is in git and goes in with its site (apps/oremus/web/Dockerfile).
 !apps/oremus/web/public/content
 apps/*/content/.cache

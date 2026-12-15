@@ -1,20 +1,22 @@
 import {
 	PRAYER_CATEGORIES,
+	PRAYER_LANGUAGES,
+	prayerReading,
 	prayerStanzas,
 	prayersForSeason,
 	prayersInCategory,
 	type FamilyPrayer,
-	type PrayerCategory
+	type PrayerCategory,
+	type PrayerLanguage
 } from '@oremus/content/prayers';
-import type { Lang } from '@oremus/content/rosary';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Initial } from '~/components/missal-text';
+import { Artwork } from '~/components/artwork';
 import { PixelIcon } from '~/components/pixel-icon';
 import { PrayerSoundButton } from '~/components/prayer-sound';
 import { Button, buttonVariants } from '~/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '~/components/ui/dialog';
-import { Switch } from '~/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { day } from '~/lib/content';
 import { dateFrom, today } from '~/lib/dates';
@@ -97,7 +99,7 @@ function Painting({
 					}
 					aria-label={`${prayer.title}: see painting full screen`}
 				>
-					<img
+					<Artwork
 						src={src}
 						alt={prayer.title}
 						width={prayer.w}
@@ -116,7 +118,7 @@ function Painting({
 						data-backdrop=""
 						className="flex min-h-full flex-col items-center gap-6 px-4 pt-14 pb-10 md:flex-row md:justify-center md:gap-10 md:p-10"
 					>
-						<img
+						<Artwork
 							src={src}
 							alt={prayer.title}
 							width={prayer.w}
@@ -144,7 +146,7 @@ function Painting({
 	);
 }
 
-function PrayerWords({ text, lang }: { text: string; lang: Lang }) {
+function PrayerWords({ text, lang }: { text: string; lang: PrayerLanguage }) {
 	const stanzas = prayerStanzas(text);
 
 	return (
@@ -196,11 +198,34 @@ function PrayerWords({ text, lang }: { text: string; lang: Lang }) {
 export default function Prayers({ loaderData }: Route.ComponentProps) {
 	const { date, season, category, activeId } = loaderData;
 	const [, setParams] = useSearchParams();
-	const [lang, setLang] = useState<Lang>('en');
+	const [lang, setLang] = useState<PrayerLanguage>('en');
 
 	const seasonPrayers = prayersForSeason(season);
 	const visible = prayersInCategory(seasonPrayers, category);
 	const active = activeId ? seasonPrayers.find((p) => p.id === activeId) ?? null : null;
+	const reading = active && prayerReading(active, lang);
+	const languagePicker = (
+		<ToggleGroup
+			aria-label="Prayer language"
+			value={[reading?.language ?? lang]}
+			onValueChange={([value]) => {
+				if (value) setLang(value as PrayerLanguage);
+				else if (reading?.notice) setLang('en');
+			}}
+			variant="outline"
+			spacing={0}
+		>
+			{(reading?.options ?? PRAYER_LANGUAGES).map(({ value, label }) => (
+				<ToggleGroupItem
+					key={value}
+					value={value}
+					className="text-sm text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+				>
+					{label}
+				</ToggleGroupItem>
+			))}
+		</ToggleGroup>
+	);
 
 	const chooseCategory = (nextCat: CategoryFilter) => {
 		setParams(
@@ -215,7 +240,7 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 	};
 
 	// ——— Browse View: Visual picture-card library under the normal SiteHeader ———
-	if (!active) {
+	if (!active || !reading) {
 		return (
 			<main id="main" className="mx-auto flex max-w-6xl flex-col gap-5 px-4 pt-6 pb-20 sm:px-6 wide:py-8">
 				<header className="flex flex-col gap-3 border-b pb-4">
@@ -246,10 +271,7 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 							))}
 						</ToggleGroup>
 
-						<label className="flex items-center gap-2.5 text-base">
-							<Switch checked={lang === 'la'} onCheckedChange={(on) => setLang(on ? 'la' : 'en')} />
-							Latin
-						</label>
+						{languagePicker}
 					</div>
 				</header>
 
@@ -261,7 +283,7 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 							className="group flex flex-col gap-2 border border-border bg-card p-2 transition-colors hover:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 						>
 							<span className="block aspect-[4/3] w-full overflow-hidden border border-gold/60 bg-background">
-								<img
+								<Artwork
 									src={paintingSrc(p)}
 									alt=""
 									width={p.w}
@@ -275,6 +297,7 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 									{p.title}
 								</strong>
 								<span className="text-sm text-muted-foreground">{p.when}</span>
+								{lang === 'ga' && <span className="text-sm text-rubric">{p.ga ? 'Gaeilge' : 'English & Latin'}</span>}
 							</span>
 						</Link>
 					))}
@@ -312,10 +335,7 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 							All Prayers
 						</Link>
 
-						<label className="flex items-center gap-2.5 text-base">
-							<Switch checked={lang === 'la'} onCheckedChange={(on) => setLang(on ? 'la' : 'en')} />
-							Latin
-						</label>
+						{languagePicker}
 					</div>
 
 					<div>
@@ -332,7 +352,16 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 					<Painting key={active.art} prayer={active} className="[--frame-h:48dvh] wide:hidden" />
 					<p className="text-base text-muted-foreground">{active.note}</p>
 					{active.sound && <PrayerSoundButton key={active.id} sound={active.sound} />}
-					<PrayerWords key={lang} text={active[lang]} lang={lang} />
+					{reading.notice && <p className="text-base text-rubric">{reading.notice}</p>}
+					<PrayerWords key={reading.language} text={reading.text} lang={reading.language} />
+					{reading.irish && (
+						<p className="text-sm text-muted-foreground">
+							Irish form in the original spelling ·{' '}
+							<a href={reading.irish.scan} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+								{reading.irish.citation}
+							</a>
+						</p>
+					)}
 					<p className="-mt-1 hidden text-base text-muted-foreground wide:block">{active.artCredit}</p>
 					{active.sound && <p className="-mt-3 text-sm text-muted-foreground">{active.sound.credit}</p>}
 				</section>

@@ -1,8 +1,9 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { RosarySetId } from '@oremus/content/rosary';
 import { audioTrackUri, formatAudioTime, type RosaryVoice } from '../audio';
+import { usePlaybackError } from '../lib/use-playback-error';
 import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
 import { Button } from './ui/button';
@@ -20,24 +21,32 @@ export interface RosaryAudioBarProps {
 	synced?: boolean;
 	extraLabel?: string | null;
 	onTimeUpdate?: (currentTime: number, playing: boolean) => void;
+	onFirstPlay: () => void;
 	onOpenVoiceMenu: () => void;
 }
 
 /**
  * Calm living-room Rosary audio bar powered by Expo's official `expo-audio` package.
- * - Only calls `player.replace()` when the URI actually changes (no double-load on mount).
  * - Automatically pauses when the Rosary screen loses navigation focus.
  * - Reports live playback position so cued recordings auto-advance beads and paintings hands-free.
  */
 export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>(function RosaryAudioBar(
-	{ voice, setId, isActive, synced = false, extraLabel = null, onTimeUpdate, onOpenVoiceMenu },
+	{ voice, setId, isActive, synced = false, extraLabel = null, onTimeUpdate, onFirstPlay, onOpenVoiceMenu },
 	ref
 ) {
-	const uri = audioTrackUri(voice, setId);
-	const player = useAudioPlayer({ uri }, { updateInterval: 500 });
+	const player = useAudioPlayer(null, { updateInterval: 500 });
 	const status = useAudioPlayerStatus(player);
-	const lastUriRef = useRef(uri);
+	const { failed, clearError } = usePlaybackError(player);
+	const started = useRef(false);
+	const [pending, setPending] = useState<number | null>(null);
+	const lastPosition = useRef(0);
 	const chant = useChant();
+	const seek = useCallback((seconds: number) => {
+		const target = Math.max(0, seconds);
+		lastPosition.current = target;
+		if (started.current && status.isLoaded && !failed) void player.seekTo(target);
+		else setPending(target);
+	}, [failed, player, status.isLoaded]);
 
 	// Mutually exclusive audio focus: starting Chant pauses Rosary, and starting Rosary pauses Chant.
 	useEffect(() => chant.registerForegroundPauser(() => player.pause()), [chant, player]);
@@ -45,49 +54,54 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 	useImperativeHandle(
 		ref,
 		() => ({
-			seekTo: (seconds: number) => {
-				player.seekTo(Math.max(0, seconds));
-			},
+			seekTo: seek,
 			pause: () => {
 				player.pause();
 			}
 		}),
-		[player]
+		[player, seek]
 	);
-
-	useEffect(() => {
-		if (lastUriRef.current !== uri) {
-			lastUriRef.current = uri;
-			player.pause();
-			player.replace({ uri });
-		}
-	}, [player, uri]);
 
 	useEffect(() => {
 		if (!isActive) player.pause();
 	}, [isActive, player]);
 
 	const duration = status.duration > 0 ? status.duration : 0;
-	const current = Math.max(0, status.currentTime ?? 0);
+	const current = pending ?? (failed ? lastPosition.current : Math.max(0, status.currentTime ?? 0));
 	const pct = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
 
 	useEffect(() => {
-		onTimeUpdate?.(current, status.playing);
-	}, [current, status.playing, onTimeUpdate]);
+		if (pending !== null && status.isLoaded && !failed) {
+			void player.seekTo(pending);
+			setPending(null);
+			return;
+		}
+		const following = status.playing && status.isLoaded && !failed;
+		if (following) lastPosition.current = current;
+		onTimeUpdate?.(current, following);
+	}, [current, failed, pending, player, status.isLoaded, status.playing, onTimeUpdate]);
 
 	const togglePlay = () => {
-		if (status.playing) {
+		if (status.playing && !failed) {
 			player.pause();
 		} else {
 			chant.pause();
+			if (!started.current || failed) {
+				clearError();
+				player.replace({ uri: audioTrackUri(voice, setId) });
+				if (!started.current) onFirstPlay();
+				else setPending(lastPosition.current);
+				started.current = true;
+			}
 			player.play();
 		}
 	};
 
 	const seekBy = (delta: number) => {
 		const target = Math.max(0, duration > 0 ? Math.min(duration, current + delta) : current + delta);
-		player.seekTo(target);
+		seek(target);
 	};
+	const action = failed ? 'Retry' : status.playing ? 'Pause' : 'Play';
 
 	return (
 		<View className="w-full flex-row items-center gap-3 border-t border-border pt-2.5">
@@ -95,7 +109,8 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 				variant={status.playing ? 'default' : 'outline'}
 				size="sm"
 				onPress={togglePlay}
-				accessibilityLabel={status.playing ? `Pause ${voice.label}` : `Play ${voice.label}`}
+				className="w-[105px]"
+				accessibilityLabel={`${action} ${voice.label}`}
 			>
 				<PixelIcon
 					name={status.playing ? 'pause' : 'play'}
@@ -103,7 +118,7 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 					scale={1}
 				/>
 				<Text className={status.playing ? 'text-[17px] text-primary-foreground' : 'text-[17px] text-foreground'}>
-					{status.playing ? 'Pause' : 'Play'}
+					{action}
 				</Text>
 			</Button>
 
@@ -127,7 +142,7 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 					<Text numberOfLines={1} className="text-[16px] text-foreground">
 						{voice.label}
 						{voice.detail ? <Text className="text-muted-foreground"> · {voice.detail}</Text> : null}
-						{extraLabel ? (
+						{failed ? <Text className="text-rubric"> · Audio unavailable</Text> : extraLabel ? (
 							<Text className="text-rubric"> · {extraLabel}</Text>
 						) : synced ? (
 							<Text className="text-rubric"> · Synced</Text>

@@ -3,6 +3,7 @@ import { collectOf, gospelOf } from '@oremus/content/readings';
 import type { Day, Picture } from '@oremus/content/schema';
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { Artwork } from '~/components/artwork';
 import { Initial, MissalText } from '~/components/missal-text';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
@@ -18,9 +19,13 @@ import type { Route } from './+types/today';
 
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 	const date = dateFrom(new URL(request.url));
-	const [d, next] = await Promise.all([day(date), day(shift(date, 1))]);
+	const [d, next] = await Promise.all([day(date), day(shift(date, 1)).catch(() => undefined)]);
 	if (!d) throw new Response('Not found', { status: 404 });
-	const [art, m, tale] = await Promise.all([picture(d.picture), mass(d.mass), story(d)]);
+	const [art, m, tale] = await Promise.all([
+		picture(d.picture).catch(() => undefined),
+		mass(d.mass).catch(() => undefined),
+		story(d).catch(() => undefined)
+	]);
 	return { date, day: d, next, art, story: tale, gospel: m && gospelOf(m), collect: m && collectOf(m) };
 }
 
@@ -43,7 +48,7 @@ function FramedPicture({ art }: { art: Picture }) {
 				render={<button type="button" className="block w-full cursor-zoom-in border-[3px] border-double border-gold bg-card p-2 shadow-[3px_3px_0_var(--border)]" />}
 				aria-label={`${art.title}: see it full screen`}
 			>
-				<img src={src} alt={art.caption || art.title} width={art.w} height={art.h} className="block h-auto w-full" />
+				<Artwork src={src} alt={art.caption || art.title} width={art.w} height={art.h} className="block h-auto w-full" />
 			</DialogTrigger>
 			{/* The picture with all the TV app told of it: its name, who made it and where it is kept, what it shows, and what to
 			    look for. Beside the picture on a wide screen; beneath it on a phone, where the whole view scrolls. Tapping the dark
@@ -55,7 +60,7 @@ function FramedPicture({ art }: { art: Picture }) {
 				className="dark inset-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-black p-0 text-foreground ring-0 sm:max-w-none"
 			>
 				<div data-backdrop="" className="flex min-h-full flex-col items-center gap-6 px-4 pt-14 pb-10 md:flex-row md:justify-center md:gap-10 md:p-10">
-					<img
+					<Artwork
 						src={src}
 						alt={art.caption || art.title}
 						width={art.w}
@@ -106,7 +111,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 	const mysteries = mysteriesFor(date, d.season);
 
 	return (
-		<main id="main" className="mx-auto grid max-w-[40rem] gap-x-14 gap-y-8 px-4 pt-6 pb-[calc(4rem+var(--spacing-rail))] sm:px-6 wide:max-w-6xl wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] wide:pt-0 wide:pb-[calc(var(--spacing-rail)+3px)]">
+		<main id="main" className={cn('mx-auto grid max-w-[40rem] gap-x-14 gap-y-8 px-4 pt-6 pb-[calc(4rem+var(--spacing-rail))] sm:px-6 wide:pt-0 wide:pb-[calc(var(--spacing-rail)+3px)]', art && 'wide:max-w-6xl wide:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]')}>
 			{/* On a computer the picture holds still, centred between the header and the rail, while the reading beside it
 			    scrolls. Its column is exactly that space, kept in place (sticky) all the way down. */}
 			{art && (
@@ -160,6 +165,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 						))}
 					</TabsList>
 					<TabsContent value="story" className="flex flex-col gap-6 text-base">
+						{!story && <p>The story could not be loaded. Please reconnect and try again.</p>}
 						{story && (
 							<p className="flow-root text-[1.1875rem] leading-[1.7] text-pretty">
 								<Initial text={story} />
@@ -184,7 +190,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 								<MissalText lines={gospel.lines} initial className="text-[1.1875rem] leading-[1.7] text-pretty" />
 							</section>
 						) : (
-							<p className="text-muted-foreground">The Mass of this feast is not in Oremus yet.</p>
+							<p className="text-muted-foreground">{d.mass ? 'The readings could not be loaded. Please reconnect and try again.' : 'The Mass of this feast is not in Oremus yet.'}</p>
 						)}
 						{collect && (
 							<section aria-label="The Collect, the day's prayer" className="flex flex-col gap-2">
@@ -192,10 +198,9 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 								<MissalText lines={collect} className="text-[1.0625rem] leading-relaxed" />
 							</section>
 						)}
-						{/* The whole of the day's Mass, part by part, once its page is built. */}
 						{gospel && isBuilt('mass') && (
 							<Link to={date === today() ? '/mass' : `/mass?date=${date}`} className={cn(buttonVariants({ variant: 'outline' }), 'h-11 w-fit gap-2 px-4 text-base text-foreground')}>
-								Read the whole Mass
+								Read the Mass propers
 								<PixelIcon name="right" scale={1} />
 							</Link>
 						)}

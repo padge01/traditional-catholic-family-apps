@@ -1,4 +1,5 @@
 import { useScreenFocus } from '../components/ChantContext';
+import { deliveredPrayer } from '../lib/bundled-assets';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 import {
@@ -9,13 +10,14 @@ import {
 } from 'react-tv-space-navigation';
 import {
 	PRAYER_CATEGORIES,
+	prayerReading,
 	prayerStanzas,
 	prayersForSeason,
 	prayersInCategory,
 	type FamilyPrayer,
-	type PrayerCategory
+	type PrayerCategory,
+	type PrayerLanguage
 } from '@oremus/content/prayers';
-import type { Lang } from '@oremus/content/rosary';
 import type { Day } from '@oremus/content/schema';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
@@ -44,11 +46,6 @@ export interface PrayersScreenProps {
 	mode: Mode;
 	onToggleMode: () => void;
 }
-
-const LANG_OPTIONS: ToggleOption<Lang>[] = [
-	{ value: 'en', label: 'English' },
-	{ value: 'la', label: 'Latin' }
-];
 
 const CATEGORY_OPTIONS: ToggleOption<'all' | PrayerCategory>[] = PRAYER_CATEGORIES.map((c) => ({
 	value: c.id,
@@ -167,13 +164,13 @@ function PrayerStanza({ stanza, dropCap }: { stanza: string; dropCap: boolean })
 
 export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onToggleMode }: PrayersScreenProps) {
 	const isScreenFocused = useScreenFocus();
-	const seasonPrayers = useMemo(() => prayersForSeason(season), [season]);
+	const seasonPrayers = useMemo(() => prayersForSeason(season).map(deliveredPrayer), [season]);
 
 	const [category, setCategory] = useState<'all' | PrayerCategory>('all');
 	const [browsePage, setBrowsePage] = useState(0);
 	const [openId, setOpenId] = useState<string | null>(null);
 	const [lastFocusedId, setLastFocusedId] = useState<string>(seasonPrayers[0].id);
-	const [lang, setLang] = useState<Lang>('en');
+	const [lang, setLang] = useState<PrayerLanguage>('en');
 	const [readingPage, setReadingPage] = useState(0);
 	const [artOpen, setArtOpen] = useState(false);
 
@@ -188,10 +185,13 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	const activeIdx = openId ? visiblePrayers.findIndex((p) => p.id === openId) : -1;
 	const active: FamilyPrayer | null = activeIdx >= 0 ? visiblePrayers[activeIdx] : null;
 
-	const reservedRows = active ? (active.seasonNote ? 1 : 0) + (active.note.length > 80 ? 1 : 0) + (active.sound ? 1 : 0) : 0;
+	const reading = active && prayerReading(active, lang);
+	const note = reading?.irish ? `Irish form · ${reading.irish.citation} · Old spelling` : reading?.notice ?? active?.note;
+	const reservedRows = active ? (active.seasonNote ? 1 : 0) + (note && note.length > 80 ? 1 : 0) + (active.sound ? 1 : 0) : 0;
+	const text = reading?.text;
 	const pages = useMemo(
-		() => (active ? paginatePrayerText(active[lang], { reservedRows, maxRows: 11, rowChars: 60, stanzaGap: 0.35 }) : []),
-		[active, lang, reservedRows]
+		() => (text ? paginatePrayerText(text, { reservedRows, maxRows: 11, rowChars: 60, stanzaGap: 0.35 }) : []),
+		[text, reservedRows]
 	);
 	const clampedReadingPage = Math.min(readingPage, Math.max(0, pages.length - 1));
 	const currentStanzas = pages[clampedReadingPage] ?? [];
@@ -252,7 +252,7 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	};
 
 	// ——— Browse View: Normal TVHeader + category filter + 5×2 framed painting cards ———
-	if (!active) {
+	if (!active || !reading) {
 		const focusTargetId = pageCards.some((p) => p.id === lastFocusedId) ? lastFocusedId : pageCards[0]?.id;
 		const rows = Math.ceil(pageCards.length / GRID_COLS);
 
@@ -347,7 +347,7 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 		);
 	}
 
-	// ——— Open Prayer View: Same TVHeader + painting on left + paginated EN/LA text on right ———
+	// ——— Open Prayer View: Same TVHeader + painting on left + paginated text on right ———
 	const credit = splitCredit(active.artCredit);
 
 	const handleNext = () => {
@@ -402,8 +402,8 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 											</Text>
 											<ToggleGroup
 												compact
-												options={LANG_OPTIONS}
-												value={lang}
+												options={reading.options}
+												value={reading.language}
 												onValueChange={(next) => {
 													setLang(next);
 													setReadingPage(0);
@@ -422,7 +422,7 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 										) : null}
 									</View>
 
-									<Text className="text-[18px] leading-[25px] text-muted-foreground">{active.note}</Text>
+									<Text className="text-[18px] leading-[25px] text-muted-foreground">{note}</Text>
 
 									{active.sound ? (
 										<View className="flex-row items-center gap-4">

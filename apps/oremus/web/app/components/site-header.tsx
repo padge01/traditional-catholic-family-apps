@@ -19,19 +19,33 @@ import { cn } from '~/lib/utils';
 
 /** The same page on another day; today's needs no date in the address. */
 function useDayLink() {
-	const { pathname } = useLocation();
-	return (date: string) => (date === today() ? pathname : `${pathname}?date=${date}`);
+	const { pathname, search } = useLocation();
+	return (date: string) => {
+		const current = new URLSearchParams(search);
+		const next = new URLSearchParams();
+		if (date !== today()) next.set('date', date);
+		if (pathname === '/office' && current.has('hour')) next.set('hour', current.get('hour')!);
+		if (pathname === '/mass' && current.get('view') === 'full') next.set('view', 'full');
+		return next.size ? `${pathname}?${next}` : pathname;
+	};
+}
+
+function useSectionLocation() {
+	const { pathname, search } = useLocation();
+	const date = new URLSearchParams(search).get('date');
+	return { pathname, search: date ? `?date=${encodeURIComponent(date)}` : '' };
 }
 
 /** The sections; the ✠ marking the current one hangs in the space before its name, so no other name moves. */
 function Sections({ items, className }: { items: typeof SECTIONS; className?: string }) {
-	const { search } = useLocation();
+	const { pathname, search } = useSectionLocation();
 	return (
 		<div className={cn('gap-5.5 text-[1.0625rem]', className)}>
 			{items.map((s) => (
 				<NavLink
 					key={s.to}
 					to={{ pathname: s.to, search }}
+					state={s.to === '/about' ? { from: pathname } : undefined}
 					end
 					className="relative inline-block min-w-11 py-3 text-center whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:before:absolute aria-[current=page]:before:right-full aria-[current=page]:before:mr-1 aria-[current=page]:before:text-rubric aria-[current=page]:before:content-['✠']"
 				>
@@ -95,7 +109,7 @@ function ThemeButton({ labelled = false }: { labelled?: boolean }) {
 /** The sections in a sheet, on phones, with the day or evening pages switch at its foot. */
 function MenuButton() {
 	const [open, setOpen] = useState(false);
-	const { search } = useLocation();
+	const { pathname, search } = useSectionLocation();
 	return (
 		<Sheet open={open} onOpenChange={setOpen}>
 			<SheetTrigger render={<Button variant="ghost" className="size-11 p-0 wide:hidden" aria-label="Menu" />}>
@@ -113,6 +127,7 @@ function MenuButton() {
 						<NavLink
 							key={s.to}
 							to={{ pathname: s.to, search }}
+							state={s.to === '/about' ? { from: pathname } : undefined}
 							end
 							onClick={() => setOpen(false)}
 							className="relative border-b py-3 text-xl text-muted-foreground aria-[current=page]:text-foreground aria-[current=page]:before:absolute aria-[current=page]:before:right-full aria-[current=page]:before:mr-1.5 aria-[current=page]:before:text-rubric aria-[current=page]:before:content-['✠']"
@@ -146,12 +161,12 @@ function Facts({ items, className }: { items: React.ReactNode[]; className?: str
 /** Holy days and fasting, in words, with the abstinence fish. */
 function observances(day: Day): React.ReactNode[] {
 	const keep: React.ReactNode[] = [];
-	if (day.holyDay) keep.push('✠ Holy day of obligation');
+	if (day.holyDay) keep.push('✠ Holy day (US)');
 	if (day.fast || day.abstinence)
 		keep.push(
 			<>
 				<PixelIcon name="fish" />
-				{day.fast ? 'Fast and abstinence' : 'Abstinence'}
+				{day.fast && day.abstinence ? 'Fast and abstinence' : day.fast ? 'Fast' : 'Abstinence'} (SSPX)
 			</>
 		);
 	return keep;
@@ -360,9 +375,9 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 			<header ref={ref} className="sticky top-0 z-40 border-b-[3px] border-double border-gold bg-paper">
 				<div className="relative mx-auto max-w-6xl px-2 sm:px-6 wide:pt-1 wide:pb-2">
 					<nav aria-label="Sections" className="hidden min-h-12 grid-cols-[1fr_auto_1fr] items-center justify-items-center gap-6 wide:grid">
-						<Sections items={SECTIONS.slice(0, 3)} className="flex justify-self-end" />
+						<Sections items={SECTIONS.slice(0, 4)} className="flex justify-self-end" />
 						<Wordmark className="text-[2.875rem]" />
-						<Sections items={SECTIONS.slice(3)} className="flex justify-self-start" />
+						<Sections items={SECTIONS.slice(4)} className="flex justify-self-start" />
 					</nav>
 					{date && day ? (
 						<div className="flex flex-col items-center gap-1 wide:h-19 wide:gap-0">
@@ -382,7 +397,7 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 						</div>
 					)}
 					{date && day && <Ribbon color={day.color} />}
-					<div className="absolute top-1 right-4 hidden items-center gap-1 wide:flex">
+					<div inert={loading} className="absolute top-1 right-4 hidden items-center gap-1 wide:flex">
 						<ChantButton />
 						<ThemeButton />
 					</div>

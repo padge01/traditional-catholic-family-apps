@@ -1,8 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { availableChantTracks } from '@oremus/content/chant';
+import { availableChantTracks, chantCatalog } from '@oremus/content/chant';
 
 const tvRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(tvRoot, 'public');
@@ -19,13 +19,17 @@ for (const [folder, src] of Object.entries(SOURCES)) {
 }
 
 // Optional local audio folder outside git (default ~/.cache/family-tv-media/oremus/audio, overridable via OREMUS_MEDIA).
-// Public builds without a local audio folder skip this quietly and write an empty chant manifest.
 const mediaRoot = process.env.OREMUS_MEDIA || join(homedir(), '.cache', 'family-tv-media', 'oremus');
-const audioSrc = join(mediaRoot, 'audio');
+const audioSrc = resolve(mediaRoot, 'audio');
 const audioDst = join(pub, 'audio');
+const previous = lstatSync(audioDst, { throwIfNoEntry: false });
+if (previous && !previous.isSymbolicLink()) throw new Error('Move public/audio out of the TV project before continuing.');
+if (previous) unlinkSync(audioDst);
 let tracks = [];
-if (existsSync(audioSrc)) {
-	if (!existsSync(audioDst)) symlinkSync(audioSrc, audioDst, 'dir');
+if (process.env.OREMUS_INCLUDE_LOCAL_AUDIO === '1' && existsSync(audioSrc)) {
+	symlinkSync(audioSrc, audioDst, 'dir');
 	tracks = availableChantTracks(readdirSync(audioSrc));
 }
-writeFileSync(join(pub, 'chant.json'), JSON.stringify({ tracks }));
+writeFileSync(join(pub, 'chant.json'), JSON.stringify(chantCatalog(tracks)));
+const catalog = join(audioDst, 'rosary.json');
+writeFileSync(join(pub, 'rosary-audio.json'), existsSync(catalog) ? readFileSync(catalog) : 'null');

@@ -1,12 +1,8 @@
-/**
- * Runtime loader for optional local Rosary recordings (`public/audio/rosary.json`) and their timestamp cue files
- * (`public/audio/cues/<voiceId>.json`), validated with Valibot.
- * Recordings and cue files live outside git so public builds work cleanly with zero audio files present.
- */
 import * as v from 'valibot';
+import { SUNG_ROSARY, SUNG_CUES } from '@oremus/content/sung-rosary';
 import type { Lang, RosarySetId } from '@oremus/content/rosary';
 import type { RosaryStep } from './rosary-steps';
-import { bundledAssetUri, readBundledJson } from './lib/bundled-assets';
+import { bundledAssetUri, readBundledJson, rosaryCatalogPath } from './lib/bundled-assets';
 
 export const RosaryVoiceSchema = v.object({
 	id: v.string(),
@@ -46,18 +42,22 @@ export type VoiceCues = v.InferOutput<typeof VoiceCuesSchema>;
 let catalogPromise: Promise<RosaryAudioCatalog | null> | undefined;
 const cuesCache = new Map<string, Promise<VoiceCues | null>>();
 
-/** Loads the optional Rosary audio catalog if present on this installation; returns null when absent. */
 export function loadRosaryAudioCatalog(): Promise<RosaryAudioCatalog | null> {
 	if (!catalogPromise) {
-		catalogPromise = readBundledJson('audio/rosary.json')
+		catalogPromise = readBundledJson(rosaryCatalogPath)
 			.then((raw) => (raw ? v.parse(RosaryAudioCatalogSchema, raw) : null))
-			.catch(() => null);
+			.catch(() => null)
+			.then((local) => ({
+				default: local?.default,
+				voices: [...(local?.voices ?? []).filter((voice) => voice.id !== SUNG_ROSARY.id), SUNG_ROSARY]
+			}));
 	}
 	return catalogPromise;
 }
 
 /** Loads optional bead timestamp cues for a voice (`audio/cues/<voiceId>.json`); returns null when absent. */
 export function loadVoiceCues(voiceId: string): Promise<VoiceCues | null> {
+	if (voiceId === SUNG_ROSARY.id) return Promise.resolve(v.parse(VoiceCuesSchema, SUNG_CUES));
 	let cached = cuesCache.get(voiceId);
 	if (!cached) {
 		cached = readBundledJson(`audio/cues/${encodeURIComponent(voiceId)}.json`)

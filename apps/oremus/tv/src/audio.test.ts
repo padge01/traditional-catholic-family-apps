@@ -11,8 +11,21 @@ import {
 	stepIndexForAudioTime
 } from './audio';
 import { buildRosaryPlan } from './rosary-steps';
+import { SUNG_CUES } from '@oremus/content/sung-rosary';
 
 describe('Rosary audio helpers', () => {
+	it('round-trips each playable step of all three bundled recordings', () => {
+		const { steps } = buildRosaryPlan(12, false);
+		for (const cues of Object.values(SUNG_CUES)) {
+			steps.forEach((step, index) => {
+				if (!step.cueId) return;
+				const time = audioTimeForStep(step, cues);
+				expect(time).not.toBeNull();
+				expect(stepIndexForAudioTime(steps, cues, time!)).toBe(index);
+			});
+		}
+	});
+
 	it('validates a dynamic audio catalog and resolves track URIs', () => {
 		const catalog = v.parse(RosaryAudioCatalogSchema, {
 			default: 'gregorian',

@@ -1,6 +1,7 @@
 import { JESSE_TREE, jesseDayForDate, type JesseDay } from '@oremus/content/jesse-tree';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Artwork } from '~/components/artwork';
 import { Initial } from '~/components/missal-text';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
@@ -53,7 +54,7 @@ function Painting({ entry, className, lazy = true, caption = true }: { entry: Je
 					render={<button type="button" className="block w-full cursor-zoom-in border-[3px] border-double border-gold bg-card p-2 shadow-[3px_3px_0_var(--border)]" />}
 					aria-label={`${entry.title}: see it full screen`}
 				>
-					<img src={src} alt={entry.title} width={entry.w} height={entry.h} loading={lazy ? 'lazy' : 'eager'} className="block h-auto w-full" />
+					<Artwork src={src} alt={entry.title} width={entry.w} height={entry.h} loading={lazy ? 'lazy' : 'eager'} className="block h-auto w-full" />
 				</DialogTrigger>
 				{/* As the day's picture opens on Today: always in the evening colours, beside its notes on a wide screen and above
 				    them on a phone, where the whole view scrolls. Tapping the dark closes it. */}
@@ -64,7 +65,7 @@ function Painting({ entry, className, lazy = true, caption = true }: { entry: Je
 					className="dark inset-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-black p-0 text-foreground ring-0 sm:max-w-none"
 				>
 					<div data-backdrop="" className="flex min-h-full flex-col items-center gap-6 px-4 pt-14 pb-10 md:flex-row md:justify-center md:gap-10 md:p-10">
-						<img
+						<Artwork
 							src={src}
 							alt={entry.title}
 							width={entry.w}

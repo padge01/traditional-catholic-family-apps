@@ -1,7 +1,5 @@
 # Oremus for a home server: the built site behind nginx, with the optional recordings from a mounted folder.
-# The calendar, the Masses and the pictures are all in git (pnpm oremus:content rebuilds them); the recordings are
-# never in the image.
-FROM node:22-alpine AS build
+FROM node:24-alpine AS build
 
 WORKDIR /app
 RUN corepack enable
@@ -16,7 +14,6 @@ COPY apps/oremus/content/src apps/oremus/content/src
 COPY apps/oremus/content/media apps/oremus/content/media
 COPY apps/oremus/web apps/oremus/web
 
-# No recordings in the build: the chant list is written again when the container starts (docker/entrypoint.sh).
 ENV OREMUS_MEDIA=/nonexistent
 RUN pnpm --filter @oremus/web build
 
@@ -27,7 +24,7 @@ RUN mkdir -p /opt/oremus/apps/oremus/content/node_modules /opt/oremus/apps/oremu
     && cp apps/oremus/web/scripts/link-audio.mjs /opt/oremus/apps/oremus/web/scripts/ \
     && ln -s /opt/oremus/apps/oremus/content /opt/oremus/apps/oremus/web/node_modules/@oremus/content
 
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 
 RUN apk add --no-cache nginx \
     && mkdir -p /srv/oremus /run/nginx

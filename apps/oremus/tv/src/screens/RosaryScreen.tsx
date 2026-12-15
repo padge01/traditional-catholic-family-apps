@@ -5,7 +5,10 @@ import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-nav
 import {
 	LAMB_OF_GOD,
 	LITANY_OPENING,
-	PRAYER_LINES,
+	irishAfterPages,
+	rosaryPrayer,
+	type RosaryPrayerLine,
+	type RosaryLanguage,
 	ROSARY_SETS,
 	buildScript,
 	paintingForPart,
@@ -50,37 +53,32 @@ import type { Mode } from '../theme';
 const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth'] as const;
 const MARK = { V: '℣.', R: '℟.', all: '' } as const;
 
-type PrayerLines = { role: string; en: string; la: string }[];
-
 const SET_OPTIONS: { value: RosarySetId; label: string }[] = [
 	{ value: 'joyful', label: 'Joyful' },
 	{ value: 'sorrowful', label: 'Sorrowful' },
 	{ value: 'glorious', label: 'Glorious' }
 ];
 
-const LANG_OPTIONS: { value: Lang; label: string }[] = [
+const LANG_OPTIONS: { value: RosaryLanguage; label: string }[] = [
 	{ value: 'en', label: 'English' },
-	{ value: 'la', label: 'Latin' }
+	{ value: 'la', label: 'Latin' },
+	{ value: 'ga', label: 'Gaeilge' }
 ];
 
 function PrayerParagraphs({
 	lines,
-	lang,
 	dropCap = false,
 	sizeClass = 'text-[22px] leading-[32px]'
 }: {
-	lines: PrayerLines;
-	lang: Lang;
+	lines: RosaryPrayerLine[];
 	dropCap?: boolean;
 	sizeClass?: string;
 }) {
 	const paras: { role: 'V' | 'R' | 'all'; text: string }[] = [];
-	for (const l of lines) {
-		if (l.role === 'title') continue;
-		const role = l.role as 'V' | 'R' | 'all';
+	for (const { role, text } of lines) {
 		const last = paras.at(-1);
-		if (last && last.role === role) last.text += ` ${l[lang]}`;
-		else paras.push({ role, text: l[lang] });
+		if (last && last.role === role) last.text += ` ${text}`;
+		else paras.push({ role, text });
 	}
 
 	return (
@@ -298,6 +296,7 @@ function OpeningBeadStrand({ bead }: { bead: 1 | 2 | 3 }) {
 }
 
 export interface RosaryScreenProps {
+	date: string;
 	initialSet: RosarySetId;
 	month: number;
 	eastertide: boolean;
@@ -310,6 +309,7 @@ export interface RosaryScreenProps {
 }
 
 export function RosaryScreen({
+	date,
 	initialSet,
 	month,
 	eastertide,
@@ -323,7 +323,8 @@ export function RosaryScreen({
 	const isScreenFocused = useScreenFocus();
 	const [userSetId, setUserSetId] = useState<RosarySetId | null>(null);
 	const setId = userSetId ?? initialSet;
-	const [lang, setLang] = useState<Lang>('en');
+	const [language, setLang] = useState<RosaryLanguage>('en');
+	const lang = language === 'ga' ? 'en' : language;
 	const [stepIndex, setStepIndex] = useState(0);
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [audioCatalog, setAudioCatalog] = useState<RosaryAudioCatalog | null>(null);
@@ -378,10 +379,10 @@ export function RosaryScreen({
 	const plan = useMemo(() => buildRosaryPlan(month, eastertide), [month, eastertide]);
 	const clampedStepIndex = Math.min(stepIndex, plan.steps.length - 1);
 	const step = plan.steps[clampedStepIndex];
+	const irishPage = step.kind === 'after-page' && language === 'ga' && irishAfterPages(step.prayer.id)?.[step.pageIndex];
 	const part = plan.parts[step.partIndex];
 	const set = ROSARY_SETS[setId];
 	const script = useMemo(() => buildScript(set), [set]);
-	const P = PRAYER_LINES;
 	const adjective = setId[0].toUpperCase() + setId.slice(1);
 
 	const { mysteryIndex, pastDecades } = paintingForPart(part);
@@ -519,7 +520,7 @@ export function RosaryScreen({
 										onPress={() => setMenuOpen(true)}
 										accessibilityLabel="Order and Options"
 									>
-										<Text className="text-[17px] text-foreground">Order & Options · {lang === 'la' ? 'LA' : 'EN'}</Text>
+										<Text className="text-[17px] text-foreground">Order & Options · {language === 'ga' ? 'GA / EN' : language.toUpperCase()}</Text>
 									</Button>
 								</View>
 							</SpatialNavigationView>
@@ -531,9 +532,9 @@ export function RosaryScreen({
 										<Text className="font-heading text-[34px] text-foreground">The opening prayers</Text>
 										<Text className="text-[18px] text-rubric">Sign of the Cross & Apostles’ Creed</Text>
 									</View>
-									<PrayerParagraphs lines={P.sign} lang={lang} sizeClass="text-[19px] leading-[27px]" />
+									<PrayerParagraphs lines={rosaryPrayer('sign', language)} sizeClass="text-[19px] leading-[27px]" />
 									<Separator />
-									<PrayerParagraphs lines={P.creed} lang={lang} sizeClass="text-[18px] leading-[26px]" />
+									<PrayerParagraphs lines={rosaryPrayer('creed', language)} sizeClass="text-[18px] leading-[26px]" />
 								</View>
 							)}
 
@@ -543,7 +544,7 @@ export function RosaryScreen({
 										<Text className="font-heading text-[34px] text-foreground">Our Father</Text>
 										<Text className="text-[18px] text-rubric">Opening prayers · for the intentions of the Sovereign Pontiff</Text>
 									</View>
-									<PrayerParagraphs lines={P.ourFather} lang={lang} sizeClass="text-[22px] leading-[33px]" />
+									<PrayerParagraphs lines={rosaryPrayer('ourFather', language)} sizeClass="text-[22px] leading-[33px]" />
 								</View>
 							)}
 
@@ -554,7 +555,7 @@ export function RosaryScreen({
 										<Text className="text-[18px] text-rubric">For an increase of Faith, Hope, and Charity</Text>
 									</View>
 									<OpeningBeadStrand bead={step.bead} />
-									<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[22px] leading-[33px]" />
+									<PrayerParagraphs lines={rosaryPrayer('hailMary', language)} sizeClass="text-[22px] leading-[33px]" />
 								</View>
 							)}
 
@@ -564,11 +565,10 @@ export function RosaryScreen({
 										<Text className="font-heading text-[34px] text-foreground">Glory Be</Text>
 										<Text className="text-[18px] text-rubric">Concluding the opening prayers</Text>
 									</View>
-									<PrayerParagraphs lines={P.gloryBe} lang={lang} sizeClass="text-[23px] leading-[35px]" />
+									<PrayerParagraphs lines={rosaryPrayer('gloryBe', language)} sizeClass="text-[23px] leading-[35px]" />
 								</View>
 							)}
 
-							{/* FIVE DECADES — full mystery meditation + visual bead strand + actual current prayer */}
 							{'mysteryIndex' in step && (() => {
 								const i = step.mysteryIndex;
 								const m = set.mysteries[i];
@@ -595,15 +595,15 @@ export function RosaryScreen({
 											<View className="gap-3">
 												<Text className="text-[17px] leading-[25px] text-foreground">
 													<Text className="text-rubric">Meditation: </Text>
-													{meditationFor(setId, i)}
+													{meditationFor(setId, i, date)}
 												</Text>
-												<PrayerParagraphs lines={P.ourFather} lang={lang} sizeClass="text-[20px] leading-[28px]" />
+												<PrayerParagraphs lines={rosaryPrayer('ourFather', language)} sizeClass="text-[20px] leading-[28px]" />
 											</View>
 										)}
 
 										{step.kind === 'decade-hail-mary' && (
 											<View className="gap-3.5">
-												<PrayerParagraphs lines={P.hailMary} lang={lang} sizeClass="text-[22px] leading-[33px]" />
+												<PrayerParagraphs lines={rosaryPrayer('hailMary', language)} sizeClass="text-[22px] leading-[33px]" />
 												<Separator />
 												<Text className="text-[18px] leading-[26px] text-muted-foreground">
 													<Text className="text-rubric">For the children: </Text>
@@ -616,12 +616,12 @@ export function RosaryScreen({
 											<View className="gap-3">
 												<View className="gap-1">
 													<Text className="font-heading text-[24px] text-rubric">Glory Be</Text>
-													<PrayerParagraphs lines={P.gloryBe} lang={lang} sizeClass="text-[21px] leading-[30px]" />
+													<PrayerParagraphs lines={rosaryPrayer('gloryBe', language)} sizeClass="text-[21px] leading-[30px]" />
 												</View>
 												<Separator />
 												<View className="gap-1">
 													<Text className="font-heading text-[24px] text-rubric">O my Jesus (Fatima Prayer)</Text>
-													<PrayerParagraphs lines={P.fatima} lang={lang} sizeClass="text-[21px] leading-[30px]" />
+													<PrayerParagraphs lines={rosaryPrayer('fatima', language)} sizeClass="text-[21px] leading-[30px]" />
 												</View>
 											</View>
 										)}
@@ -639,9 +639,9 @@ export function RosaryScreen({
 										</Text>
 									</View>
 									{step.pageIndex === 0 ? (
-										<PrayerParagraphs lines={P.salveRegina} lang={lang} dropCap sizeClass="text-[22px] leading-[32px]" />
+										<PrayerParagraphs lines={rosaryPrayer('salveRegina', language)} dropCap sizeClass="text-[22px] leading-[32px]" />
 									) : (
-										<PrayerParagraphs lines={P.closing} lang={lang} sizeClass="text-[22px] leading-[32px]" />
+										<PrayerParagraphs lines={rosaryPrayer('closing', language)} sizeClass="text-[22px] leading-[32px]" />
 									)}
 								</View>
 							)}
@@ -656,7 +656,9 @@ export function RosaryScreen({
 										{step.note ? <Text className="text-[17px] text-rubric">{step.note}</Text> : null}
 									</View>
 
-									{step.prayer.litany ? (
+									{irishPage ? (
+										<PrayerParagraphs lines={irishPage} sizeClass="text-[20px] leading-[28px]" />
+									) : step.prayer.litany ? (
 										<LitanyPageView litany={step.prayer.litany} pageIndex={step.pageIndex} lang={lang} />
 									) : (
 										<View className="gap-3">
@@ -673,6 +675,7 @@ export function RosaryScreen({
 						{activeVoice ? (
 							<View className="w-full px-11 pb-2">
 								<RosaryAudioBar
+									key={`${activeVoice.id}-${setId}`}
 									ref={audioRef}
 									voice={activeVoice}
 									setId={setId}
@@ -680,6 +683,7 @@ export function RosaryScreen({
 									synced={Boolean(setCues)}
 									extraLabel={extraLabel}
 									onTimeUpdate={handleAudioTimeUpdate}
+									onFirstPlay={() => setLang(activeVoice.lang)}
 									onOpenVoiceMenu={() => setMenuOpen(true)}
 								/>
 							</View>
@@ -742,11 +746,12 @@ export function RosaryScreen({
 
 									<View className="flex-row items-center gap-3">
 										<Text className="text-[17px] text-muted-foreground">Language</Text>
-										<ToggleGroup options={LANG_OPTIONS} value={lang} onValueChange={setLang} compact />
+										<ToggleGroup options={LANG_OPTIONS} value={language} onValueChange={setLang} compact />
 									</View>
 								</View>
 							</SpatialNavigationView>
 
+							{language === 'ga' && <Text className="text-[17px] text-muted-foreground">Irish from An Teagasg Críosdaidhe (1920). Other prayers and meditations remain in English.</Text>}
 							{audioCatalog && audioCatalog.voices.length > 0 && (
 								<SpatialNavigationView direction="horizontal">
 									<View className="w-full flex-row items-center gap-3 border-t border-border pt-3">

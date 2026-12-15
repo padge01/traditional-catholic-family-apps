@@ -1,7 +1,10 @@
 import {
 	LAMB_OF_GOD,
 	LITANY_OPENING,
-	PRAYER_LINES,
+	irishAfterPages,
+	rosaryPrayer,
+	type RosaryPrayerLine,
+	type RosaryLanguage,
 	ROSARY_SETS,
 	buildScript,
 	meditationFor,
@@ -18,16 +21,18 @@ import {
 } from '@oremus/content/rosary';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { Artwork } from '~/components/artwork';
 import { PixelIcon } from '~/components/pixel-icon';
+import { RosaryAudio, type RosaryPlayer } from '~/components/rosary-audio';
 import { Button, buttonVariants } from '~/components/ui/button';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '~/components/ui/collapsible';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '~/components/ui/sheet';
-import { Switch } from '~/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { day } from '~/lib/content';
 import { dateFrom, today } from '~/lib/dates';
 import { mysteriesFor } from '~/lib/liturgy';
 import { pageScroller } from '~/lib/page-scroll';
+import { rosaryRecordings, type TimedPrayer } from '~/lib/rosary-audio';
 import { cn } from '~/lib/utils';
 import type { Route } from './+types/rosary';
 
@@ -45,7 +50,8 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
 	if (!d) throw new Response('Not found', { status: 404 });
 	const daySet = mysteriesFor(date, d.season).id;
 	const asked = url.searchParams.get('set');
-	return { date, daySet, set: isSet(asked) ? asked : daySet, month: Number(date.slice(5, 7)), eastertide: eastertide(d.season, d.feast) };
+	const set = isSet(asked) ? asked : daySet;
+	return { date, daySet, set, recordings: await rosaryRecordings(set), month: Number(date.slice(5, 7)), eastertide: eastertide(d.season, d.feast) };
 }
 
 export function HydrateFallback() {
@@ -56,16 +62,15 @@ export function meta({ loaderData }: Route.MetaArgs) {
 	return [{ title: loaderData ? `${ROSARY_SETS[loaderData.set].name} · Oremus` : 'The Rosary · Oremus' }];
 }
 
-/** Latin or English, remembered on this device. */
-function useLang(): [Lang, (l: Lang) => void] {
-	const [lang, setLang] = useState<Lang>('en');
-	useEffect(() => {
+function useLang(): [RosaryLanguage, (language: RosaryLanguage) => void] {
+	const [lang, setLang] = useState<RosaryLanguage>(() => {
 		try {
-			if (localStorage.getItem('rosary-lang') === 'la') setLang('la');
+			const kept = localStorage.getItem('rosary-lang');
+			return kept === 'la' || kept === 'ga' ? kept : 'en';
 		} catch {
-			/* English */
+			return 'en';
 		}
-	}, []);
+	});
 	return [
 		lang,
 		(l) => {
@@ -117,7 +122,7 @@ function useBeads(date: string) {
 
 // ——— How prayers are set ———
 
-type Said = { role: 'V' | 'R' | 'all'; text: string; gap?: boolean };
+type Said = { role: 'V' | 'R' | 'all'; text: string; gap?: boolean; language?: RosaryLanguage };
 const MARK = { V: '℣.', R: '℟.', all: '' } as const;
 
 /**
@@ -134,7 +139,7 @@ function Lines({ lines, className }: { lines: Said[]; className?: string }) {
 	return (
 		<div className={cn('flex flex-col gap-2', className)}>
 			{paras.map((p, i) => (
-				<p key={i} className={cn(p.gap && i > 0 && 'mt-2')}>
+				<p key={i} lang={p.language} className={cn(p.gap && i > 0 && 'mt-2')}>
 					{p.role !== 'all' && <span className="mr-1.5 text-rubric">{MARK[p.role]}</span>}
 					{p.text}
 				</p>
@@ -143,26 +148,22 @@ function Lines({ lines, className }: { lines: Said[]; className?: string }) {
 	);
 }
 
-/** A prayer's lines as the content gives them, in English and Latin. */
-type PrayerLines = { role: string; en: string; la: string }[];
-
-const scriptLines = (lines: PrayerLines, lang: Lang): Said[] =>
-	lines.filter((l) => l.role !== 'title').map((l) => ({ role: l.role as Said['role'], text: l[lang] }));
 const pairLines = (lines: { role: Said['role']; text: Bi; gap?: boolean }[], lang: Lang): Said[] => lines.map((l) => ({ role: l.role, text: l.text[lang], gap: l.gap }));
 
 /** The first words of a prayer said before, so its full text need not be printed again. */
-function incipit(lines: PrayerLines, lang: Lang) {
-	const first = lines.find((l) => l.role !== 'title')![lang];
+function incipit(lines: RosaryPrayerLine[]) {
+	const first = lines[0].language === 'ga' ? lines[0].text.split(/[.;]/)[0] : lines[0].text;
 	return first.replace(/[,;:.]?$/, '…');
 }
 
 /** A prayer's name: in the heading face as well as in rubric, so it stands apart by its shape and size, not only its colour. */
 const NAME = 'font-heading text-[1.3125rem] leading-tight text-rubric';
+const FOLLOW = 'scroll-mt-44 aria-[current=step]:outline-2 aria-[current=step]:outline-offset-4 aria-[current=step]:outline-rubric';
 
 /** A prayer's name over its words. */
-function Prayer({ name, note, children, id }: { name: string; note?: React.ReactNode; children: React.ReactNode; id?: string }) {
+function Prayer({ name, note, children, id, current }: { name: string; note?: React.ReactNode; children: React.ReactNode; id?: string; current?: boolean }) {
 	return (
-		<div id={id} className="flex flex-col gap-2">
+		<div id={id} aria-current={current ? 'step' : undefined} className={cn('flex flex-col gap-2', FOLLOW)}>
 			<p className="flex flex-wrap items-baseline gap-x-3">
 				<span className={NAME}>{name}</span>
 				{note && <span className="text-base text-muted-foreground">{note}</span>}
@@ -176,25 +177,31 @@ function Prayer({ name, note, children, id }: { name: string; note?: React.React
  * A prayer said again in every decade, shown by its first words. Pressing the name or first words opens the whole
  * prayer in place; pressing the name again folds it away.
  */
-function FoldedPrayer({ name, note, lines, lang, children }: { name: string; note?: string; lines: PrayerLines; lang: Lang; children?: React.ReactNode }) {
-	const [open, setOpen] = useState(false);
+function FoldedPrayer({ name, lines, children, current = false, unfold = current }: {
+	name: string;
+	lines: RosaryPrayerLine[];
+	children?: React.ReactNode;
+	current?: boolean;
+	unfold?: boolean;
+}) {
+	const [manual, setManual] = useState<boolean>();
+	const open = manual ?? unfold;
 	return (
-		<Collapsible open={open} onOpenChange={setOpen} className="flex flex-col gap-2">
+		<Collapsible open={open} onOpenChange={setManual} aria-current={current ? 'step' : undefined} className={cn('flex flex-col gap-2', FOLLOW)}>
 			<p className="flex flex-wrap items-baseline gap-x-3">
 				<CollapsibleTrigger className={cn(NAME, 'group/fold flex cursor-pointer items-center gap-2 hover:underline hover:decoration-dotted hover:underline-offset-4')}>
 					{name}
 					<PixelIcon name="right" className="transition-transform duration-150 group-data-panel-open/fold:rotate-90 motion-reduce:transition-none" />
 					<span className="sr-only">{open ? ': fold the prayer away' : ': show the whole prayer'}</span>
 				</CollapsibleTrigger>
-				{note && <span className="text-base text-muted-foreground">{note}</span>}
 			</p>
 			{!open && (
-				<p onClick={() => setOpen(true)} className="w-fit cursor-pointer underline decoration-border decoration-dotted underline-offset-4 hover:text-rubric">
-					{incipit(lines, lang)}
+				<p onClick={() => setManual(true)} className="w-fit cursor-pointer underline decoration-border decoration-dotted underline-offset-4 hover:text-rubric">
+					<span lang={lines[0].language}>{incipit(lines)}</span>
 				</p>
 			)}
 			<CollapsibleContent>
-				<Lines lines={scriptLines(lines, lang)} />
+				<Lines lines={lines} />
 			</CollapsibleContent>
 			{children}
 		</Collapsible>
@@ -266,7 +273,7 @@ function Painting({ mystery, className, lazy = true, faded = false }: { mystery:
 			className={cn('mx-auto flex w-[min(100%,calc(var(--frame-h)*var(--ratio)_+_1rem_+_6px))] flex-col gap-2', className)}
 		>
 			<div className={cn('border-[3px] border-double border-gold bg-card p-2 shadow-[3px_3px_0_var(--border)] transition-opacity duration-200 motion-reduce:transition-none', faded && 'opacity-55')}>
-				<img
+				<Artwork
 					src={paintingSrc(mystery)}
 					alt={mystery.title}
 					width={mystery.w}
@@ -492,7 +499,10 @@ function BlockText({ block, lang }: { block: Block; lang: Lang }) {
 	);
 }
 
-function AfterText({ prayer, lang }: { prayer: AfterPrayer; lang: Lang }) {
+function AfterText({ prayer, language }: { prayer: AfterPrayer; language: RosaryLanguage }) {
+	const pages = language === 'ga' && irishAfterPages(prayer.id);
+	if (pages) return <Lines lines={pages.flat()} />;
+	const lang = language === 'ga' ? 'en' : language;
 	if (prayer.litany) return <LitanyText litany={prayer.litany} lang={lang} />;
 	return (
 		<div className="flex flex-col gap-3">
@@ -508,14 +518,17 @@ function AfterText({ prayer, lang }: { prayer: AfterPrayer; lang: Lang }) {
 const ORDINAL = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
 
 export default function Rosary({ loaderData }: Route.ComponentProps) {
-	const { date, daySet, set: setId, month, eastertide: easter } = loaderData;
+	const { date, daySet, set: setId, month, eastertide: easter, recordings } = loaderData;
 	const set = ROSARY_SETS[setId];
 	const script = buildScript(set);
 	const parts = rosaryParts(month, easter);
-	const [lang, setLang] = useLang();
+	const [language, setLang] = useLang();
+	const lang = language === 'ga' ? 'en' : language;
 	const [params, setParams] = useSearchParams();
 	const [beads, updateBead] = useBeads(date);
 	const partTopRef = useRef<HTMLDivElement>(null);
+	const player = useRef<RosaryPlayer>(null);
+	const [current, setCurrent] = useState<TimedPrayer>();
 
 	const activePart = resolvePart(parts, params.get('step'));
 	const activeIndex = parts.findIndex((p) => p.id === activePart.id);
@@ -523,29 +536,53 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 	const nextPart = activeIndex < parts.length - 1 ? parts[activeIndex + 1] : null;
 
 	const said = (id: string) => beads[`${setId}:${id}`] ?? 0;
-	const setSaid = (id: string) => (n: number) => updateBead(`${setId}:${id}`, n);
-	const P = PRAYER_LINES;
+	const setSaid = (id: string) => (count: number) => {
+		player.current?.detach();
+		updateBead(`${setId}:${id}`, count);
+	};
+	const following = current?.part === activePart.id ? current.kind : undefined;
+	useEffect(() => {
+		if (!following) return;
+		let frame = requestAnimationFrame(() => {
+			frame = requestAnimationFrame(() => {
+				const section = partTopRef.current;
+				const scroller = pageScroller();
+				if (!section || !scroller) return;
+				const target = section.querySelector('[aria-current="step"]') ?? section;
+				const header = parseFloat(getComputedStyle(scroller).scrollPaddingTop) || 0;
+				const controls = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+				scroller.scrollBy({ top: target.getBoundingClientRect().top - header - controls });
+			});
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [following, activePart.id]);
 	const adjective = setId[0].toUpperCase() + setId.slice(1);
 
-	const chooseSet = (next: RosarySetId) =>
+	const chooseSet = (next: RosarySetId) => {
+		player.current?.detach();
 		setParams(
 			(p) => {
+				if (date !== today()) p.set('date', date);
 				if (next === daySet) p.delete('set');
 				else p.set('set', next);
 				return p;
 			},
 			{ replace: true, preventScrollReset: true }
 		);
+	};
 
-	const goToPart = (id: string) => {
+	const goToPart = (id: string, fromRecording = false) => {
+		if (!fromRecording) player.current?.jump(id);
 		setParams(
 			(p) => {
+				if (date !== today()) p.set('date', date);
 				if (id === parts[0].id) p.delete('step');
 				else p.set('step', id);
 				return p;
 			},
 			{ replace: true, preventScrollReset: true }
 		);
+		if (fromRecording) return;
 		// Bring the new part into view if the reader had scrolled down a long prayer (like the Litany or Opening).
 		requestAnimationFrame(() => {
 			const el = partTopRef.current;
@@ -554,6 +591,13 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 			if (el.getBoundingClientRect().top < headerH) pageScroller()?.scrollBy({ top: el.getBoundingClientRect().top - headerH - 16 });
 		});
 	};
+
+	function followPrayer(prayer?: TimedPrayer) {
+		setCurrent(prayer);
+		if (!prayer) return;
+		if (prayer.part !== activePart.id) goToPart(prayer.part, true);
+		if (said(prayer.part) !== prayer.said) updateBead(`${setId}:${prayer.part}`, prayer.said);
+	}
 
 	const { mysteryIndex, pastDecades } = paintingForPart(activePart);
 	const shown = set.mysteries[mysteryIndex];
@@ -569,7 +613,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 				<WhereYouAre parts={parts} activeId={activePart.id} said={said} onSelect={goToPart} />
 			</div>
 
-			<div className="flex max-w-[64ch] flex-col gap-6 text-[1.125rem] leading-relaxed wide:col-start-2 wide:py-8">
+			<div className="flex min-w-0 max-w-[64ch] flex-col gap-6 text-[1.125rem] leading-relaxed wide:col-start-2 wide:py-8">
 				<header className="flex flex-col gap-4">
 					<div>
 						<h2 className="font-heading text-[2.125rem] leading-tight">{set.name}</h2>
@@ -605,37 +649,52 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 								</ToggleGroupItem>
 							))}
 						</ToggleGroup>
-						<label className="flex items-center gap-2.5 text-base">
-							<Switch checked={lang === 'la'} onCheckedChange={(on) => setLang(on ? 'la' : 'en')} />
-							Latin
-						</label>
+						<ToggleGroup aria-label="Prayer language" value={[language]} onValueChange={values => values[0] && setLang(values[0] as RosaryLanguage)} variant="outline" spacing={0}>
+							{Object.entries({ en: 'English', la: 'Latin', ga: 'Gaeilge' }).map(([value, label]) => (
+								<ToggleGroupItem key={value} value={value} className="h-10 px-3 text-base text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+									{label}
+								</ToggleGroupItem>
+							))}
+						</ToggleGroup>
 					</div>
+					{language === 'ga' && <p className="text-base text-muted-foreground">Irish from <a className="underline" href="https://archive.org/details/teagasgcrosdai00ca/page/n6">An Teagasg Críosdaidhe (1920)</a>. Other prayers and meditations remain in English.</p>}
 					<StepSheet parts={parts} activeIndex={activeIndex} activePart={activePart} said={said} onSelect={goToPart} />
 				</header>
+				{recordings.length > 0 && !('prayer' in activePart) && (
+					<RosaryAudio
+						key={`${date}:${setId}`}
+						ref={player}
+						recordings={recordings}
+						part={activePart.id}
+						said={said(activePart.id)}
+						onPrayer={followPrayer}
+						onLanguage={setLang}
+					/>
+				)}
 
 				{/* The single active part of the Rosary. */}
-				<div ref={partTopRef} className="border-t pt-6">
+				<div ref={partTopRef} className="scroll-mt-44 border-t pt-6">
 					{activePart.id === 'opening' && (
 						<section id="opening" aria-labelledby="part-title" className="flex flex-col gap-5">
 							<h3 id="part-title" className="font-heading text-[1.75rem] leading-tight text-balance">
 								The opening prayers
 							</h3>
 							<p className="text-rubric italic">The Most Holy Rosary of the Blessed Virgin Mary.</p>
-							<Prayer name="Sign of the Cross">
-								<Lines lines={scriptLines(P.sign, lang)} />
+							<Prayer name="Sign of the Cross" current={following === 'sign'}>
+								<Lines lines={rosaryPrayer('sign', language)} />
 							</Prayer>
-							<Prayer name="Apostles’ Creed" id="creed">
-								<Lines lines={scriptLines(P.creed, lang)} />
+							<Prayer name="Apostles’ Creed" id="creed" current={following === 'creed'}>
+								<Lines lines={rosaryPrayer('creed', language)} />
 							</Prayer>
-							<Prayer name="Our Father">
-								<Lines lines={scriptLines(P.ourFather, lang)} />
+							<Prayer name="Our Father" current={following === 'of'}>
+								<Lines lines={rosaryPrayer('ourFather', language)} />
 							</Prayer>
-							<Prayer name="Three Hail Marys" note="for faith, hope and charity">
-								<Lines lines={scriptLines(P.hailMary, lang)} />
+							<Prayer name="Three Hail Marys" note="for faith, hope and charity" current={following === 'hm'}>
+								<Lines lines={rosaryPrayer('hailMary', language)} />
 								<Beads count={3} label="The three Hail Marys" said={said('opening')} onChange={setSaid('opening')} />
 							</Prayer>
-							<Prayer name="Glory Be">
-								<Lines lines={scriptLines(P.gloryBe, lang)} />
+							<Prayer name="Glory Be" current={following === 'gb'}>
+								<Lines lines={rosaryPrayer('gloryBe', language)} />
 							</Prayer>
 						</section>
 					)}
@@ -659,24 +718,26 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 								<Painting mystery={m} className="[--frame-h:52dvh] wide:hidden" />
 								<p>
 									<span className="text-rubric">Meditation: </span>
-									{meditationFor(setId, i)}
+									{meditationFor(setId, i, date)}
 								</p>
 								<p className="text-[1.0625rem]">
 									<span className="text-rubric">For the children: </span>
 									{m.toddlerLine} {m.lookFor}
 								</p>
-								<FoldedPrayer name="Our Father" lines={P.ourFather} lang={lang} />
-								<FoldedPrayer name="Ten Hail Marys" lines={P.hailMary} lang={lang}>
+								<FoldedPrayer name="Our Father" lines={rosaryPrayer('ourFather', language)} current={following === 'of'} />
+								<FoldedPrayer name="Ten Hail Marys" lines={rosaryPrayer('hailMary', language)} current={following === 'hm'}>
 									<Beads count={10} label={`The ${ORDINAL[i].toLowerCase()} decade`} said={said(activePart.id)} onChange={setSaid(activePart.id)} />
 								</FoldedPrayer>
-								<FoldedPrayer name="Glory Be" lines={P.gloryBe} lang={lang} />
-								{i === 0 ? (
-									<Prayer name="O my Jesus" note="the prayer of Fatima">
-										<Lines lines={scriptLines(P.fatima, lang)} />
-									</Prayer>
-								) : (
-									<FoldedPrayer name="O my Jesus" lines={P.fatima} lang={lang} />
-								)}
+								<div aria-current={following === 'gb' ? 'step' : undefined} className={cn('flex flex-col gap-5', FOLLOW)}>
+									<FoldedPrayer name="Glory Be" lines={rosaryPrayer('gloryBe', language)} unfold={following === 'gb'} />
+									{i === 0 ? (
+										<Prayer name="O my Jesus" note="the prayer of Fatima">
+											<Lines lines={rosaryPrayer('fatima', language)} />
+										</Prayer>
+									) : (
+										<FoldedPrayer name="O my Jesus" lines={rosaryPrayer('fatima', language)} unfold={following === 'gb'} />
+									)}
+								</div>
 							</section>
 						);
 					})()}
@@ -686,8 +747,8 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 							<h3 id="part-title" className="font-heading text-[1.75rem] leading-tight text-balance">
 								Hail Holy Queen
 							</h3>
-							<Lines lines={scriptLines(P.salveRegina, lang)} />
-							<Lines lines={scriptLines(P.closing, lang)} />
+							<div aria-current={following === 'salve' ? 'step' : undefined} className={FOLLOW}><Lines lines={rosaryPrayer('salveRegina', language)} /></div>
+							<div aria-current={following === 'prayer' ? 'step' : undefined} className={FOLLOW}><Lines lines={rosaryPrayer('closing', language)} /></div>
 						</section>
 					)}
 
@@ -699,7 +760,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 								</h3>
 								{activePart.note && <p className="mt-1 text-base text-muted-foreground">{activePart.note}</p>}
 							</div>
-							<AfterText prayer={activePart.prayer} lang={lang} />
+							<AfterText prayer={activePart.prayer} language={language} />
 						</section>
 					)}
 				</div>

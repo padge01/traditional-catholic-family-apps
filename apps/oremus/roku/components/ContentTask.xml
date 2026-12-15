@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="ContentTask" extends="Task">
+  <interface>
+    <field id="year" type="string" />
+    <field id="snapshot" type="assocarray" alwaysNotify="true" />
+  </interface>
+  <script type="text/brightscript" uri="Packaged.brs" />
+  <script type="text/brightscript" uri="ContentTask.brs" />
+</component>

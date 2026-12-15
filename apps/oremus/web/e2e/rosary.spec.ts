@@ -23,15 +23,39 @@ test('the page opens on the mysteries of the day, and the others are a press awa
 	await expect(main.getByText('The mysteries of the day.')).toBeVisible();
 });
 
-test('the Latin switch turns the prayers to Latin, and is remembered', async ({ page }) => {
+test('the Latin prayer language is remembered', async ({ page }) => {
 	await page.goto(TUESDAY);
 	const creed = page.locator('#creed');
 	await expect(creed).toContainText('I believe in God, the Father Almighty');
-	await page.getByRole('switch', { name: 'Latin' }).click();
+	await page.getByRole('button', { name: 'Latin', exact: true }).click();
 	await expect(creed).toContainText('Credo in Deum Patrem omnipoténtem');
 	await page.reload();
 	await expect(page.locator('#creed')).toContainText('Credo in Deum Patrem omnipoténtem');
-	await expect(page.getByRole('switch', { name: 'Latin' })).toBeChecked();
+	await expect(page.getByRole('button', { name: 'Latin', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('Irish prayers persist across decades without replacing missing translations', async ({ page }) => {
+	await page.goto(TUESDAY);
+	await page.getByRole('button', { name: 'Gaeilge' }).click();
+	await expect(page.locator('#creed')).toContainText('Creidim i nDia');
+	await expect(page.locator('#main')).toContainText('Other prayers and meditations remain in English');
+	await page.goto(`${TUESDAY}&step=mystery-1`);
+	await page.getByRole('button', { name: /^Our Father/ }).click();
+	await expect(page.locator('#main')).toContainText('Ár n-arán laetheamhail');
+	await expect(page.locator('#main')).toContainText('O my Jesus, forgive us');
+	await page.goto(`${TUESDAY}&step=salve`);
+	await expect(page.locator('#salve')).toContainText('Ionas go mb’fhiú sinn toradh');
+	await expect(page.locator('#salve')).toContainText('Let us pray. O God');
+	await expect(page.locator('#salve')).not.toContainText('Pray for us, O holy Mother of God');
+	await page.goto(`${TUESDAY}&step=angelus`);
+	await expect(page.locator('#angelus')).toContainText('Tháinig Aingeal');
+	await page.goto(`${TUESDAY}&step=divine-assistance`);
+	await expect(page.locator('#divine-assistance')).toContainText('Go dtugaidh Dia cabhair');
+	await expect(page.locator('#divine-assistance').getByText(/I n-Ainim an Athar/)).toHaveCount(1);
+	await page.goto(`${TUESDAY}&step=mystery-1`);
+	await page.getByRole('button', { name: /^Our Father/ }).click();
+	await page.getByRole('button', { name: 'English', exact: true }).click();
+	await expect(page.locator('#main')).toContainText('Give us this day');
 });
 
 test('the +1 and Undo buttons count the Hail Marys and survive a reload', async ({ page }) => {
@@ -52,9 +76,18 @@ test('the +1 and Undo buttons count the Hail Marys and survive a reload', async 
 	await expect(page.getByRole('group', { name: 'The first decade' })).toContainText('3 of 10');
 });
 
-test('each mystery opens with its meditation from the 1870 Living Rosary', async ({ page }) => {
+test('a mystery opens with one Living Rosary point that changes by date, not by bead', async ({ page }) => {
 	await page.goto(`${TUESDAY}&step=mystery-1`);
-	await expect(page.locator('#mystery-1')).toContainText('Meditation: Jesus goes into the Garden of Olives. Jesus prays, lying prostrate on the ground.');
+	const decade = page.locator('#mystery-1');
+	const meditation = decade.locator('p').filter({ hasText: /^Meditation:/ });
+	const first = 'Meditation: Jesus warns His disciples to watch and pray.';
+	await expect(meditation).toHaveText([first]);
+	await expect(decade).toContainText('For the children: In the quiet olive garden at night');
+	await decade.getByRole('button', { name: /Add one Hail Mary/ }).click();
+	await expect(meditation).toHaveText([first]);
+
+	await page.goto('/rosary?date=2026-12-15&step=mystery-1');
+	await expect(meditation).toHaveText(['Meditation: Jesus goes into the Garden of Olives.']);
 });
 
 test('the prayers after follow the month and the season', async ({ page }) => {

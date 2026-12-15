@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts } from 'react-router';
 import type { Route } from './+types/root';
 import { Notice } from '~/components/notice';
@@ -6,6 +5,7 @@ import { SiteHeader } from '~/components/site-header';
 import { ChantProvider } from '~/lib/chant';
 import { day } from '~/lib/content';
 import { dateFrom } from '~/lib/dates';
+import { useLocalDay, useOffline } from '~/lib/offline';
 import { PAGE_ID, usePageScroll } from '~/lib/page-scroll';
 import { PAPER, THEME_SCRIPT } from '~/lib/theme';
 import './app.css';
@@ -17,6 +17,8 @@ export function Layout({ children }: { children: React.ReactNode }) {
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
 				<meta name="color-scheme" content="light dark" />
+				<meta property="og:title" content="Oremus" />
+				<meta property="og:description" content="Traditional Catholic family prayer, the Rosary, the Mass and all eight hours of the Divine Office." />
 				<meta name="theme-color" content={PAPER.day} />
 				{/* From a phone's home screen, an app of its own: the status bar keeps its own place above the page. */}
 				<meta name="mobile-web-app-capable" content="yes" />
@@ -61,48 +63,14 @@ function Frame({ children }: { children: React.ReactNode }) {
 	);
 }
 
-/**
- * The offline worker, in a built site: it keeps the app and the days already read, checks for a new version whenever
- * the app is opened again, and reloads once when one takes over, so a phone never stays on an old Oremus.
- */
-function useServiceWorker() {
-	useEffect(() => {
-		if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
-		const hadController = Boolean(navigator.serviceWorker.controller);
-		let reloaded = false;
-		const onController = () => {
-			if (!hadController || reloaded) return;
-			reloaded = true;
-			window.location.reload();
-		};
-		navigator.serviceWorker.addEventListener('controllerchange', onController);
-		let onVisible: (() => void) | undefined;
-		import('virtual:pwa-register').then(({ registerSW }) =>
-			registerSW({
-				immediate: true,
-				onRegisteredSW(_url, reg) {
-					if (!reg) return;
-					onVisible = () => {
-						if (document.visibilityState === 'visible') reg.update().catch(() => {});
-					};
-					document.addEventListener('visibilitychange', onVisible);
-				}
-			})
-		);
-		return () => {
-			navigator.serviceWorker.removeEventListener('controllerchange', onController);
-			if (onVisible) document.removeEventListener('visibilitychange', onVisible);
-		};
-	}, []);
-}
-
 export default function App({ loaderData }: Route.ComponentProps) {
-	useServiceWorker();
+	useLocalDay(loaderData.date);
+	const offline = useOffline(loaderData.date);
 	usePageScroll();
 	return (
 		<Frame>
 			<SiteHeader date={loaderData.date} day={loaderData.day} />
-			<Outlet />
+			<Outlet context={{ offline, date: loaderData.date }} />
 		</Frame>
 	);
 }
@@ -118,7 +86,6 @@ export function HydrateFallback() {
 
 /** A day or page Oremus does not have: still the header, so every section and today are a press away. */
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-	useServiceWorker();
 	const missing = isRouteErrorResponse(error) && error.status === 404;
 	return (
 		<Frame>
@@ -126,7 +93,7 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
 			{missing ? (
 				<Notice title="Not found" text="That page or day is not in Oremus. It keeps the days from 2026 to 2040." />
 			) : (
-				<Notice title="Something went wrong" text="Please reload the page." />
+				<Notice title="This page could not be opened" text="Check your connection and try again. You can also open the prayer book." to="/prayers" action="Open Prayers" />
 			)}
 		</Frame>
 	);

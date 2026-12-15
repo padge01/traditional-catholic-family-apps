@@ -24,22 +24,25 @@ export function paginateLitany(litany: Litany): LitanyPage[] {
 	];
 }
 
-/** Splits a long prose paragraph on sentence boundaries so a single-paragraph Gospel fills every TV page evenly. */
-function splitLongText(text: string, maxChars: number): string[] {
-	if (text.length <= maxChars) return [text];
-	const sentences = text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [text];
+function splitMissalLine(line: Exclude<Line, 0>, limit: number): Line[] {
+	const text = typeof line === 'string' ? line : line[0] === 'm' ? line[2] : line[1];
+	if (text.length <= limit) return [line];
 	const chunks: string[] = [];
-	let cur = '';
-	for (const s of sentences) {
-		if (cur && cur.length + 1 + s.length > maxChars) {
-			chunks.push(cur);
-			cur = s;
-		} else {
-			cur = cur ? `${cur} ${s}` : s;
+	let chunk = '';
+	for (const word of text.match(/(?:\{\{.*?\}\}|\S)+/g) ?? []) {
+		if (chunk && (chunk.length + word.length + 1 > limit || (chunk.length >= limit * 0.75 && /[.!?]$/.test(chunk)))) {
+			chunks.push(chunk);
+			chunk = '';
 		}
+		chunk += chunk ? ` ${word}` : word;
 	}
-	if (cur) chunks.push(cur);
-	return chunks;
+	if (chunk) chunks.push(chunk);
+	return chunks.map((body, index): Line => {
+		if (typeof line === 'string') return body;
+		if (line[0] === 'm') return index === 0 ? ['m', line[1], body] : body;
+		if (line[0] === 'h' && line[2] && index === 0) return ['h', body, line[2]];
+		return [line[0], body];
+	});
 }
 
 /**
@@ -53,11 +56,7 @@ export function paginateMissalLines(lines: Line[], maxChars = 480, rowChars?: nu
 	const expanded: Line[] = [];
 	for (const l of lines) {
 		if (l === 0) continue;
-		if (typeof l === 'string' && l.length > splitAt) {
-			expanded.push(...splitLongText(l, splitAt));
-		} else {
-			expanded.push(l);
-		}
+		expanded.push(...splitMissalLine(l, splitAt));
 	}
 	if (!expanded.length) return [];
 
@@ -77,10 +76,11 @@ export function paginateMissalLines(lines: Line[], maxChars = 480, rowChars?: nu
 	};
 	const isHeading = (l: Line) => Array.isArray(l) && l[0] === 'h';
 
-	for (const line of expanded) {
+	for (const [index, line] of expanded.entries()) {
 		const n = len(line);
-		const onlyHeadingSoFar = current.length === 1 && isHeading(current[0]);
-		if (current.length > 0 && !onlyHeadingSoFar && count + n > maxChars) {
+		const next = expanded[index + 1];
+		const needed = isHeading(line) && next ? n + len(next) : n;
+		if (current.length > 0 && !isHeading(current[current.length - 1]) && count + needed > maxChars) {
 			pages.push(current);
 			current = [];
 			count = 0;

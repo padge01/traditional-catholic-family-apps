@@ -17,12 +17,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { imageSize } from 'image-size';
 import * as v from 'valibot';
-import { missal } from './missal.ts';
+import { martyrsDates, missal } from './missal.ts';
 import { JESSE_TREE } from './jesse-tree.ts';
 import { FAMILY_PRAYERS, REGINA_CAELI } from './prayers.ts';
 import { ROSARY_SETS } from './rosary/mysteries.ts';
 import { gospelOf } from './readings.ts';
-import { Pictures, Stories, Year, type Day } from './schema.ts';
+import { DayPictures, pictureOf } from './pictures.ts';
+import { Stories, Year, type Day } from './schema.ts';
 import { storyOf } from './stories.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -34,8 +35,8 @@ const [from, to] = (process.env.YEARS ?? '2026-2040').split('-').map(Number);
 type Raw = {
 	date: string;
 	season: string;
-	celebration: { name: string; rank: string; color: string; kind: string; source: string };
-	commemorations: { name: string }[];
+	celebration: { id: number; name: string; rank: string; color: string; kind: string; source: string };
+	commemorations: { id: number; name: string }[];
 	/** Church law, and the SSPX's own discipline (Ember days, vigils...) in `fsspx`, which is what the family keeps. */
 	observances: { fast: boolean; abstinence: boolean; ofPrecept: boolean; fsspx: { fast: boolean; abstinence: boolean } };
 };
@@ -61,9 +62,8 @@ function split(html: string) {
 	return m ? { feast: clean(m[1] + ' ' + m[3]), title: clean(m[2]) } : { feast: clean(html), title: undefined };
 }
 
-const pictureData = JSON.parse(readFileSync(join(root, 'data/day-pictures.json'), 'utf8'));
-const pictures = v.parse(Pictures, pictureData.pictures);
-const pictureOf: Record<string, [string, number]> = pictureData.days;
+const pictureData = v.parse(DayPictures, JSON.parse(readFileSync(join(root, 'data/day-pictures.json'), 'utf8')));
+const { pictures } = pictureData;
 // The children's stories, written for the first Oremus: a feast's own where it has one, otherwise its season's.
 const stories = v.parse(Stories, JSON.parse(readFileSync(join(root, 'data/day-stories.json'), 'utf8')));
 const years: [number, Raw[]][] = [];
@@ -93,7 +93,12 @@ const unlike: string[] = [];
 for (const [year, raw] of years) {
 	const latin = new Map((await ordo(year, 'la')).map((d) => [d.date, d]));
 	for (const d of raw) {
-		const ordoName = latin.get(d.date)!.celebration.name;
+		const latinDay = latin.get(d.date)!;
+		if (martyrsDates.has(d.date) && ![d, latinDay].every(({ celebration, commemorations }) =>
+			celebration.id === 5156 && celebration.source === 'civitates-foederatae' && celebration.rank === '2' &&
+			commemorations.length === 1 && commemorations[0].id === 387
+		)) throw new Error(`Review Ordo for the US martyrs on ${d.date}`);
+		const ordoName = latinDay.celebration.name;
 		const mass = masses.get(d.date)!;
 		if (d.celebration.source === 'ecclesia' || [...words(ordoName)].some((w) => words(mass.mass.title).has(w))) continue;
 		masses.delete(d.date);
@@ -115,6 +120,8 @@ const storied = new Set<string>();
 for (const [year, raw] of years) {
 	const days: Day[] = raw.map((d) => {
 		const { feast, title } = split(d.celebration.name);
+		const picture = pictureOf(pictureData, { date: d.date, season: d.season, kind: d.celebration.kind, feast, title });
+		if (picture && !pictures[picture]) throw new Error(`unknown picture ${picture} for ${d.date}`);
 		if (!storyOf(stories, { feast, season: d.season })) throw new Error(`no story for ${d.date}: data/day-stories.json has none for ${feast} or for the season ${d.season}`);
 		storied.add(feast);
 		return {
@@ -130,7 +137,7 @@ for (const [year, raw] of years) {
 			fast: d.observances.fsspx.fast,
 			abstinence: d.observances.fsspx.abstinence,
 			...(masses.has(d.date) ? { mass: masses.get(d.date)!.id } : {}),
-			...(pictureOf[d.date] ? { picture: pictureOf[d.date][0] } : {})
+			...(picture ? { picture } : {})
 		};
 	});
 	const checked = v.parse(Year, { year, source: 'ordo.fsspx.org (civitates-foederatae)', days });

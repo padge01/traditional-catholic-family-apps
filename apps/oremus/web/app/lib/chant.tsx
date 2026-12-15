@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as v from 'valibot';
-import { ChantCatalogSchema, type ChantTrack } from '@oremus/content/chant';
+import { ChantCatalogSchema, PUBLIC_CHANT, type ChantTrack } from '@oremus/content/chant';
 
 const VOLUME_KEY = 'oremus-chant-volume';
 const DEFAULT_VOLUME = 0.45;
@@ -31,14 +31,9 @@ function readVolume(): number {
 	return DEFAULT_VOLUME;
 }
 
-/**
- * Persistent Sacred Chant & Polyphony audio provider for Oremus Web.
- * Holds one `<audio loop>` element across route changes and reads `/chant.json` (which always returns HTTP 200,
- * with an empty track list on public builds that omit local audio).
- */
 export function ChantProvider({ children }: { children: ReactNode }) {
 	const audioRef = useRef<HTMLAudioElement>(null);
-	const [tracks, setTracks] = useState<ChantTrack[]>([]);
+	const [tracks, setTracks] = useState<ChantTrack[]>(PUBLIC_CHANT.tracks);
 	const [trackId, setTrackId] = useState<string | null>(null);
 	const [playing, setPlaying] = useState(false);
 	const [volume, setVolumeState] = useState<number>(DEFAULT_VOLUME);
@@ -55,7 +50,7 @@ export function ChantProvider({ children }: { children: ReactNode }) {
 			.then((raw) => {
 				if (cancelled || !raw) return;
 				const parsed = v.parse(ChantCatalogSchema, raw);
-				setTracks(parsed.tracks);
+				if (!audioRef.current?.src && parsed.tracks.length) setTracks(parsed.tracks);
 			})
 			.catch(() => {
 				/* no local chant tracks */

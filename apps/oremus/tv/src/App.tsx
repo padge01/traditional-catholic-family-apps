@@ -16,12 +16,15 @@ import { ChantDialog } from './components/ChantDialog';
 import type { TVRoute } from './components/TVHeader';
 import { StagePortalContext } from './components/ui/dialog';
 import { Text } from './components/ui/text';
-import { loadDay, validIso } from './content';
+import { loadDay, todayIso, validIso } from './content';
+import { initializeDelivery } from './lib/bundled-assets';
 import { configureTVRemote, emitRemoteAction, type RemoteAction } from './lib/remote';
 import { cn } from './lib/utils';
+import { openDate, watchLocalDay } from './local-day';
 import { CalendarScreen } from './screens/CalendarScreen';
 import { JesseTreeScreen } from './screens/JesseTreeScreen';
 import { PrayersScreen } from './screens/PrayersScreen';
+import { ReadingScreen } from './screens/ReadingScreen';
 import { RosaryScreen } from './screens/RosaryScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { FONTS, type Mode } from './theme';
@@ -34,16 +37,13 @@ const TV_HEIGHT = 720;
 const eastertide = (season: string, feast: string) =>
 	['paschatis', 'ascensionis', 'pentecostes'].includes(season) || feast === 'Holy Saturday';
 
-function initialDateFromUrl(): string {
-	if (Platform.OS !== 'web' || typeof window === 'undefined') return validIso(null);
-	const params = new URLSearchParams(window.location.search);
-	return validIso(params.get('date'));
-}
+const preview = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : undefined;
 
 function initialScreenFromUrl(): keyof RootStackParamList {
-	if (Platform.OS !== 'web' || typeof window === 'undefined') return 'Today';
-	const screen = new URLSearchParams(window.location.search).get('screen');
+	const screen = preview?.get('screen');
 	if (screen === 'rosary') return 'Rosary';
+	if (screen === 'mass') return 'Mass';
+	if (screen === 'office') return 'Office';
 	if (screen === 'prayers') return 'Prayers';
 	if (screen === 'calendar') return 'Calendar';
 	if (screen === 'jesse-tree') return 'JesseTree';
@@ -78,7 +78,15 @@ export default function App() {
 	});
 
 	const [mode, setMode] = useState<Mode>('dark');
-	const [date, setDate] = useState<string>(initialDateFromUrl);
+	const [deliveryReady, setDeliveryReady] = useState(false);
+	useEffect(() => {
+		initializeDelivery().catch(() => undefined).finally(() => setDeliveryReady(true));
+	}, []);
+	const [route, setRoute] = useState(initialScreenFromUrl);
+	const [today, setToday] = useState(todayIso);
+	const [selectedDate, setSelectedDate] = useState(() => validIso(preview?.get('date')));
+	const date = openDate(selectedDate, today);
+	useEffect(() => watchLocalDay(route, setToday), [route]);
 	// The open day's liturgical colour and season, for screens that do not load the day themselves.
 	const [dayColor, setDayColor] = useState<Day['color']>('albus');
 	const [daySeason, setDaySeason] = useState<string>('tempus');
@@ -102,6 +110,7 @@ export default function App() {
 	}, [mode]);
 
 	useEffect(() => {
+		if (!deliveryReady) return;
 		let cancelled = false;
 		loadDay(date).then((d) => {
 			if (cancelled || !d) return;
@@ -116,12 +125,12 @@ export default function App() {
 		return () => {
 			cancelled = true;
 		};
-	}, [date]);
+	}, [date, deliveryReady]);
 
 	const { width: winW, height: winH } = useWindowDimensions();
 	const toggleMode = () => setMode((m) => (m === 'dark' ? 'light' : 'dark'));
 
-	if (!fontsLoaded) {
+	if (!fontsLoaded || !deliveryReady) {
 		return <View className={cn(mode === 'dark' && 'dark', 'flex-1 bg-background')} />;
 	}
 
@@ -129,13 +138,15 @@ export default function App() {
 		<NavigationContainer>
 			<Stack.Navigator
 				initialRouteName={initialScreenFromUrl()}
+				screenListeners={({ route }) => ({ focus: () => setRoute(route.name) })}
 				screenOptions={{ headerShown: false, animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
 			>
 				<Stack.Screen name="Today">
 					{({ navigation }) => (
 						<TodayScreen
 							date={date}
-							onChangeDate={setDate}
+							canGoToToday={selectedDate !== null && validIso(today) !== null}
+							onChangeDate={setSelectedDate}
 							onOpenRosary={() => goToSection(navigation, 'Today', 'Rosary')}
 							onOpenJesseTree={() => goToSection(navigation, 'Today', 'JesseTree')}
 							onNavigate={(to) => goToSection(navigation, 'Today', to)}
@@ -147,6 +158,7 @@ export default function App() {
 				<Stack.Screen name="Rosary">
 					{({ navigation }) => (
 						<RosaryScreen
+							date={date}
 							initialSet={rosaryMeta.set}
 							month={rosaryMeta.month}
 							eastertide={rosaryMeta.easter}
@@ -158,6 +170,23 @@ export default function App() {
 						/>
 					)}
 				</Stack.Screen>
+				{(['Mass', 'Office'] as const).map((name) => (
+					<Stack.Screen name={name} key={name}>
+						{({ navigation }) => (
+							<ReadingScreen
+								active={name}
+								date={date}
+								preview={initialScreenFromUrl() === name && !navigation.canGoBack() ? preview : undefined}
+								ribbonColor={dayColor}
+								onChangeDate={setSelectedDate}
+								onBack={() => backToToday(navigation)}
+								onNavigate={(to) => goToSection(navigation, name, to)}
+								mode={mode}
+								onToggleMode={toggleMode}
+							/>
+						)}
+					</Stack.Screen>
+				))}
 				<Stack.Screen name="Prayers">
 					{({ navigation }) => (
 						<PrayersScreen
@@ -186,9 +215,10 @@ export default function App() {
 					{({ navigation }) => (
 						<CalendarScreen
 							date={date}
+							today={today}
 							dayColor={dayColor}
 							onOpenDay={(iso) => {
-								setDate(iso);
+								setSelectedDate(iso);
 								backToToday(navigation);
 							}}
 							onBack={() => backToToday(navigation)}

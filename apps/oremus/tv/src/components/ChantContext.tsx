@@ -11,12 +11,14 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import * as v from 'valibot';
 import { ChantCatalogSchema, type ChantTrack } from '@oremus/content/chant';
 import { bundledAssetUri, readBundledJson } from '../lib/bundled-assets';
+import { usePlaybackError } from '../lib/use-playback-error';
 
 export interface ChantContextValue {
 	tracks: ChantTrack[];
 	trackId: string | null;
 	activeTrack: ChantTrack | null;
 	playing: boolean;
+	failed: boolean;
 	dialogOpen: boolean;
 	openDialog: () => void;
 	closeDialog: () => void;
@@ -48,6 +50,7 @@ export function ChantProvider({ children }: { children: ReactNode }) {
 
 	const player = useAudioPlayer(null, { updateInterval: 500 });
 	const status = useAudioPlayerStatus(player);
+	const { failed, clearError } = usePlaybackError(player);
 	const loadedIdRef = useRef<string | null>(null);
 	const foregroundPausersRef = useRef(new Set<() => void>());
 
@@ -91,7 +94,7 @@ export function ChantProvider({ children }: { children: ReactNode }) {
 			const track = tracks.find((t) => t.id === id);
 			if (!track) return;
 
-			if (loadedIdRef.current === id) {
+			if (loadedIdRef.current === id && !failed) {
 				if (status.playing) {
 					player.pause();
 				} else {
@@ -105,28 +108,22 @@ export function ChantProvider({ children }: { children: ReactNode }) {
 			pauseForegroundAudio();
 			loadedIdRef.current = id;
 			setTrackId(id);
+			clearError();
 			player.pause();
 			player.replace({ uri: bundledAssetUri(track.file) });
 			player.loop = true;
 			player.play();
 		},
-		[tracks, status.playing, player, pauseForegroundAudio]
+		[tracks, status.playing, player, pauseForegroundAudio, failed, clearError]
 	);
 
 	const togglePlayPause = useCallback(() => {
-		if (!trackId) return;
-		if (status.playing) {
-			player.pause();
-		} else {
-			pauseForegroundAudio();
-			player.loop = true;
-			player.play();
-		}
-	}, [trackId, status.playing, player, pauseForegroundAudio]);
+		if (trackId) selectTrack(trackId);
+	}, [trackId, selectTrack]);
 
 	const pause = useCallback(() => {
-		if (status.playing) player.pause();
-	}, [player, status.playing]);
+		player.pause();
+	}, [player]);
 
 	const stop = useCallback(() => {
 		player.pause();
@@ -150,7 +147,8 @@ export function ChantProvider({ children }: { children: ReactNode }) {
 			tracks,
 			trackId,
 			activeTrack,
-			playing: Boolean(trackId && status.playing),
+			playing: Boolean(trackId && status.playing && !failed),
+			failed,
 			dialogOpen,
 			openDialog,
 			closeDialog,
@@ -165,6 +163,7 @@ export function ChantProvider({ children }: { children: ReactNode }) {
 			trackId,
 			activeTrack,
 			status.playing,
+			failed,
 			dialogOpen,
 			openDialog,
 			closeDialog,

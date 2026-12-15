@@ -12,15 +12,16 @@ import { Text } from './ui/text';
 
 const oremusO = require('../../assets/O.png');
 
-export type TVSection = 'Today' | 'Rosary' | 'Prayers' | 'Calendar';
+export type TVSection = 'Today' | 'Rosary' | 'Mass' | 'Office' | 'Prayers' | 'Calendar';
 
 /** All TV routes, including seasonal screens (Jesse Tree) opened from Today in December. */
 export type TVRoute = TVSection | 'JesseTree';
 
-/** The four sections in the top bar, matching Web's shared section order. */
 export const TV_SECTIONS: { id: TVSection; label: string }[] = [
 	{ id: 'Today', label: 'Today' },
 	{ id: 'Rosary', label: 'Rosary' },
+	{ id: 'Mass', label: 'Mass' },
+	{ id: 'Office', label: 'Office' },
 	{ id: 'Prayers', label: 'Prayers' },
 	{ id: 'Calendar', label: 'Calendar' }
 ];
@@ -36,11 +37,11 @@ export interface TVHeaderProps {
 
 /**
  * The one header every TV screen shares, so nothing in it moves from screen to screen: the ribbon hanging at the top
- * left in the day's colour, the name Oremus, the four sections, and Day or Evening pages, over the gold rule.
+ * left in the day's colour, the name Oremus, the sections, and Day or Evening pages, over the gold rule.
  *
  * The open section is marked three ways, never by colour alone: the ✠ beside its name, its name in full ink, and a gold
  * line under it. Every section keeps the ✠'s space and the line's space, so no name shifts when another is open.
- * All five buttons stay mounted in one horizontal row, so Left and Right always walk them in the order they are drawn.
+ * All buttons stay mounted in one horizontal row, so Left and Right always walk them in the order they are drawn.
  */
 export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }: TVHeaderProps) {
 	const chant = useChant();
@@ -66,12 +67,13 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 									key={s.id}
 									variant="ghost"
 									size="sm"
+									className="px-1"
 									onPress={() => onNavigate(s.id)}
 									accessibilityLabel={here ? `${s.label}, open now` : s.label}
 								>
 									{/* The cross marks the page you are on. Its space is kept on both sides, so the label stays centred
 									    in the focus ring and nothing moves when the page changes. */}
-									<View className="flex-row items-center gap-1.5">
+									<View className="flex-row items-center gap-1">
 										<View className={here ? undefined : 'opacity-0'}>
 											<PixelIcon name="cross" className="bg-rubric" scale={1} />
 										</View>
@@ -92,6 +94,7 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 							<Button
 								variant={chant.playing ? 'outline' : 'ghost'}
 								size="sm"
+								className="px-1"
 								onPress={chant.openDialog}
 								accessibilityLabel={
 									chant.playing && chant.activeTrack
@@ -110,6 +113,7 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 						<Button
 							variant="ghost"
 							size="sm"
+							className="px-1"
 							onPress={onToggleMode}
 							accessibilityLabel={mode === 'dark' ? 'Switch to Day pages' : 'Switch to Evening pages'}
 						>

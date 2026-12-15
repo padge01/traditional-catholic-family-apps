@@ -5,7 +5,7 @@
  */
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
@@ -13,25 +13,56 @@ import { parseMass, type Part } from './divinum.ts';
 import type { Line, Mass } from './schema.ts';
 
 const VERSION = 'Rubrics 1960 - 1960';
+const USA_VERSION = 'Rubrics 1960 - 2020 USA';
+export const martyrsDates = new Set([2028, 2029, 2030, 2033, 2034, 2035, 2039, 2040].map((year) => `${year}-09-26`));
+export const martyrsTitle = 'Ss. Isaaci Jogues, Joannis de Brébeuf et Sociorum Martyrum';
 const REPO = 'https://github.com/DivinumOfficium/divinum-officium.git';
+const REVISION = '67bb4f9916ac7b1200d7205783280dfda0f315b9';
 
-function engine(cache: string) {
+export function engine(cache: string) {
 	const repo = join(cache, 'divinum-officium');
-	if (!existsSync(repo)) execFileSync('git', ['clone', '--depth', '1', REPO, repo], { stdio: 'inherit' });
-	return { dir: join(repo, 'web/cgi-bin/missa'), commit: execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD']).toString().trim() };
+	if (!existsSync(repo)) {
+		mkdirSync(cache, { recursive: true });
+		const checkout = mkdtempSync(join(cache, 'divinum-officium-'));
+		try {
+			const git = (...args: string[]) => execFileSync('git', args, { cwd: checkout, stdio: 'inherit' });
+			git('init', '--quiet');
+			git('remote', 'add', 'origin', REPO);
+			git('fetch', '--depth', '1', 'origin', REVISION);
+			git('checkout', '--detach', REVISION);
+			renameSync(checkout, repo);
+		} finally {
+			rmSync(checkout, { recursive: true, force: true });
+		}
+	}
+	const commit = execFileSync('git', ['-C', repo, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+	if (commit !== REVISION || execFileSync('git', ['-C', repo, 'status', '--porcelain']).length) {
+		throw new Error(`Divinum Officium needs a clean checkout at ${REVISION}. Move ${repo} aside and rerun the build.`);
+	}
+	return { dir: join(repo, 'web/cgi-bin/missa'), commit };
 }
 
 const run = promisify(execFile);
 
 /** One Mass from the engine, and the names of all the day's Masses when it has more than one (Holy Thursday, Christmas, All Souls). */
-async function missa(dir: string, date: string, number = 1) {
+export async function printMass(dir: string, date: string, number: number, mode: 'propers' | 'full', usa = false) {
 	const [y, m, d] = date.split('-');
-	const args = ['missa.pl', `date=${m}-${d}-${y}`, `version=${VERSION}`, 'lang2=English', 'command=praySanctaMissa', 'Propers=1', `missanumber=${number}`];
+	const args = ['missa.pl', `date=${m}-${d}-${y}`, `version=${usa ? USA_VERSION : VERSION}`, 'lang2=English', 'command=praySanctaMissa', mode === 'full' ? 'rubrics=1' : 'Propers=1', `missanumber=${number}`];
 	const { stdout } = await run('perl', args, { cwd: dir, maxBuffer: 32 * 1024 * 1024 });
+	const choices = [...stdout.matchAll(/name='missanumber' value='\d+'>([^<]*)/g)].map((c) => c[1].trim()).map((c) => (/^\d+$/.test(c) ? `Missa ${c}` : c));
+	return { stdout, choices };
+}
+
+async function missa(dir: string, date: string, number = 1) {
+	const { stdout, choices } = await printMass(dir, date, number, 'propers');
 	const mass = parseMass(stdout);
 	if (!mass.parts.length) throw new Error(`Divinum Officium gave no Mass for ${date}`);
-	const choices = [...stdout.matchAll(/name='missanumber' value='\d+'>([^<]*)/g)].map((c) => c[1].trim()).map((c) => (/^\d+$/.test(c) ? `Missa ${c}` : c));
 	return { ...mass, choices };
+}
+
+export async function printCommunion(dir: string) {
+	const args = ['-s', 'mpopup.pl', '-rubrics=1', 'popup=Communio', 'lang1=Latin', 'lang2=English', `version=${VERSION}`];
+	return (await run('perl', args, { cwd: dir })).stdout;
 }
 
 async function day(dir: string, date: string): Promise<Mass> {
@@ -41,11 +72,11 @@ async function day(dir: string, date: string): Promise<Mass> {
 	return { title: first.title, masses: [first, ...rest].map((r, i) => ({ name: first.choices[i], parts: r.parts })) };
 }
 
-async function inParallel<T, R>(items: T[], work: (item: T) => Promise<R>) {
+export async function inParallel<T, R>(items: T[], work: (item: T) => Promise<R>, limit = availableParallelism() - 1) {
 	const out: R[] = new Array(items.length);
 	let next = 0;
 	await Promise.all(
-		Array.from({ length: Math.max(1, availableParallelism() - 1) }, async () => {
+		Array.from({ length: Math.max(1, limit) }, async () => {
 			while (next < items.length) {
 				const i = next++;
 				out[i] = await work(items[i]);
@@ -59,13 +90,16 @@ async function inParallel<T, R>(items: T[], work: (item: T) => Promise<R>) {
 // with the Common preface (on a Sunday, the Holy Trinity's), and print the Canon's ordinary Communicantes as a proper.
 const LATER_PREFACES = new Set(['de Adventu', 'de S. Ioannis Baptistæ', 'in Dedicatione Ecclesiae', 'de Sanctissimo Sacramento']);
 const ORDINARY_COMMUNICANTES = /^Communicántes, et memóriam venerántes, in primis/;
-const label = (lines: Line[]) => (Array.isArray(lines[0]) && lines[0][0] === 'r' ? lines[0][1] : '');
 const firstText = (lines: Line[]) => (typeof lines[0] === 'string' ? lines[0] : Array.isArray(lines[0]) ? lines[0][1] : '');
 
-function to1962(days: Mass[]) {
+export function to1962(days: Mass[], mode: 'propers' | 'full' = 'propers') {
+	const prefaceName = (part: Part) => {
+		const name = mode === 'full' ? part.la.findLast((line) => Array.isArray(line) && line[0] === 'r') : part.la[0];
+		return Array.isArray(name) && name[0] === 'r' ? name[1] : '';
+	};
 	const all = days.flatMap((d) => d.masses.flatMap((m) => m.parts)).filter((p) => p.title === 'Preface');
 	const find = (name: string) => {
-		const found = all.find((p) => label(p.la) === name);
+		const found = all.find((p) => prefaceName(p) === name);
 		if (!found) throw new Error(`no ${name} preface to stand in for the 2020 ones`);
 		return found;
 	};
@@ -75,8 +109,8 @@ function to1962(days: Mass[]) {
 		const sunday = /^Dominica\b/.test(d.title);
 		for (const m of d.masses) {
 			m.parts = m.parts
-				.filter((p) => !(p.title === '' && ORDINARY_COMMUNICANTES.test(firstText(p.la))))
-				.map((p): Part => (p.title === 'Preface' && LATER_PREFACES.has(label(p.la)) ? { ...(sunday ? trinity : common) } : p));
+				.filter((p) => mode === 'full' || !(p.title === '' && ORDINARY_COMMUNICANTES.test(firstText(p.la))))
+				.map((p): Part => (p.title === 'Preface' && LATER_PREFACES.has(prefaceName(p)) ? { ...(sunday ? trinity : common) } : p));
 		}
 	}
 }
@@ -96,6 +130,13 @@ export async function missal(dates: string[], cache: string, out: string): Promi
 			writeFileSync(file, JSON.stringify({ commit, masses }));
 		}
 		days.forEach((d, i) => byDate.set(d, masses[i]));
+	}
+	for (const date of martyrsDates) {
+		if (!byDate.has(date)) continue;
+		const { stdout, choices } = await printMass(dir, date, 1, 'propers', true);
+		const { title, parts } = parseMass(stdout);
+		if (title !== martyrsTitle || choices.length > 1) throw new Error(`Review US martyrs' Mass for ${date}`);
+		byDate.set(date, { title, masses: [{ name: 'Missa', parts }] });
 	}
 	to1962([...byDate.values()]);
 

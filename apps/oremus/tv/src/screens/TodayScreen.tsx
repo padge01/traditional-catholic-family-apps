@@ -26,8 +26,7 @@ import {
 	loadMass,
 	loadPicture,
 	loadStory,
-	shiftIso,
-	todayIso
+	shiftIso
 } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { paginateMissalLines } from '../pagination';
@@ -40,7 +39,8 @@ const READING_TABS: { value: 'story' | 'gospel'; label: string }[] = [
 
 export interface TodayScreenProps {
 	date: string;
-	onChangeDate: (iso: string) => void;
+	canGoToToday: boolean;
+	onChangeDate: (iso: string | null) => void;
 	onOpenRosary: () => void;
 	onOpenJesseTree: () => void;
 	onNavigate: (section: TVSection) => void;
@@ -49,7 +49,8 @@ export interface TodayScreenProps {
 }
 
 export function TodayScreen({
-	date,
+	date: requestedDate,
+	canGoToToday,
 	onChangeDate,
 	onOpenRosary,
 	onOpenJesseTree,
@@ -73,7 +74,7 @@ export function TodayScreen({
 		setGospelPage(0);
 		setArtOpen(false);
 		(async () => {
-			const [d, nxt] = await Promise.all([loadDay(date), loadDay(shiftIso(date, 1))]);
+			const [d, nxt] = await Promise.all([loadDay(requestedDate), loadDay(shiftIso(requestedDate, 1))]);
 			if (cancelled || !d) return;
 			const [pic, tale, m] = await Promise.all([loadPicture(d.picture), loadStory(d), loadMass(d.mass)]);
 			if (cancelled) return;
@@ -86,7 +87,7 @@ export function TodayScreen({
 		return () => {
 			cancelled = true;
 		};
-	}, [date]);
+	}, [requestedDate]);
 
 	useEffect(() => {
 		if (!isScreenFocused) return;
@@ -108,6 +109,7 @@ export function TodayScreen({
 		);
 	}
 
+	const date = day.date;
 	const mysteries = mysteriesFor(date, day.season);
 	const season = seasonLabel(day);
 	const gospel = mass ? gospelOf(mass) : undefined;
@@ -119,7 +121,6 @@ export function TodayScreen({
 	const nextIso = shiftIso(date, 1);
 	const hasPrev = prevIso >= FIRST_ISO;
 	const hasNext = nextIso <= LAST_ISO;
-	const isToday = date === todayIso();
 	const jesseDay = jesseDayForDate(date);
 	const nextSwatch = nextDay ? LITURGICAL_SWATCH[nextDay.color] : null;
 	const comms = day.commemorations.map(plain).filter((c) => !/^feria/i.test(c));
@@ -162,8 +163,8 @@ export function TodayScreen({
 												{formatLongDate(date)}
 												{season ? ` · ${season}` : ''}
 											</Text>
-											{!isToday ? (
-												<Button variant="outline" size="sm" label="Today" onPress={() => onChangeDate(todayIso())} accessibilityLabel="Go to today" />
+											{canGoToToday ? (
+												<Button variant="outline" size="sm" label="Today" onPress={() => onChangeDate(null)} accessibilityLabel="Go to today" />
 											) : null}
 										</View>
 									</SpatialNavigationView>
@@ -176,13 +177,14 @@ export function TodayScreen({
 											<Text className="text-[18px] text-rubric">
 												{RANKS[day.rank]} · {COLORS[day.color]}
 											</Text>
+											{day.holyDay && <Text className="text-[17px] text-rubric">· US Holy Day of Obligation</Text>}
 											{day.abstinence && (
 												<View className="flex-row items-center gap-1.5">
 													<PixelIcon name="fish" className="bg-rubric" scale={2} />
-													<Text className="text-[17px] text-rubric">Abstinence</Text>
+													<Text className="text-[17px] text-rubric">SSPX Abstinence</Text>
 												</View>
 											)}
-											{day.fast && <Text className="text-[17px] text-rubric">· Fast</Text>}
+											{day.fast && <Text className="text-[17px] text-rubric">· SSPX Fast</Text>}
 										</View>
 										{comms.length > 0 ? (
 											<Text numberOfLines={2} className="text-[16px] text-muted-foreground">
@@ -209,7 +211,15 @@ export function TodayScreen({
 													<Text className="font-heading text-[24px] text-rubric">Today’s story</Text>
 												)}
 
-												{jesseDay ? (
+												{tab === 'gospel' && gospel ? (
+													<Button
+														variant="outline"
+														size="sm"
+														label="Mass propers"
+														accessibilityLabel="Read the Mass propers"
+														onPress={() => onNavigate('Mass')}
+													/>
+												) : jesseDay ? (
 													<Button
 														variant="outline"
 														size="sm"

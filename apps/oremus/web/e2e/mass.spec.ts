@@ -3,6 +3,21 @@ import { expect, test } from '@playwright/test';
 // Friday 4 December 2026: St. Peter Chrysologus, one Mass.
 const FRIDAY = '/mass?date=2026-12-04';
 
+test('the full Order of Mass keeps the chosen Christmas Mass when changing views', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto('/mass?date=2026-12-25&mass=1&part=5');
+	await page.getByRole('button', { name: 'Full Mass' }).click();
+	await expect(page).toHaveURL(/date=2026-12-25&mass=1&view=full$/);
+	await expect(page.getByRole('button', { name: 'At Midnight' })).toHaveAttribute('aria-pressed', 'true');
+	await page.getByRole('button', { name: 'Canon', exact: true }).click();
+	await expect(page.locator('#part-title')).toHaveText('Canon');
+	await page.getByRole('button', { name: 'At Dawn' }).click();
+	await expect(page.locator('#part-title')).toHaveText('Canon');
+	await page.getByRole('button', { name: 'Propers', exact: true }).click();
+	await expect(page).toHaveURL(/date=2026-12-25&mass=2$/);
+	await expect(page.locator('#part-title')).toHaveText('Introit');
+});
+
 test('the Mass opens on its Introit, and steps part by part', async ({ page }) => {
 	await page.goto(FRIDAY);
 	const main = page.locator('#main');
@@ -70,10 +85,10 @@ test('a day with no Mass in Oremus says so, with the way back to the day', async
 	await expect(page).toHaveURL(/\/\?date=2026-02-05$/);
 });
 
-test("Today's Gospel leads on to the whole Mass", async ({ page }) => {
+test("Today's Gospel leads on to the Mass propers", async ({ page }) => {
 	await page.goto('/?date=2026-12-04');
 	await page.getByRole('tab', { name: 'Gospel' }).click();
-	await page.getByRole('link', { name: 'Read the whole Mass' }).click();
+	await page.getByRole('link', { name: 'Read the Mass propers' }).click();
 	await expect(page).toHaveURL(/\/mass\?date=2026-12-04$/);
 	await expect(page.locator('#part-title')).toHaveText('Introit');
 });

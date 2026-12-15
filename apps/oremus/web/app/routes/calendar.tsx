@@ -50,9 +50,9 @@ function Observances({ day }: { day: Day }) {
 		<>
 			{day.holyDay && <span className="whitespace-nowrap text-rubric">✠ Holy day</span>}
 			{(day.fast || day.abstinence) && (
-				<span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+				<span className="inline-flex items-center gap-1.5">
 					<PixelIcon name="fish" />
-					{day.fast ? 'Fast' : 'Abstinence'}
+					{day.fast && day.abstinence ? 'Fast & Abstinence' : day.fast ? 'Fast' : 'Abstinence'}
 				</span>
 			)}
 		</>
@@ -213,6 +213,10 @@ export default function Calendar({ loaderData }: Route.ComponentProps) {
 	return (
 		<main id="main" className="mx-auto flex max-w-[40rem] flex-col gap-6 px-4 pt-6 pb-16 sm:px-6 wide:max-w-6xl wide:pt-8">
 			<MonthNav month={month} keep={dated ? selected : undefined} />
+			<p className="text-center text-muted-foreground">
+				US holy days of obligation · SSPX fasting and abstinence.{' '}
+				<Link className="underline underline-offset-4" to={dated ? `/about?date=${selected}` : '/about'} state={{ from: '/calendar' }}>About this calendar</Link>
+			</p>
 			<Highlights days={days} />
 			<MonthDays month={month} days={days} selected={selected} />
 		</main>

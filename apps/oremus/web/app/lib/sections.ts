@@ -5,11 +5,8 @@ export const SECTIONS = [
 	{ to: '/mass', label: 'Mass' },
 	{ to: '/office', label: 'Office' },
 	{ to: '/prayers', label: 'Prayers' },
-	{ to: '/calendar', label: 'Calendar' }
+	{ to: '/calendar', label: 'Calendar' },
+	{ to: '/about', label: 'About' }
 ];
 
-/** The sections not built yet; each moves to its own route file when it is made. */
-export const COMING = ['office'];
-
-/** Whether a section is built, so nothing leads to a page still being made except the sections' own names. */
-export const isBuilt = (section: string) => !COMING.includes(section);
+export const isBuilt = (section: string) => SECTIONS.some(item => item.to === `/${section}`);

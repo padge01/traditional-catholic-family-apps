@@ -1,14 +1,14 @@
 # Oremus (`apps/oremus`)
 
-Traditional Catholic family prayer for each day of the 1962 calendar: the day's feast and picture, the Rosary, the Mass
-and Office, prayers, and the calendar. Inherits all repo-wide rules from the root `AGENTS.md`.
+Traditional Catholic family prayer for each day of the 1962 calendar: the day's feast and picture, the Rosary, Mass,
+the Divine Office, prayers, the Jesse Tree and the calendar. Inherits all repo-wide rules from the root `AGENTS.md`.
 
 ## Liturgical & content rules
 
-- **Never write liturgical rules.** The calendar comes from the SSPX Ordo (`ordo.fsspx.org`, US calendar); the Mass and
-  Office texts come from Divinum Officium. Both are fetched at build time by `apps/oremus/content/`. If they disagree
-  with the chapel, list the day for review; do not code around it. (The content build prints days where Divinum
-  Officium's Mass is another feast's and leaves their Mass out.)
+- **Never write liturgical rules.** The calendar comes from the SSPX Ordo (`ordo.fsspx.org`, US calendar); Mass and
+  Office come from a pinned Divinum Officium revision. `apps/oremus/content/` builds the data. Leave mismatched
+  Masses unlinked. Preserve the Roman Office's own title for each hour, even when it differs from the US calendar.
+  List disagreements for review in `CONTENT-REVIEW.md`; do not code around them.
 - **Never make up devotional text.** Prayers and readings are the Church's own: the day's Gospel and Collect from the
   Missal, and prayers from approved books. Our own words are only plain labels, picture notes ("Look closely") and the
   short children's story that opens each day (`content/data/day-stories.json`: a feast's own, otherwise its season's),
@@ -20,10 +20,11 @@ and Office, prayers, and the calendar. Inherits all repo-wide rules from the roo
 ## Layout
 
 ```
-apps/oremus/content/   @oremus/content: Valibot schema, SSPX calendar, Divinum Officium Masses, Rosary data, pictures
+apps/oremus/content/   @oremus/content: Valibot schema, SSPX calendar, Divinum Officium Mass and Office, prayers, pictures
 apps/oremus/web/       @oremus/web: React Router 8 (static, prerendered), shadcn/ui on Base UI, Tailwind 4
-apps/oremus/tv/        (to come) Android TV and Apple TV (React Native / Expo), reading the same content
-apps/oremus/roku/      (to come) Roku channel, reading the same content
+apps/oremus/tv/        @oremus/tv: React Native / Expo TV app; see tv/README.md for staging and native checks
+apps/oremus/roku/      Native Roku SceneGraph app; offline prayer books, connected Mass, Office and recordings
+apps/oremus/store/     Local submission checklist, draft listings and privacy policy
 ```
 
 ## Commands (run from repo root)
@@ -32,12 +33,13 @@ apps/oremus/roku/      (to come) Roku channel, reading the same content
 pnpm install
 pnpm oremus:content    # rebuild web/public/content, which is in git (YEARS=2026-2040; SSPX answers cached in
                        # content/data/ordo); needs git and perl: clones Divinum Officium into content/.cache on
-                       # first run (~2 min). Pictures stay in content/media; the site links them as /media.
+                       # first run. Pictures stay in content/media; the site links them as /media.
 pnpm oremus:dev        # website on http://localhost:5173
 pnpm oremus:typecheck
 pnpm oremus:test       # unit tests (Vitest) for web/app/lib and content/src
 pnpm oremus:e2e        # browser tests (Playwright, in Chrome; use --workers 2 if CPU is busy)
 pnpm oremus:build
+pnpm oremus:release    # web and TV types and tests, browser checks and verified public web build; no deployment
 ```
 
 ## Visual & layout invariants
@@ -50,5 +52,5 @@ pnpm oremus:build
 - **Zero movement:** the header stays one height on every day and every page, and no scrollbar is drawn
   (`scrollbar-width: none` on `html`, not `scrollbar-gutter`), so nothing shifts sideways and the header's gold line
   runs edge to edge (`e2e/header.spec.ts` checks all three).
-- **Unbuilt sections** are listed once in `apps/oremus/web/app/lib/sections.ts` (`COMING`). Only the sections' own names
-  lead to them; other entry points wait on `isBuilt()`.
+- **Navigation:** `SECTIONS` in `apps/oremus/web/app/lib/sections.ts` lists built pages in menu order. Keep the
+  seasonal Jesse Tree link on Today.

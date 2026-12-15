@@ -27,7 +27,7 @@ import { TVHeader, type TVSection } from '../components/TVHeader';
 import { Button } from '../components/ui/button';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
-import { formatLongDate, loadMonth, todayIso } from '../content';
+import { formatLongDate, loadMonth, validIso } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
 import { LITURGICAL_SWATCH, type Mode } from '../theme';
@@ -35,6 +35,7 @@ import { LITURGICAL_SWATCH, type Mode } from '../theme';
 export interface CalendarScreenProps {
 	/** The day open on Today. */
 	date: string;
+	today: string;
 	/** OK on a day: open it on Today. */
 	onOpenDay: (iso: string) => void;
 	/** Back: return to Today without changing the date. */
@@ -183,18 +184,18 @@ function DayDetails({ iso, day }: { iso: string; day: Day | undefined }) {
 					<View className="flex-row flex-wrap gap-2">
 						{day.holyDay ? (
 							<Badge>
-								<Text className="text-[17px] text-rubric">✠ Holy Day of Obligation</Text>
+								<Text className="text-[17px] text-rubric">✠ US Holy Day of Obligation</Text>
 							</Badge>
 						) : null}
 						{day.fast ? (
 							<Badge>
-								<Text className="text-[17px] text-rubric">F · Fast</Text>
+								<Text className="text-[17px] text-rubric">F · SSPX Fast</Text>
 							</Badge>
 						) : null}
 						{day.abstinence ? (
 							<Badge>
 								<PixelIcon name="fish" className="bg-rubric" scale={2} />
-								<Text className="text-[17px] text-rubric">Abstinence</Text>
+								<Text className="text-[17px] text-rubric">SSPX Abstinence</Text>
 							</Badge>
 						) : null}
 					</View>
@@ -211,14 +212,14 @@ function DayDetails({ iso, day }: { iso: string; day: Day | undefined }) {
 				<Separator />
 				<View className="flex-row flex-wrap items-center gap-x-4 gap-y-1.5">
 					<Text className="text-[15px] text-muted-foreground">
-						<Text className="text-[15px] text-rubric">✠</Text> Holy Day
+						<Text className="text-[15px] text-rubric">✠</Text> US Holy Day
 					</Text>
 					<Text className="text-[15px] text-muted-foreground">
-						<Text className="text-[15px] text-rubric">F</Text> Fast
+						<Text className="text-[15px] text-rubric">F</Text> SSPX Fast
 					</Text>
 					<View className="flex-row items-center gap-1.5">
 						<PixelIcon name="fish" className="bg-rubric" scale={2} />
-						<Text className="text-[15px] text-muted-foreground">Abstinence</Text>
+						<Text className="text-[15px] text-muted-foreground">SSPX Abstinence</Text>
 					</View>
 					<View className="flex-row items-center gap-1.5">
 						<View className="h-3.5 w-3.5 rounded-[2px] bg-primary" />
@@ -235,11 +236,11 @@ function DayDetails({ iso, day }: { iso: string; day: Day | undefined }) {
 	);
 }
 
-export function CalendarScreen({ date, onOpenDay, onBack, dayColor, onNavigate, mode, onToggleMode }: CalendarScreenProps) {
+export function CalendarScreen({ date, today, onOpenDay, onBack, dayColor, onNavigate, mode, onToggleMode }: CalendarScreenProps) {
 	const isScreenFocused = useScreenFocus();
-	const today = todayIso();
+	const [initialFocusIso] = useState(() => focusIsoFor(monthOf(date), date));
 	const [shown, setShown] = useState<YearMonth>(() => monthOf(date));
-	const [focusedIso, setFocusedIso] = useState(() => focusIsoFor(monthOf(date), date));
+	const [focusedIso, setFocusedIso] = useState(initialFocusIso);
 	const [days, setDays] = useState<Map<string, Day>>(() => new Map());
 	const [ribbonColor, setRibbonColor] = useState<Day['color'] | null>(null);
 
@@ -280,9 +281,8 @@ export function CalendarScreen({ date, onOpenDay, onBack, dayColor, onNavigate, 
 	};
 
 	const weeks = monthWeeks(shown);
-	const initialFocusIso = focusIsoFor(monthOf(date), date);
 	const thisMonth = monthOf(today);
-	const showThisMonth = !sameMonth(shown, thisMonth);
+	const showThisMonth = validIso(today) !== null && !sameMonth(shown, thisMonth);
 
 	return (
 		<SpatialNavigationRoot isActive={isScreenFocused}>

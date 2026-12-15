@@ -9,7 +9,7 @@ export default defineConfig({
 	reporter: 'list',
 	use: {
 		baseURL: `http://localhost:${PORT}`,
-		channel: 'chrome',
+		channel: process.env.CI ? 'chromium' : 'chrome',
 		// Scrollbars that take room, as on Windows or a Mac set to always show them, so a page that moves sideways is caught.
 		launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] }
 	},

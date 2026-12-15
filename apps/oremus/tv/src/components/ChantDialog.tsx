@@ -4,6 +4,7 @@ import { isSeasonalChant, type ChantTrack } from '@oremus/content/chant';
 import { cn } from '../lib/utils';
 import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
+import { useSaveAudio } from './SaveAudio';
 import { Button } from './ui/button';
 import { TVDialog } from './ui/dialog';
 import { GoldRule } from './ui/separator';
@@ -43,29 +44,31 @@ function SilenceRow({ active, onSelect }: { active: boolean; onSelect: () => voi
 		</SpatialNavigationFocusableView>
 	);
 
-	return active ? <DefaultFocus>{card}</DefaultFocus> : card;
+	return <DefaultFocus enable={active}>{card}</DefaultFocus>;
 }
 
 function ChantCard({
 	track,
 	active,
 	playing,
+	failed,
 	seasonal,
 	onSelect
 }: {
 	track: ChantTrack;
 	active: boolean;
 	playing: boolean;
+	failed: boolean;
 	seasonal: boolean;
 	onSelect: () => void;
 }) {
-	const stateText = active ? (playing ? 'Playing' : 'Paused') : null;
+	const stateText = active ? (failed ? 'Unavailable' : playing ? 'Playing' : 'Paused') : null;
 	const card = (
 		<SpatialNavigationFocusableView onSelect={onSelect}>
 			{({ isFocused }) => (
 				<View
 					className={cn(
-						'h-[138px] w-full justify-center gap-3 rounded-[4px] border-2 px-5 py-4',
+						'h-[128px] w-full justify-center gap-3 rounded-[4px] border-2 px-5 py-4',
 						isFocused
 							? 'border-ring bg-accent'
 							: active
@@ -81,7 +84,7 @@ function ChantCard({
 								className={active ? 'bg-rubric' : 'bg-muted-foreground'}
 								scale={2}
 							/>
-							<Text numberOfLines={1} className="flex-1 font-heading text-[26px] leading-[30px] text-foreground">
+							<Text numberOfLines={2} className="flex-1 font-heading text-[26px] leading-[30px] text-foreground">
 								{track.label}
 							</Text>
 						</View>
@@ -107,7 +110,7 @@ function ChantCard({
 		</SpatialNavigationFocusableView>
 	);
 
-	return active ? <DefaultFocus>{card}</DefaultFocus> : card;
+	return <DefaultFocus enable={active}>{card}</DefaultFocus>;
 }
 
 /**
@@ -115,7 +118,9 @@ function ChantCard({
  * with zero scrolling, clear non-colour indicators (Playing / Paused / In season), and instant D-pad selection.
  */
 export function ChantDialog({ season }: { season: string }) {
-	const { tracks, trackId, activeTrack, playing, dialogOpen, closeDialog, selectTrack, togglePlayPause, stop } = useChant();
+	const { tracks, trackId, activeTrack, playing, failed, dialogOpen, closeDialog, selectTrack, togglePlayPause, stop } = useChant();
+	const action = failed ? 'Retry' : playing ? 'Pause' : 'Resume';
+	const saveAudioButton = useSaveAudio(dialogOpen);
 
 	const rows: ChantTrack[][] = [];
 	for (let i = 0; i < tracks.length; i += 2) {
@@ -131,12 +136,13 @@ export function ChantDialog({ season }: { season: string }) {
 			title="Sacred Chant & Polyphony"
 			headerRight={
 				<View className="flex-row items-center gap-2.5">
+					{saveAudioButton}
 					{activeTrack && (
 						<Button
 							variant={playing ? 'default' : 'outline'}
 							size="sm"
 							onPress={togglePlayPause}
-							accessibilityLabel={playing ? `Pause ${activeTrack.label}` : `Resume ${activeTrack.label}`}
+							accessibilityLabel={`${action} ${activeTrack.label}`}
 						>
 							<PixelIcon
 								name={playing ? 'pause' : 'play'}
@@ -144,7 +150,7 @@ export function ChantDialog({ season }: { season: string }) {
 								scale={1}
 							/>
 							<Text className={playing ? 'text-[17px] text-primary-foreground' : 'text-[17px] text-foreground'}>
-								{playing ? 'Pause' : 'Resume'}
+								{action}
 							</Text>
 						</Button>
 					)}
@@ -165,6 +171,7 @@ export function ChantDialog({ season }: { season: string }) {
 										track={track}
 										active={trackId === track.id}
 										playing={trackId === track.id && playing}
+										failed={trackId === track.id && failed}
 										seasonal={isSeasonalChant(track, season)}
 										onSelect={() => selectTrack(track.id)}
 									/>
@@ -174,6 +181,11 @@ export function ChantDialog({ season }: { season: string }) {
 						</View>
 					</SpatialNavigationView>
 				))}
+				{tracks[0]?.file.startsWith('media/') && (
+					<Text className="text-center text-[16px] leading-[20px] text-muted-foreground">
+						Pallottine Seminary · Fr Dariusz Smolarek · Wikimedia Commons · MP3 conversion · CC BY-SA 3.0 · creativecommons.org/licenses/by-sa/3.0/
+					</Text>
+				)}
 			</View>
 		</TVDialog>
 	);

@@ -9,7 +9,7 @@ test.describe('Prayers', () => {
 		page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 
 		await page.setViewportSize({ width: 1440, height: 900 });
-		await page.goto('/prayers');
+		await page.goto('/prayers?date=2026-12-10');
 
 		// Visual browser with normal header and picture cards
 		await expect(page.getByRole('heading', { name: 'Daily Prayers', level: 2 })).toBeVisible();
@@ -23,7 +23,7 @@ test.describe('Prayers', () => {
 		await expect(page.getByText('Angel of God, my guardian dear')).toBeVisible();
 
 		// Switch to Latin
-		await page.getByRole('switch').click();
+		await page.getByRole('button', { name: 'Latin' }).click();
 		await expect(page.getByText('Ángele Dei, qui custos es mei')).toBeVisible();
 
 		// Return to All Prayers picture grid and filter Marian
@@ -39,6 +39,35 @@ test.describe('Prayers', () => {
 		await expect(page.getByRole('heading', { name: 'Regina Caeli', level: 2 })).toBeVisible();
 		await expect(page.getByText('Queen of heaven, rejoice, alleluia')).toBeVisible();
 
+		expect(errors).toEqual([]);
+	});
+
+	test('offers sourced Irish, labels gaps, and resumes Irish at the next available prayer', async ({ page }) => {
+		const errors: string[] = [];
+		page.on('pageerror', (error) => errors.push(String(error)));
+		page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+		await page.setViewportSize({ width: 390, height: 844 });
+		await page.goto('/prayers?date=2026-12-10');
+		const irish = page.getByRole('button', { name: 'Gaeilge' });
+		await irish.click();
+		await page.getByRole('link', { name: /Salve Regina.*Gaeilge/ }).click();
+		await expect(irish).toHaveAttribute('aria-pressed', 'true');
+		await expect(page.locator('main [lang="ga"]')).toContainText('a Bhanríoghan Naomhtha');
+		await expect(page.getByRole('link', { name: /An Teagasg Críosdaidhe/ })).toHaveAttribute('href', 'https://archive.org/details/teagasgcrosdai00ca/page/n43');
+		await page.getByRole('link', { name: 'Next: The Memorare' }).click();
+		await expect(irish).toHaveCount(0);
+		await expect(page.getByText('Irish unavailable. Showing English.')).toBeVisible();
+		await expect(page.locator('main [lang="en"]')).toContainText('most gracious Virgin Mary');
+		await page.getByRole('link', { name: 'Next: Sub Tuum Praesidium' }).click();
+		await expect(page.locator('main [lang="ga"]')).toContainText('Cuirimíd sinn féin');
+		await expect(page.getByText('Irish unavailable. Showing English.')).toHaveCount(0);
+		await page.goto('/prayers?date=2026-12-10&id=bedtime');
+		await irish.click();
+		await expect(page.locator('main [lang="ga"]')).toContainText('go nglacair uaim, a Thiagharna Íosa.');
+		await expect(page.getByRole('link', { name: /An Teagasg Críosdaidhe/ })).toHaveAttribute('href', 'https://archive.org/details/teagasgcrosdai00ca/page/n45');
+		await page.goto('/prayers?date=2026-04-06&id=angelus');
+		await expect(page.getByRole('heading', { name: 'Regina Caeli', level: 2 })).toBeVisible();
+		await expect(irish).toHaveCount(0);
 		expect(errors).toEqual([]);
 	});
 
@@ -67,7 +96,7 @@ test.describe('Prayers', () => {
 		const stop = page.getByRole('button', { name: 'Stop the bells' });
 		await expect(stop).toBeVisible();
 		// Turning to Latin keeps them ringing.
-		await page.getByRole('switch', { name: 'Latin' }).click();
+		await page.getByRole('button', { name: 'Latin' }).click();
 		await expect(page.getByText('Ángelus Dómini nuntiávit Maríæ', { exact: false })).toBeVisible();
 		await expect(stop).toBeVisible();
 		expect(await page.locator('audio[src$="angelus-bells.mp3"]').evaluate((a: HTMLAudioElement) => a.paused)).toBe(false);
@@ -78,7 +107,7 @@ test.describe('Prayers', () => {
 			other.dispatchEvent(new Event('play'));
 		});
 		await expect(page.getByRole('button', { name: 'Ring the bells' })).toBeVisible();
-		await page.getByRole('switch', { name: 'Latin' }).click();
+		await page.getByRole('button', { name: 'English' }).click();
 		await page.getByRole('button', { name: 'Ring the bells' }).click();
 		await stop.click();
 		await expect(page.getByRole('button', { name: 'Ring the bells' })).toBeVisible();
