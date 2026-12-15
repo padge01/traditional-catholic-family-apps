@@ -152,7 +152,12 @@ sub readerOptions()
         if m.family then label = "Return to prayer"
         options.push({ label: label, action: "notes" })
     end if
-    if current.at <> invalid then options.push({ label: "Play sung Rosary · Verbum Gloriae", action: "audio" })
+    if current.at <> invalid
+        for index = 0 to m.config.voices.count() - 1
+            voice = m.config.voices[index]
+            options.push({ label: "Play sung Rosary · " + voice.label + " · " + voice.detail, action: "voice", value: index })
+        end for
+    end if
     if current.bells = true then options.push({ label: "Ring / pause bells", action: "audio" })
     options.push({ label: "Switch Day / Evening", action: "theme" })
     options.push({ label: "Sections", action: "sections" })
@@ -178,7 +183,7 @@ sub chooseReader(action as string, value as dynamic)
         listChoices("Jump to", jumps, selected)
     else if action = "entry"
         moveTo(value)
-    else if action = "language" or action = "notes" or action = "theme" or action = "audio"
+    else if action = "language" or action = "notes" or action = "theme" or action = "audio" or action = "voice"
         if action = "language"
             m.language = value
             m.family = false
@@ -190,6 +195,12 @@ sub chooseReader(action as string, value as dynamic)
         end if
         if action = "audio"
             m.family = false
+            playReader()
+        end if
+        if action = "voice"
+            m.family = false
+            if value <> m.voice then stopDevotion()
+            m.voice = value
             playReader()
         end if
         renderBook()

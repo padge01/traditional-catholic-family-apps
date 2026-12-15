@@ -1,11 +1,12 @@
 /**
  * Native Android TV and Apple TV reader for bundled Oremus assets (`oremus/content`, `oremus/media`,
- * `oremus/initials`, and optional local `oremus/audio` when included in a home build).
+ * `oremus/initials`, and a home's own `oremus/audio` catalogue). A streaming build plays its recordings from the
+ * address in `oremus/delivery.json`: the public host, or the family's home server in a home build.
  */
 import { requireOptionalNativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
-import { fullPicture, readDelivery, type Delivery, type Track } from './delivery';
+import { fullPicture, isHome, readDelivery, type Delivery, type Track } from './delivery';
 import { revisedPrayer, type Edition } from './content-update';
 import { cachedEdition, stageUpdate } from './update-cache.native';
 import type { FamilyPrayer } from '@oremus/content/prayers';
@@ -25,7 +26,8 @@ let delivery: Delivery | null = null;
 let edition: Edition | undefined;
 let startup: Promise<void> | undefined;
 const cache = () => new Directory(Paths.cache, 'oremus-recordings');
-const recording = (track: Track) => new File(cache(), `${track.sha256}.mp3`);
+/** A saved recording keeps its kind (.m4a or .mp3) in its name, so every player recognises it. */
+const recording = (path: string, track: Track) => new File(cache(), `${track.sha256}${path.slice(path.lastIndexOf('.'))}`);
 
 export function initializeDelivery() {
 	return startup ??= startDelivery();
@@ -34,7 +36,7 @@ export function initializeDelivery() {
 async function startDelivery() {
 	const installed = readDelivery(await readBundledJson('delivery.json'));
 	delivery = installed;
-	if (!installed?.updates) {
+	if (!installed || isHome(installed) || !('updates' in installed && installed.updates)) {
 		startup = undefined;
 		return;
 	}
@@ -46,17 +48,17 @@ async function startDelivery() {
 export const deliveredPrayer = (prayer: FamilyPrayer) => revisedPrayer(prayer, edition);
 
 export function pictureUpgrade(uri: string) {
-	return delivery && fullPicture(delivery.base, uri);
+	return delivery && !isHome(delivery) ? fullPicture(delivery.base, uri) : null;
 }
 
-function cached(track: Track) {
-	const file = recording(track);
+function cached(path: string, track: Track) {
+	const file = recording(path, track);
 	return file.exists && file.size === track.bytes;
 }
 
 export function missingAudioBytes() {
 	if (!delivery) return null;
-	return Object.values(delivery.tracks).reduce((total, track) => total + (cached(track) ? 0 : track.bytes), 0);
+	return Object.entries(delivery.tracks).reduce((total, [path, track]) => total + (cached(path, track) ? 0 : track.bytes), 0);
 }
 
 export async function saveAudio(signal: AbortSignal, progress: (done: number, total: number) => void) {
@@ -64,7 +66,7 @@ export async function saveAudio(signal: AbortSignal, progress: (done: number, to
 	const folder = cache();
 	folder.create({ idempotent: true, intermediates: true });
 	const tracks = Object.entries(delivery.tracks);
-	const keep = new Set(tracks.map(([, track]) => recording(track).name));
+	const keep = new Set(tracks.map(([path, track]) => recording(path, track).name));
 	for (const file of folder.list()) {
 		if (file instanceof File && !keep.has(file.name)) file.delete();
 	}
@@ -73,8 +75,8 @@ export async function saveAudio(signal: AbortSignal, progress: (done: number, to
 		if (signal.aborted) return;
 		progress(index, tracks.length);
 		if (signal.aborted) return;
-		if (cached(track)) continue;
-		const target = recording(track);
+		if (cached(path, track)) continue;
+		const target = recording(path, track);
 		const temporary = new File(folder, `${track.sha256}.part`);
 		try {
 			await File.downloadFileAsync(`${delivery.base}/${path}`, temporary, { signal });
@@ -94,7 +96,7 @@ export function bundledAssetUri(relPath: string): string {
 	const clean = normalizePath(relPath);
 	if (delivery && Object.hasOwn(delivery.tracks, clean)) {
 		const track = delivery.tracks[clean];
-		return cached(track) ? recording(track).uri : `${delivery.base}/${clean}`;
+		return cached(clean, track) ? recording(clean, track).uri : `${delivery.base}/${clean}`;
 	}
 	if (Platform.OS === 'android') {
 		return `asset:///oremus/${clean}`;

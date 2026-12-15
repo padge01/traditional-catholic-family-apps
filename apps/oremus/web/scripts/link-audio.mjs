@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { availableChantTracks, chantCatalog } from '@oremus/content/chant';
+import { isPublicRosaryVoice } from '@oremus/content/rosary-voices';
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = process.env.OREMUS_PUBLIC || join(webRoot, 'public');
@@ -17,11 +18,12 @@ function availableRosaries() {
 		const { voices } = JSON.parse(readFileSync(catalog, 'utf8'));
 		const available = Object.create(null);
 		for (const voice of voices) {
-			if (typeof voice?.id !== 'string' || !/^[\w-]+$/.test(voice.id)) continue;
+			// A voice anyone may share is offered from the public recordings, never twice.
+			if (typeof voice?.id !== 'string' || !/^[\w-]+$/.test(voice.id) || isPublicRosaryVoice(voice.id)) continue;
 			if (!statSync(join(audioSrc, 'cues', `${voice.id}.json`), { throwIfNoEntry: false })?.isFile()) continue;
 			const sets = ['joyful', 'sorrowful', 'glorious'].filter((set) => {
 				const file = voice.files?.[set];
-				return typeof file === 'string' && /^audio\/[\w .-]+\.mp3$/i.test(file) && statSync(join(mediaRoot, file), { throwIfNoEntry: false })?.isFile();
+				return typeof file === 'string' && /^audio\/[\w .-]+\.(mp3|m4a)$/i.test(file) && statSync(join(mediaRoot, file), { throwIfNoEntry: false })?.isFile();
 			});
 			if (sets.length) available[voice.id] = sets;
 		}

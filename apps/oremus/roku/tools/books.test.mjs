@@ -11,6 +11,8 @@ import { isEastertide, prayersForSeason } from '../../content/src/prayers.ts';
 import { meditationFor } from '../../content/src/rosary/index.ts';
 import { buildRosaryPlan } from '../../tv/src/rosary-steps.ts';
 import cues from '../../content/src/sung-rosary.json' with { type: 'json' };
+import gregorianCues from '../../content/src/gregorian-rosary.json' with { type: 'json' };
+import { PUBLIC_ROSARY_VOICES } from '../../content/src/rosary-voices.ts';
 
 const root = '../out/channel';
 const read = file => JSON.parse(readFileSync(file, 'utf8'));
@@ -64,14 +66,15 @@ test('the Roku package includes every preview but no audio, and only connected b
 		}
 	}
 	assert.equal(book('jesse').length, 25);
-	assert.equal(readdirSync(root, { recursive: true }).some(file => file.endsWith('.mp3')), false);
+	assert.equal(readdirSync(root, { recursive: true }).some(file => /\.(mp3|m4a)$/.test(file)), false);
 	assert.equal(existsSync(`${root}/content/hashes.json`), !!config.base);
 	assert.equal(existsSync(`${root}/content/orders.json`), !!config.base);
 	assert.equal(existsSync(`${root}/content/credits.json`), !!config.base);
 	if (config.base) {
 		const credits = book('credits');
-		assert.deepEqual(credits.map(section => section.title), ['Sung Rosary', 'Chant sets', 'Gregorian chant', 'Angelus bells']);
-		for (const section of credits) assert.match(section.en, /https:\/\//);
+		assert.deepEqual(credits.map(section => section.title), ['Sung Rosary', 'Chant sets', 'Gregorian chant', 'Angelus bells', 'Source unknown']);
+		for (const section of credits.slice(0, -1)) assert.match(section.en, /https:\/\//);
+		assert.match(credits.at(-1).en, /Palestrina[\s\S]*Victoria/);
 		const manifest = read(`${source}/manifest.json`);
 		const hashes = book('hashes');
 		for (const [path, file] of Object.entries(manifest.files)) {
@@ -85,7 +88,11 @@ test('the Roku package includes every preview but no audio, and only connected b
 		assert.ok(entries.filter(entry => entry.intro).every(entry => entry.ga.includes('English included.')));
 		assert.equal(entries[0].en.match(/^V\. /gm).length, 1);
 		assert.equal(entries.length, 68);
-		assert.deepEqual(entries.map(entry => entry.at), steps.map(step => config.base ? cues[id].steps[step.cueId][0] : undefined));
+		assert.deepEqual(entries.map(entry => entry.at), steps.map(step => config.base ? [cues[id], gregorianCues[id]].map(voice => voice.steps[step.cueId][0]) : undefined));
+	}
+	assert.deepEqual(config.voices, config.base ? PUBLIC_ROSARY_VOICES.map(({ label, detail, files }) => ({ label, detail, files })) : []);
+	for (const voice of config.voices) {
+		for (const file of Object.values(voice.files)) assert.match(file, /^media\/sounds\/rosary-[a-z]+\.m4a$/);
 	}
 });
 
@@ -100,7 +107,9 @@ test('BrightScript remote moves through dates, menus, Rosary notes, audio cues a
 	assert.deepEqual(output.trim().split('\n'), [
 		'2026-12-26', '2026-12-25', 'Look closely', 'Story', 'Sections', 'Calendar', 'December 2026',
 		'Friday, December 25, 2026', '2026-12-24', 'Today', 'Our Father', 'Family notes', 'true', 'false',
-		'Hail Mary 1 of 10', '70', 'Hail Mary 1 of 10', 'pause', 'Hail Mary 2 of 10', 'stop', 'Hail Mary 1 of 10', 'Today', '2026-12-24'
+		'Hail Mary 1 of 10', 'Play sung Rosary · Verbum Gloriae · Gregorian · Latin', 'Play sung Rosary · Gregorian Chant · Latin · Monastic Choir',
+		'70', 'media/sounds/rosary-joyful.m4a', 'mp4', 'Hail Mary 1 of 10', 'pause', 'Hail Mary 2 of 10', 'stop', 'Hail Mary 1 of 10',
+		'140', 'media/sounds/rosary-gregorian.m4a', 'Playing: Gregorian Chant', 'Hail Mary 2 of 10', 'Hail Mary 1 of 10', 'Today', '2026-12-24'
 	]);
 });
 
@@ -130,7 +139,7 @@ test('BrightScript opens the local books and matches all Christmas forms and eig
 	assert.match(output.shift(), /connected edition/);
 	assert.match(output.shift(), /^I n-Ainim an Athar/);
 	assert.equal(output.shift(), 'Divine assistance');
-	assert.deepEqual(output.splice(0, 2), ['1', '2']);
+	assert.deepEqual(output.splice(0, 3), ['1', '2', '1']);
 	const text = () => output.shift().replaceAll('\x1e', '\n');
 	const entries = (bilingual = true) => Array.from({ length: Number(output.shift()) }, () => (
 		bilingual ? { title: text(), en: text(), la: text() } : { title: text(), en: text() }

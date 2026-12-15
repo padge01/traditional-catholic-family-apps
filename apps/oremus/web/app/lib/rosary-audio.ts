@@ -1,5 +1,5 @@
 import { ROSARY_SETS, buildScript, type RosarySetId, type ScriptStep } from '@oremus/content/rosary';
-import { SUNG_ROSARY, SUNG_CUES } from '@oremus/content/sung-rosary';
+import { isPublicRosaryVoice, PUBLIC_ROSARIES } from '@oremus/content/sung-rosary';
 import * as v from 'valibot';
 
 const Sets = v.picklist(['joyful', 'sorrowful', 'glorious']);
@@ -63,13 +63,13 @@ async function recordings() {
 		const result = v.safeParse(Voice, raw);
 		if (!result.success) return [];
 		const { id, label, lang, files } = result.output;
-		if (!Object.hasOwn(rosary, id)) return [];
+		if (!Object.hasOwn(rosary, id) || isPublicRosaryVoice(id)) return [];
 		const cues = v.safeParse(v.record(v.string(), v.unknown()), await read(`audio/cues/${id}.json`).catch(() => null));
 		if (!cues.success) return [];
 		return rosary[id].flatMap((set) => {
 			const file = files[set];
 			const timing = v.safeParse(SetCues, cues.output[set]);
-			if (!timing.success || !/^audio\/[\w .-]+\.mp3$/i.test(file)) return [];
+			if (!timing.success || !/^audio\/[\w .-]+\.(mp3|m4a)$/i.test(file)) return [];
 			const prayers = timedPrayers(buildScript(ROSARY_SETS[set]), timing.output);
 			if (!prayers.length) return [];
 			return [{ set, id, label, lang, src: `${import.meta.env.BASE_URL}${file}`, prayers, extras: timing.output.extras ?? [] }];
@@ -82,14 +82,14 @@ let cached: ReturnType<typeof recordings> | undefined;
 
 export async function rosaryRecordings(set: RosarySetId): Promise<Recording[]> {
 	cached ??= recordings().catch(() => []);
-	const local = (await cached).filter((recording) => recording.set === set && recording.id !== SUNG_ROSARY.id);
-	const cues = v.parse(SetCues, SUNG_CUES[set]);
-	return [...local, {
-		id: SUNG_ROSARY.id,
-		label: `${SUNG_ROSARY.label} · Gregorian`,
-		lang: SUNG_ROSARY.lang,
-		src: `${import.meta.env.BASE_URL}${SUNG_ROSARY.files[set]}`,
-		prayers: timedPrayers(buildScript(ROSARY_SETS[set]), cues),
+	const local = (await cached).filter((recording) => recording.set === set);
+	return [...local, ...PUBLIC_ROSARIES.map((voice) => ({
+		id: voice.id,
+		// The chooser adds the language, so the label keeps the rest of the detail: "Verbum Gloriae · Gregorian".
+		label: [voice.label, ...voice.detail.split(' · ').filter((part) => part !== 'Latin')].join(' · '),
+		lang: voice.lang,
+		src: `${import.meta.env.BASE_URL}${voice.files[set]}`,
+		prayers: timedPrayers(buildScript(ROSARY_SETS[set]), v.parse(SetCues, voice.cues[set])),
 		extras: []
-	}];
+	}))];
 }

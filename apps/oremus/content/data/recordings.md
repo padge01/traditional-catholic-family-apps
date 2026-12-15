@@ -1,14 +1,19 @@
 # Oremus recordings
 
 The audio is not licensed under the app's code licence. Keep the embedded credits, source links and licence notices
-with the recordings. The public web and TV builds check all nineteen MP3s against `content/src/check-chant.mjs`.
+with the recordings. The public web and TV builds check all twenty-two recordings against `content/src/check-chant.mjs`.
+
+Every recording is AAC in an MP4 file (`.m4a`, served as `audio/mp4`), encoded as HE-AAC with FFmpeg's AudioToolbox
+encoder (`aac_at`, so macOS). The settings are in `content/src/aac.mjs`: 40 kb/s mono for the Verbum Gloriae recordings,
+which are mono at the source; 64 kb/s stereo for the Schola Gregoriana, the bells, Palestrina and Victoria; and 48 kb/s
+stereo for the Gregorian Rosary.
 
 ## Sung Rosary
 
 Verbum Gloriae, *Sanctum Rosarium* (2024): [Joyful](https://www.verbumgloriae.es/cantos/santo-rosario/misterios-gozosos/),
 [Sorrowful](https://www.verbumgloriae.es/cantos/santo-rosario/misterios-dolorosos/) and
 [Glorious](https://www.verbumgloriae.es/cantos/santo-rosario/misterios-gloriosos/). The original recordings,
-the Oremus MP3 arrangements and their `sung-rosary.json` cue data are distributed under
+the Oremus AAC arrangements and their `sung-rosary.json` cue data are distributed under
 [Verbum Gloriae's copyleft licence](https://www.verbumgloriae.es/licencia-copyleft/). It permits copying,
 redistribution and adaptations, including commercial use. Distribute adaptations under that same licence.
 
@@ -27,8 +32,8 @@ To reproduce, save these 22 Ogg files in one directory, keeping the original bas
 - `12/In-nomine-Patris.ogg`, `12/Salve-Regina-del-Rosario.ogg`
 
 For each set use `primer`, `segundo`, `tercer`, `cuarto` and `quinto` in place of `{ordinal}`. From `apps/oremus`,
-run `node content/src/sung-rosary-build.mjs /path/to/originals` with FFmpeg and libmp3lame. It joins mono
-48 kHz samples, measures prayer starts before encoding at 80 kb/s and places the closing response at the pause
+run `node content/src/sung-rosary-build.mjs /path/to/originals` with FFmpeg. It joins mono
+48 kHz samples, measures prayer starts before encoding and places the closing response at the pause
 100 seconds into the Salve Regina. Recheck this boundary and all cues before accepting changed source files or hashes.
 
 ## Chant sets
@@ -109,15 +114,15 @@ To reproduce, save these 55 files in one directory, keeping the original basenam
 - `2025/11/Ecce-panis-Angelorum.ogg`
 - `2025/11/Inviolata.ogg`
 
-From `apps/oremus`, run `node content/src/chant-sets-build.mjs /path/to/originals` with FFmpeg and libmp3lame. It
-joins mono 48 kHz samples in the order given in `content/src/chant-sets.mjs`, encodes at 64 kb/s and writes each
+From `apps/oremus`, run `node content/src/chant-sets-build.mjs /path/to/originals` with FFmpeg. It
+joins mono 48 kHz samples in the order given in `content/src/chant-sets.mjs`, encodes them and writes each
 piece's starting time to `content/src/chant-sets.json`. Put the new hashes in `content/src/check-chant.mjs`.
 
 ## Gregorian chant
 
 [Vespers in honour of St Vincent Pallotti](https://commons.wikimedia.org/wiki/Vesperae_de_Confessore_non_Pontifice),
 Schola Gregoriana of the Pallottine Seminary in Ołtarzew, Poland, directed by Fr Dariusz Smolarek. The six tracks
-were converted from Ogg to MP3 (FFmpeg, libmp3lame quality 3) without changing the performances. Distributed under
+were converted from Ogg to AAC without changing the performances. Distributed under
 [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/). Original recordings and permissions:
 
 - [Ave Maria](https://commons.wikimedia.org/wiki/File:Schola_Gregoriana-Ave_Maria.ogg)
@@ -130,4 +135,22 @@ were converted from Ogg to MP3 (FFmpeg, libmp3lame quality 3) without changing t
 ## Angelus bells
 
 [St Mary in Lyskirchen, Cologne](https://commons.wikimedia.org/wiki/File:Angelusl%C3%A4uten_Beispiel.ogg),
-recorded by Andreasdz., converted to MP3 under [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/).
+recorded by Andreasdz., converted to AAC under [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/).
+
+## Source unknown
+
+Three recordings came without tags or credits, so their performers, source and licence are unknown:
+
+- **Gregorian Rosary**, sung by a monastic choir in Latin: one 92-minute recording used for all three sets. Its cue
+  data, `content/src/gregorian-rosary.json`, was timed for Oremus.
+- **Palestrina, Salve Regina** for twelve voices.
+- **Victoria, Alma Redemptoris Mater** for eight voices.
+
+They were converted to AAC without changing the performances. If you know where they come from, please say so, so
+they can be credited properly.
+
+To reproduce, put these three copies, named `palestrina-salve.mp3`, `victoria-alma.mp3` and `rosary-gregorian.mp3`,
+in one directory with the Schola Gregoriana and bells Ogg files under their Commons names (such as
+`Schola_Gregoriana-Ave_Maria.ogg` and `Angelusläuten_Beispiel.ogg`). From `apps/oremus`, run
+`node content/src/recordings-build.mjs /path/to/originals` with FFmpeg, then put the new hashes in
+`content/src/check-chant.mjs`.

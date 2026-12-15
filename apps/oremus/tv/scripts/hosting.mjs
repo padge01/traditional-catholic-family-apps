@@ -7,11 +7,12 @@ import { inventory, validateOrigin, verifyExport } from './delivery.mjs';
 const dist = resolve(import.meta.dirname, '../dist');
 const web = resolve(import.meta.dirname, '../../web');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const isRecording = path => /\.(m4a|mp3)$/.test(path);
 
 export function siteRules(base, paths) {
 	validateOrigin(base);
-	const audio = paths.filter(path => path.endsWith('.mp3'));
-	if (!audio.length || audio.some(path => !/^media\/sounds\/[\w-]+\.mp3$/.test(path))) throw new Error('Unexpected recording paths');
+	const audio = paths.filter(isRecording);
+	if (!audio.length || audio.some(path => !/^media\/sounds\/[\w-]+\.m4a$/.test(path))) throw new Error('Unexpected recording paths');
 	const routes = ['mass', 'office', 'calendar', 'jesse-tree'];
 	return [
 		...audio.map(path => `/${path} ${base}/${path} 302`),
@@ -28,14 +29,14 @@ function prepareSite(base, files) {
 	}
 	for (const [path, entry] of Object.entries(site)) {
 		if (/^(media\/|content\/|initials\/)/.test(path) && !files[path]) throw new Error(`Missing export: ${path}`);
-		if (!path.endsWith('.mp3') && entry.bytes > 25 * 1024 ** 2) throw new Error(`Oversize site file: ${path}`);
+		if (!isRecording(path) && entry.bytes > 25 * 1024 ** 2) throw new Error(`Oversize site file: ${path}`);
 	}
 	const rules = siteRules(base, Object.keys(site));
 	const pages = join(dist, 'pages');
 	mkdirSync(pages, { recursive: true });
 	const output = mkdtempSync(join(pages, `${base.slice(-16)}-`));
 	try {
-		cpSync(client, output, { recursive: true, filter: path => !relative(client, path).endsWith('.mp3') });
+		cpSync(client, output, { recursive: true, filter: path => !isRecording(relative(client, path)) });
 		writeFileSync(join(output, '_redirects'), rules);
 		writeFileSync(join(output, '_headers'), '/*\n  Cache-Control: no-cache\n  X-Content-Type-Options: nosniff\n');
 		writeFileSync(join(output, '404.html'), '<!doctype html><title>Not found</title><h1>Not found</h1>');
@@ -66,10 +67,10 @@ export async function verifyHost(base, directory, updates, live, request = fetch
 			const response = await checked(url, request);
 			const data = Buffer.from(await response.arrayBuffer());
 			if (data.length !== file.bytes || sha256(data) !== file.sha256) throw new Error(`Bad hosted file: ${path}`);
-			if (path.endsWith('.mp3')) {
+			if (isRecording(path)) {
 				const sample = await checked(url, request, true);
 				if (sample.headers.get('content-range') !== `bytes 1-16/${file.bytes}` ||
-					!sample.headers.get('content-type')?.startsWith('audio/mpeg') ||
+					!/^audio\/(mp4|x-m4a)\b/.test(sample.headers.get('content-type') ?? '') ||
 					!data.subarray(1, 17).equals(Buffer.from(await sample.arrayBuffer()))) throw new Error(`Broken seeking: ${path}`);
 			}
 		}

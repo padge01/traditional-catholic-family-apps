@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { writeBookFixture } from '../../content/test/book-fixture.mjs';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,7 +25,7 @@ beforeEach(() => {
 	}
 	writeBookFixture(join(root, 'web/public/content'));
 	writeFileSync(join(root, 'web/public/content/pictures.json'), '{}');
-	for (const file of ['content/data/recordings.md', 'content/src/sung-rosary.json', 'web/public/licenses/Oremus.txt', 'web/public/licenses/Divinum-Officium.txt', 'web/public/licenses/Jacquard24.txt']) {
+	for (const file of ['content/data/recordings.md', 'content/src/sung-rosary.json', 'content/src/gregorian-rosary.json', 'web/public/licenses/Oremus.txt', 'web/public/licenses/Divinum-Officium.txt', 'web/public/licenses/Jacquard24.txt']) {
 		mkdirSync(join(root, file, '..'), { recursive: true });
 		writeFileSync(join(root, file), '{}');
 	}
@@ -35,10 +36,10 @@ beforeEach(() => {
 
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-function run(script, args = [], local = false, base = '') {
+function run(script, args = [], local = false, base = '', more = {}) {
 	return spawnSync(process.execPath, [`scripts/${script}.mjs`, ...args], {
 		cwd: tv,
-		env: { ...process.env, OREMUS_MEDIA: media, OREMUS_CONTENT_URL: base, OREMUS_INCLUDE_LOCAL_AUDIO: local ? '1' : '' },
+		env: { ...process.env, OREMUS_MEDIA: media, OREMUS_CONTENT_URL: base, OREMUS_INCLUDE_LOCAL_AUDIO: local ? '1' : '', OREMUS_HOME_MEDIA_URL: '', ...more },
 		encoding: 'utf8'
 	});
 }
@@ -61,9 +62,9 @@ it('pins the streamed build to a verified immutable release without losing offli
 	const directory = published.stdout.trim().split('Verified export: ').at(-1);
 	const { version, files } = JSON.parse(readFileSync(join(directory, 'manifest.json')));
 	expect(() => verifyExport(directory, version)).not.toThrow();
-	expect(files['media/sounds/rosary-joyful.mp3'].sha256).toHaveLength(64);
+	expect(files['media/sounds/rosary-joyful.m4a'].sha256).toHaveLength(64);
 	expect(files['Jacquard24.txt'].sha256).toHaveLength(64);
-	expect(existsSync(join(stage, 'media/sounds/rosary-joyful.mp3'))).toBe(true);
+	expect(existsSync(join(stage, 'media/sounds/rosary-joyful.m4a'))).toBe(true);
 	const base = `https://media.example.invalid/oremus/${version}`;
 	expect(stageAssets('--public', base, true).stderr).toContain('Unset OREMUS_INCLUDE_LOCAL_AUDIO');
 	expect(stageAssets('--public', 'https://example.org/0000000000000000').stderr).toContain('version mismatch');
@@ -81,9 +82,9 @@ it('pins the streamed build to a verified immutable release without losing offli
 		expect(revisedPrayer(prayer, edition).en).toBe(prayer.en);
 	}
 	expect(delivery.base).toBe(base);
-	expect(Object.keys(delivery.tracks)).toHaveLength(18);
-	expect(existsSync(join(stage, 'media/sounds/rosary-joyful.mp3'))).toBe(false);
-	expect(existsSync(join(stage, 'media/sounds/angelus-bells.mp3'))).toBe(true);
+	expect(Object.keys(delivery.tracks)).toHaveLength(21);
+	expect(existsSync(join(stage, 'media/sounds/rosary-joyful.m4a'))).toBe(false);
+	expect(existsSync(join(stage, 'media/sounds/angelus-bells.m4a'))).toBe(true);
 	expect((await sharp(join(stage, 'media/art.jpg')).metadata()).width).toBe(400);
 	expect(stageAssets('--check-public', base).status).toBe(0);
 	writeFileSync(join(stage, 'delivery.json'), '{}');
@@ -91,6 +92,48 @@ it('pins the streamed build to a verified immutable release without losing offli
 	writeFileSync(join(directory, 'leak.txt'), 'extra');
 	expect(() => verifyExport(directory, version)).toThrow('does not match');
 	expect(stageAssets('--export', '').stderr).toContain('leak.txt');
+}, 30000);
+
+it('stages a home build that streams every recording but the bells from the home server, with its own lists', async () => {
+	const { default: sharp } = await import('sharp');
+	await sharp({ create: { width: 2000, height: 1000, channels: 3, background: 'white' } }).jpeg({ quality: 100 }).toFile(join(root, 'content/media/art.jpg'));
+	const server = 'http://192.0.2.10:8075';
+	const homeStage = (more) => run('stage-native-assets', ['--home'], false, '', { OREMUS_HOME_MEDIA_URL: server, ...more });
+	mkdirSync(join(media, 'audio/cues'));
+	writeFileSync(join(media, 'audio/rosary-reader.mp3'), 'reader');
+	writeFileSync(join(media, 'audio/rosary-gregorian.mp3'), 'repeat');
+	writeFileSync(join(media, 'audio/cues/reader.json'), '{}');
+	writeFileSync(join(media, 'audio/cues/gregorian.json'), '{}');
+	const files = { joyful: 'audio/rosary-reader.mp3', sorrowful: 'audio/rosary-reader.mp3', glorious: 'audio/rosary-reader.mp3' };
+	writeFileSync(join(media, 'audio/rosary.json'), JSON.stringify({ default: 'reader', voices: [
+		{ id: 'reader', label: 'Reader', lang: 'en', files },
+		{ id: 'gregorian', label: 'Gregorian Chant', lang: 'la', files: { ...files, joyful: 'audio/rosary-gregorian.mp3' } },
+		{ id: 'missing', label: 'Missing', lang: 'en', files: { ...files, glorious: 'audio/missing.mp3' } }
+	] }));
+	const staged = homeStage();
+	expect(staged.status, staged.stderr).toBe(0);
+	expect(staged.stderr).toContain('gregorian repeats a public recording');
+	const delivery = JSON.parse(readFileSync(join(stage, 'delivery.json')));
+	expect(delivery).toMatchObject({ home: 1, base: server });
+	expect(delivery.updates).toBeUndefined();
+	expect(Object.keys(delivery.tracks).sort()).toEqual([...PUBLIC_CHANT.tracks.map(track => track.file),
+		'media/sounds/rosary-joyful.m4a', 'media/sounds/rosary-sorrowful.m4a', 'media/sounds/rosary-glorious.m4a', 'media/sounds/rosary-gregorian.m4a',
+		'audio/marian-chant.mp3', 'audio/rosary-reader.mp3'].sort());
+	expect(delivery.tracks['audio/marian-chant.mp3']).toEqual({ bytes: 5, sha256: createHash('sha256').update('chant').digest('hex') });
+	const recordings = readdirSync(stage, { recursive: true }).filter(path => /\.(mp3|m4a)$/.test(path));
+	expect(recordings).toEqual(['media/sounds/angelus-bells.m4a']);
+	expect(JSON.parse(readFileSync(join(stage, 'chant.json'), 'utf8')).tracks[0].id).toBe('marian-chant');
+	expect(JSON.parse(readFileSync(join(stage, 'audio/rosary.json'), 'utf8')).voices.map(voice => voice.id)).toEqual(['reader']);
+	expect(readdirSync(join(stage, 'audio/cues'))).toEqual(['reader.json']);
+	expect((await sharp(join(stage, 'media/art.jpg')).metadata()).width).toBe(1280);
+	expect(readFileSync(join(media, 'audio/rosary-reader.mp3'), 'utf8')).toBe('reader');
+	for (const [more, message] of [[{ OREMUS_HOME_MEDIA_URL: `${server}/` }, 'OREMUS_HOME_MEDIA_URL'], [{ OREMUS_CONTENT_URL: 'https://example.org/0123456789abcdef' }, 'unset OREMUS_CONTENT_URL'],
+		[{ OREMUS_INCLUDE_LOCAL_AUDIO: '1' }, 'Unset OREMUS_INCLUDE_LOCAL_AUDIO']]) {
+		expect(homeStage(more).stderr).toContain(message);
+	}
+	expect(run('stage-native-assets', ['--public']).status).toBe(0);
+	expect(existsSync(join(stage, 'audio'))).toBe(false);
+	expect(existsSync(join(stage, 'delivery.json'))).toBe(false);
 }, 30000);
 
 it('decodes the shipped calendar, paintings, stories, propers, Mass and Office dictionaries as one native update', () => {
@@ -156,7 +199,7 @@ it('requires opt-in, refuses a conflicting release flag and removes stale home a
 	expect(existsSync(join(stage, 'audio'))).toBe(false);
 	expect(JSON.parse(readFileSync(join(stage, 'chant.json'), 'utf8'))).toEqual(PUBLIC_CHANT);
 	expect(run('stage-native-assets', ['--check-public']).status).toBe(0);
-	writeFileSync(join(stage, 'media/sounds/rosary-joyful.mp3'), 'swapped recording');
+	writeFileSync(join(stage, 'media/sounds/rosary-joyful.m4a'), 'swapped recording');
 	expect(run('stage-native-assets', ['--check-public']).stderr).toContain('Unexpected public recording');
 	writeFileSync(join(stage, 'chant.json'), '{"tracks":[{}]}');
 	expect(run('stage-native-assets', ['--check-public']).stderr).toContain('Unexpected public chant manifest');

@@ -38,6 +38,7 @@ sub main()
     m.top = { setFocus: focusStub, findNode: nodeStub }
     m.audio = {}
     m.active = ""
+    m.voice = 0
     m.labels = {}
     for each id in ["previous", "next", "controls", "status", "heading", "date", "season", "feast", "rank", "comms", "artTitle", "artist", "section", "reading", "pickeddate", "pickedfeast", "pickedrank", "body", "chapter", "context"]
         m.labels[id] = { setFocus: focusStub }
@@ -81,24 +82,48 @@ sub main()
     onKeyEvent("OK", true)
     print m.labels.chapter.text
     m.config.base = "fixture"
-    m.book.entries[7].at = 70
+    m.config.voices = [
+        { label: "Verbum Gloriae", detail: "Gregorian · Latin", files: { joyful: "media/sounds/rosary-joyful.m4a" } },
+        { label: "Gregorian Chant", detail: "Latin · Monastic Choir", files: { joyful: "media/sounds/rosary-gregorian.m4a" } }
+    ]
+    m.book.entries[7].at = [70, 95]
+    onKeyEvent("options", true)
+    for each item in m.options
+        if item.action = "voice" then print item.label
+    end for
+    onKeyEvent("back", true)
     onKeyEvent("play", true)
     m.audio.state = "playing"
     audioChanged()
     print m.audio.seek.toStr()
+    print m.audio.content.url.mid(8)
+    print m.audio.content.streamFormat
     m.audio.position = 0
     followPrayer()
     print m.labels.chapter.text
     onKeyEvent("play", true)
     print m.audio.control
     for index = 0 to m.book.entries.count() - 1
-        m.book.entries[index].at = index * 10
+        m.book.entries[index].at = [index * 10, index * 20]
     end for
     m.audio.position = 80
     followPrayer()
     print m.labels.chapter.text
     onKeyEvent("left", true)
     print m.audio.control
+    print m.labels.chapter.text
+    m.audio.state = "stopped"
+    onKeyEvent("options", true)
+    pick("voice", 1)
+    m.audio.state = "playing"
+    audioChanged()
+    print m.audio.seek.toStr()
+    print m.audio.content.url.mid(8)
+    print m.labels.status.text
+    m.audio.position = 170
+    followPrayer()
+    print m.labels.chapter.text
+    moveTo(7)
     print m.labels.chapter.text
     onKeyEvent("back", true)
     print m.section

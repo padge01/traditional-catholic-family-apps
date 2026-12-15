@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const rosary = '/rosary?date=2026-12-08';
-const bells = '/media/sounds/angelus-bells.mp3';
+const bells = '/media/sounds/angelus-bells.m4a';
 
 async function installRecordings(page: Page) {
 	const tracks = [{ id: 'test', label: 'Test chant', subtitle: 'Bells', file: bells }];
@@ -24,8 +24,12 @@ test('a public installation offers only the bundled Rosary without local audio r
 	await page.route('**/chant.json', (route) => route.fulfill({ json: { tracks: [] } }));
 	await page.goto(rosary);
 	await expect(page.locator('#opening')).toBeVisible();
-	await expect(page.getByRole('combobox', { name: 'Recording' })).toHaveValue('verbum-gloriae');
-	await expect(page.locator('main audio')).toHaveAttribute('src', '/media/sounds/rosary-sorrowful.mp3');
+	const recording = page.getByRole('combobox', { name: 'Recording' });
+	await expect(recording).toHaveValue('verbum-gloriae');
+	await expect(recording.locator('option')).toHaveText(['Verbum Gloriae · Gregorian · Latin', 'Gregorian Chant · Monastic Choir · Latin']);
+	await expect(page.locator('main audio')).toHaveAttribute('src', '/media/sounds/rosary-sorrowful.m4a');
+	await recording.selectOption('gregorian');
+	await expect(page.locator('main audio')).toHaveAttribute('src', '/media/sounds/rosary-gregorian.m4a');
 	expect(audioRequests).toEqual([]);
 });
 

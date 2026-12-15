@@ -1,9 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cachedEdition, stageUpdate } from './update-cache.native';
-import { PUBLIC_CHANT } from '@oremus/content/chant';
-import { SUNG_ROSARY } from '@oremus/content/sung-rosary';
-import { fullPicture, readDelivery } from './delivery';
+import { fullPicture, readDelivery, STREAMED_PATHS } from './delivery';
 import { bundledAssetUri, initializeDelivery, missingAudioBytes, pictureUpgrade, saveAudio } from './bundled-assets.native';
 
 const memory = vi.hoisted(() => ({
@@ -40,7 +38,7 @@ vi.mock('expo-file-system', () => {
 });
 
 const base = 'https://media.example.invalid/oremus/0123456789abcdef';
-const paths = [...PUBLIC_CHANT.tracks.map(track => track.file), ...Object.values(SUNG_ROSARY.files)];
+const paths = STREAMED_PATHS;
 const tracks = Object.fromEntries(paths.map((path, index) => [path, { bytes: 64, sha256: index.toString(16).padStart(2, '0').repeat(32) }]));
 const first = paths[0];
 const save = (controller = new AbortController()) => saveAudio(controller.signal, vi.fn());
@@ -79,6 +77,7 @@ it('rejects invalid origins, missing or unlisted tracks and malformed digests', 
 	expect(readDelivery({ base: base.replace('https:', 'http:'), tracks })).toBeNull();
 	expect(readDelivery({ base, tracks: {} })).toBeNull();
 	expect(readDelivery({ base, tracks: { ...tracks, 'audio/local.mp3': tracks[first] } })).toBeNull();
+	expect(readDelivery({ base: 'http://192.0.2.10:8075', tracks })).toBeNull();
 	expect(readDelivery({ base, tracks: { ...tracks, [first]: { bytes: 64, sha256: 'bad' } } })).toBeNull();
 });
 
@@ -145,7 +144,7 @@ it('only upgrades packaged paintings and advertised recordings', async () => {
 	expect(pictureUpgrade(bundledAssetUri(picture))).toBe(`${base}/${picture}`);
 	expect(fullPicture(base, `file:///App.app/oremus/${picture}`)).toBe(`${base}/${picture}`);
 	expect(pictureUpgrade('asset:///oremus/media/../secret.jpg')).toBeNull();
-	expect(bundledAssetUri('/media/sounds/angelus-bells.mp3')).toBe('asset:///oremus/media/sounds/angelus-bells.mp3');
+	expect(bundledAssetUri('/media/sounds/angelus-bells.m4a')).toBe('asset:///oremus/media/sounds/angelus-bells.m4a');
 	expect(bundledAssetUri(first)).toBe(`${base}/${first}`);
 	memory.readText.mockResolvedValue(null);
 	await initializeDelivery();
@@ -163,8 +162,8 @@ it('resumes verified downloads and streams evicted tracks', async () => {
 	await save();
 	expect(memory.download).toHaveBeenCalledTimes(paths.length);
 	expect(missingAudioBytes()).toBe(0);
-	expect(bundledAssetUri(first)).toBe(`file:///cache/${tracks[first].sha256}.mp3`);
-	memory.files.delete(`${tracks[first].sha256}.mp3`);
+	expect(bundledAssetUri(first)).toBe(`file:///cache/${tracks[first].sha256}.m4a`);
+	memory.files.delete(`${tracks[first].sha256}.m4a`);
 	expect(missingAudioBytes()).toBe(64);
 	expect(bundledAssetUri(first)).toBe(`${base}/${first}`);
 });
@@ -178,4 +177,31 @@ it('removes partial files, rejects same-sized corrupt audio and checks free spac
 	memory.space = 0;
 	await expect(save()).rejects.toThrow('Insufficient storage');
 	expect(memory.download).toHaveBeenCalledTimes(2);
+});
+
+it('streams a home build from its own server, private recordings included, without updates or picture swaps', async () => {
+	const server = 'http://192.0.2.10:8075';
+	const own = { 'audio/marian-chant.mp3': { bytes: 64, sha256: 'ab'.repeat(32) }, 'audio/rosary-joyful.mp3': { bytes: 64, sha256: 'cd'.repeat(32) } };
+	const homeDelivery = { home: 1, base: server, tracks: { ...tracks, ...own } };
+	expect(readDelivery(homeDelivery)).toEqual(homeDelivery);
+	expect(readDelivery({ ...homeDelivery, tracks: own })).toBeNull();
+	for (const bad of [`${server}/`, 'ftp://192.0.2.10', `${server}?key=1`, 'http://user@192.0.2.10']) expect(readDelivery({ ...homeDelivery, base: bad })).toBeNull();
+	expect(readDelivery({ ...homeDelivery, tracks: { ...homeDelivery.tracks, 'audio/../secret.mp3': own['audio/marian-chant.mp3'] } })).toBeNull();
+	vi.stubGlobal('fetch', vi.fn());
+	memory.readText.mockImplementation(async path => path === 'oremus/delivery.json' ? JSON.stringify(homeDelivery) : null);
+	memory.download.mockImplementation(async (url: string, file: { name: string }) => {
+		memory.files.set(file.name, homeDelivery.tracks[url.slice(server.length + 1) as keyof typeof homeDelivery.tracks].sha256);
+	});
+	vi.resetModules();
+	const app = await import('./bundled-assets.native');
+	await app.initializeDelivery();
+	expect(fetch).not.toHaveBeenCalled();
+	expect(app.pictureUpgrade(app.bundledAssetUri('media/day/2.jpg'))).toBeNull();
+	expect(app.bundledAssetUri('audio/marian-chant.mp3')).toBe(`${server}/audio/marian-chant.mp3`);
+	expect(app.bundledAssetUri(first)).toBe(`${server}/${first}`);
+	expect(app.bundledAssetUri('media/sounds/angelus-bells.m4a')).toBe('asset:///oremus/media/sounds/angelus-bells.m4a');
+	expect(app.missingAudioBytes()).toBe((paths.length + 2) * 64);
+	await app.saveAudio(new AbortController().signal, vi.fn());
+	expect(app.missingAudioBytes()).toBe(0);
+	expect(app.bundledAssetUri('audio/marian-chant.mp3')).toBe(`file:///cache/${'ab'.repeat(32)}.mp3`);
 });

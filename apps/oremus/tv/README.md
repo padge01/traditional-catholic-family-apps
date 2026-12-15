@@ -2,7 +2,9 @@
 
 The native app targets Android TV, Fire OS and Apple TV. It bundles the calendar, available Mass texts, all eight
 hours of the Divine Office, prayers, pictures, initials and Angelus bells. By default it also includes nine sets of
-Gregorian chant, six shorter chants and three sung Latin Rosaries and needs no server. The smaller connected edition streams those recordings.
+Gregorian chant, eight shorter chants and pieces of polyphony, and the sung Latin Rosary in two voices, and needs no
+server. The smaller connected edition streams those recordings; a [home build](#home-build) streams them, and the
+family's own, from a home server.
 The [recording licences](../content/data/recordings.md) are separate from the code licence.
 The US SSPX Ordo supplies holy days of obligation (`ofPrecept`); fast and abstinence marks follow the SSPX's
 own discipline (`fsspx.fast`, `fsspx.abstinence`). See [sources and credits](../README.md#sources-and-credits).
@@ -39,13 +41,13 @@ SHA-256 digests. The version is the first 16 hexadecimal characters of the diges
 Changing content or notices creates a new directory; keep previous versions available for older clients.
 
 After approval, serve only verified exports and update files, never the repository or development public folders.
-Use HTTPS, immutable caching, no authentication or redirects, JPEG images and `audio/mpeg` with byte ranges.
+Use HTTPS, immutable caching, no authentication or redirects, JPEG images and `audio/mp4` (`.m4a`) with byte ranges.
 Verify the hosted manifest against the local copy and test a range request (`206`, correct `Content-Range`)
 and seeking on each device. The local builds do not test a live host. Set `OREMUS_CONTENT_URL` to the directory
 URL ending in `/<version>` with no trailing slash. A placeholder host is for unsigned tests only.
 
 The connected build keeps the same texts and bells offline. Larger pictures load over bundled previews without
-changing frame size. Audio starts on request. **Chant → Save all audio** downloads all eighteen recordings to the
+changing frame size. Audio starts on request. **Chant → Save all audio** downloads all twenty-one recordings to the
 TV's cache, checking size and SHA-256 before moving each file into place. Cancel or retry without downloading
 completed tracks again. The OS can evict files; clearing the app cache also removes them. Missing tracks stream
 on the next play. Verify cancellation, cache eviction, offline playback and failure/retry on actual hardware.
@@ -53,6 +55,26 @@ on the next play. Verify cancellation, cache eviction, offline playback and fail
 The connected edition checks for compatible data updates in the background at launch. A verified change is
 used on the next cold start, not during a prayer. The offline build does not check for changes. Follow
 [hosting and content updates](UPDATES.md) for the website, TV packages, publishing order and rollback.
+
+## Home build
+
+For the family's own TV: texts, pictures and bells inside, and every other recording, public and private, streamed
+from a home server running the [Docker image](../README.md#on-a-home-server). From `apps/oremus/tv`, with JDK 21 and
+the Android SDK as in [Android releases](ANDROID.md):
+
+```sh
+unset OREMUS_INCLUDE_LOCAL_AUDIO OREMUS_CONTENT_URL
+OREMUS_HOME_MEDIA_URL=http://oremus.example:8075 pnpm build:home
+```
+
+`OREMUS_HOME_MEDIA_URL` is the server's address with no trailing slash. The build reads the private recordings from
+`$OREMUS_MEDIA/audio` (default `~/.cache/family-tv-media/oremus/audio`): the chants named in `CHANT_TRACKS` and the
+voices in its `rosary.json` whose three files and `cues/<id>.json` are present. It records each file's size and SHA-256,
+so the folder the server mounts at `/media/audio` must hold the same files. Change either, and rebuild. Plain HTTP is
+allowed to that one host only. The result, `dist/android/home/oremus-home.apk`, is 32-bit ARM and signed with the
+generated project's Android debug key: for sideloading on the family's own TV, never for a store. Add
+`--abi=arm64-v8a` (`node scripts/build-android.mjs home --abi=arm64-v8a`) for an emulator or a 64-bit-only device. A
+home build never checks for content updates. Get permission before installing it.
 
 ## Public build checklist
 
@@ -71,7 +93,8 @@ pnpm check-assets:public
 - **Apple TV** (macOS, Xcode and CocoaPods): run `EXPO_TV=1 pnpm exec expo prebuild --platform ios`, open the
   generated workspace and verify the tvOS target, artwork and signing before archiving.
 - Inspect `oremus/` assets: 2026–2040 calendars, 180 Office months, their shared dictionary, full Mass index and
-  dictionary pages, notices, no `audio/` directory and fifteen tracks in `chant.json`. Expect nineteen MP3s offline or
-  only the bells and an eighteen-track `delivery.json` when streaming. The [Roku reader](../roku/README.md) builds separately.
+  dictionary pages, notices, no `audio/` directory and seventeen tracks in `chant.json`. Expect twenty-two `.m4a`
+  recordings and pictures of at most 1280 px offline, or only the bells, 400 px previews and a twenty-one-track
+  `delivery.json` when streaming. The [Roku reader](../roku/README.md) builds separately.
 - After approval to install, cold-start the release offline without Metro. Check remote focus and Back, date
   rollover, readings, Rosary progress and bells. Get maintainer review and approval before publishing.

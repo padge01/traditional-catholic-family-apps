@@ -6,11 +6,13 @@ import { CHANT_CREDITS, CHANT_TRACKS, ChantCatalogSchema, PUBLIC_CHANT, availabl
 import { isPublicSound } from './check-chant.mjs';
 import { CHANT_SETS } from './chant-sets.mjs';
 import built from './chant-sets.json';
+import { buildScript, ROSARY_SETS } from './rosary/index';
+import { isPublicRosaryVoice, PUBLIC_ROSARIES, PUBLIC_ROSARY_FILES } from './sung-rosary';
 
 describe('chant catalog', () => {
 	it('validates all defined chant tracks against the schema', () => {
 		const parsed = v.parse(ChantCatalogSchema, { tracks: [...CHANT_TRACKS] });
-		expect(parsed.tracks).toHaveLength(6);
+		expect(parsed.tracks.map((t) => t.id)).toEqual(['marian-chant', 'eucharistic-chant', 'stabat-mater', 'regina-coeli']);
 		const ids = new Set(parsed.tracks.map((t) => t.id));
 		expect(ids.size).toBe(parsed.tracks.length);
 		for (const track of parsed.tracks) {
@@ -19,7 +21,7 @@ describe('chant catalog', () => {
 	});
 
 	it('marks seasonal chant tracks for Advent, Lent, and Eastertide', () => {
-		const victoria = CHANT_TRACKS.find((t) => t.id === 'victoria-alma')!;
+		const victoria = PUBLIC_CHANT.tracks.find((t) => t.id === 'chant-victoria-alma')!;
 		const stabat = CHANT_TRACKS.find((t) => t.id === 'stabat-mater')!;
 		const regina = CHANT_TRACKS.find((t) => t.id === 'regina-coeli')!;
 		const marian = CHANT_TRACKS.find((t) => t.id === 'marian-chant')!;
@@ -46,11 +48,12 @@ describe('chant catalog', () => {
 		expect(partial.map((t) => t.id)).toEqual(['marian-chant', 'regina-coeli']);
 	});
 
-	it('offers nine sets of chant and six shorter ones, each a checked file with a credit', () => {
-		expect(PUBLIC_CHANT.tracks.map((t) => t.id)).toEqual([...CHANT_SETS.map((set) => set.id), 'chant-ave-maria', 'chant-pater-noster',
+	it('offers nine sets of chant, two pieces of polyphony and six shorter chants, each a checked file with a credit', () => {
+		expect(PUBLIC_CHANT.tracks.map((t) => t.id)).toEqual([...CHANT_SETS.map((set) => set.id), 'chant-palestrina-salve', 'chant-victoria-alma', 'chant-ave-maria', 'chant-pater-noster',
 			'chant-antiphona-et-magnificat', 'chant-deus-in-adjutorium-meum-intende', 'chant-kyrie-eleison', 'chant-oratio-de-s-v-pallotti']);
 		for (const track of PUBLIC_CHANT.tracks) {
 			expect(existsSync(join(import.meta.dirname, '..', track.file)), track.file).toBe(true);
+			expect(track.file, track.file).toMatch(/^media\/sounds\/[a-z0-9-]+\.m4a$/);
 			expect(isPublicSound(track.file), track.file).toBe(true);
 			expect(CHANT_CREDITS[track.source!]).toBeTruthy();
 		}
@@ -75,10 +78,25 @@ describe('chant catalog', () => {
 
 	it('puts the season\'s own chant first and leaves the rest in order', () => {
 		const all = chantCatalog([...CHANT_TRACKS]).tracks;
-		expect(inSeasonFirst(all, 'adventus').slice(0, 3).map((t) => t.id)).toEqual(['victoria-alma', 'chant-set-advent', 'chant-set-o-antiphons']);
+		expect(inSeasonFirst(all, 'adventus').slice(0, 3).map((t) => t.id)).toEqual(['chant-set-advent', 'chant-set-o-antiphons', 'chant-victoria-alma']);
 		expect(inSeasonFirst(all, 'quadragesimae').slice(0, 2).map((t) => t.id)).toEqual(['stabat-mater', 'chant-set-lent']);
 		expect(inSeasonFirst(all, 'postpentecosten')).toEqual(all);
 		expect(inSeasonFirst(all, null)).toEqual(all);
 		expect(inSeasonFirst(all, 'paschatis')).toHaveLength(all.length);
+	});
+
+	it('offers two sung Rosaries anyone may share, each a checked file with a cue for every prayer', () => {
+		expect(PUBLIC_ROSARIES.map((voice) => voice.id)).toEqual(['verbum-gloriae', 'gregorian']);
+		expect(PUBLIC_ROSARY_FILES).toEqual(['media/sounds/rosary-joyful.m4a', 'media/sounds/rosary-sorrowful.m4a',
+			'media/sounds/rosary-glorious.m4a', 'media/sounds/rosary-gregorian.m4a']);
+		for (const file of PUBLIC_ROSARY_FILES) expect(isPublicSound(file), file).toBe(true);
+		for (const voice of PUBLIC_ROSARIES) {
+			for (const set of Object.values(ROSARY_SETS)) {
+				const cues = voice.cues[set.id];
+				for (const step of buildScript(set)) expect(cues.steps[step.id as keyof typeof cues.steps]?.[0], `${voice.id} ${step.id}`).toBeTypeOf('number');
+			}
+		}
+		expect(isPublicRosaryVoice('gregorian')).toBe(true);
+		expect(isPublicRosaryVoice('reader')).toBe(false);
 	});
 });

@@ -5,7 +5,10 @@ sub showAudioStatus()
         if not m.choices.visible and m.section <> "Calendar" then status = "Play: Chant"
         if m.section = "Prayers" then status = ""
     end if
-    if m.section = "Rosary" and m.config.base <> "" then status = "Verbum Gloriae · Latin"
+    if m.section = "Rosary" and m.config.base <> ""
+        voice = m.config.voices[m.voice]
+        status = voice.label + " · " + voice.detail
+    end if
     if m.active <> ""
         if m.audio.state = "playing" then status = "Playing: " + m.audioLabel
         if m.audio.state = "paused" then status = "Paused: " + m.audioLabel
@@ -38,7 +41,8 @@ sub toggleAudio(kind as string, label as string, file as string, offset as float
         item = CreateObject("roSGNode", "ContentNode")
         item.url = m.config.base + "/" + file
         item.title = label
-        item.streamFormat = "mp3"
+        item.streamFormat = "mp4"
+        if lcase(right(file, 4)) = ".mp3" then item.streamFormat = "mp3"
         m.audio.content = item
         m.audio.control = "play"
     end if
@@ -53,9 +57,10 @@ end sub
 sub playReader()
     current = m.book.entries[m.entry]
     if current.at <> invalid
-        toggleAudio("rosary", "Sung Rosary", "media/sounds/rosary-" + m.mysteries.id + ".mp3", current.at)
+        voice = m.config.voices[m.voice]
+        toggleAudio("rosary", voice.label, voice.files[m.mysteries.id], current.at[m.voice])
     else if current.bells = true
-        toggleAudio("bells", "Angelus bells", "media/sounds/angelus-bells.mp3", 0)
+        toggleAudio("bells", "Angelus bells", "media/sounds/angelus-bells.m4a", 0)
     else
         playChant()
     end if
@@ -79,7 +84,7 @@ sub followPrayer()
         if position < m.seekTarget - 1 then return
         m.seekTarget = invalid
     end if
-    index = stepAt(m.book.entries, position)
+    index = stepAt(m.book.entries, position, m.voice)
     if index = m.entry then return
     m.entry = index
     m.family = false

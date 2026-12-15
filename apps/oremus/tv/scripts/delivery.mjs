@@ -11,6 +11,14 @@ export function validateOrigin(value) {
 	if (/\.(local|internal|localhost|lan|home|ts\.net|home\.arpa)$/.test(hostname)) throw new Error('Use a public content host.');
 }
 
+/** The family's own server (the website's image): a plain address on the home network, never committed to the repository. */
+export function validateHomeOrigin(value) {
+	if (!/^https?:\/\/[a-z0-9.-]+(?::\d{1,5})?(?:\/[\w-]+)*$/.test(value ?? '')) {
+		throw new Error('Set OREMUS_HOME_MEDIA_URL to the home server, such as http://oremus.example:8075 (no trailing slash).');
+	}
+	return value;
+}
+
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 
 export function inventory(root) {
@@ -48,8 +56,11 @@ export function verifyFiles(root, expected) {
 	}
 }
 
+/** The public recordings a streaming build leaves out: all but the bells, which ring without a network. */
+export const isStreamed = path => isPublicSound(path) && path !== 'media/sounds/angelus-bells.m4a';
+
 export function streamConfig({ version, files }, base) {
 	if (!base.endsWith(`/${version}`)) throw new Error(`Content version mismatch. Expected ${version}.`);
-	const tracks = Object.fromEntries(Object.entries(files).filter(([path]) => isPublicSound(path) && path !== 'media/sounds/angelus-bells.mp3'));
+	const tracks = Object.fromEntries(Object.entries(files).filter(([path]) => isStreamed(path)));
 	return { base, tracks };
 }

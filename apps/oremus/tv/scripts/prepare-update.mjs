@@ -33,7 +33,7 @@ export function makePatch(from, to, platform, revision) {
 	for (const path of Object.keys(next)) {
 		if (previous[path]?.sha256 === next[path].sha256) continue;
 		if (platform === 'roku' && !previous[path]) throw new Error(`New app package required: ${path}`);
-		if (platform === 'native' && previous[path] && /^media\/(?:[\w-]+\/)?[\w-]+\.(jpg|mp3)$/.test(path) && !path.endsWith('/angelus-bells.mp3')) continue;
+		if (platform === 'native' && previous[path] && /^media\/(?:[\w-]+\/)?[\w-]+\.(jpg|m4a)$/.test(path) && !path.endsWith('/angelus-bells.m4a')) continue;
 		if (!(platform === 'native' ? nativePath : rokuPath).test(path)) throw new Error(`New app package required: ${path}`);
 		const text = readFileSync(join(to[platform], path), 'utf8');
 		JSON.parse(text);

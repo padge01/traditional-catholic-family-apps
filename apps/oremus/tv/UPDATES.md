@@ -61,7 +61,7 @@ a new package. Do not relax the checks to force a release.
 Keep source and downloads on GitHub. The proposed split uses Cloudflare Pages at the website root and an R2
 bucket on a dedicated HTTPS domain. The largest recordings exceed the [Pages file limit](https://developers.cloudflare.com/pages/platform/limits/).
 Configure [CORS](https://developers.cloudflare.com/r2/buckets/cors/) for the website origin, GET and HEAD,
-including Range and the response headers needed for seeking. Use `audio/mpeg` and support byte ranges.
+including Range and the response headers needed for seeking. Serve `.m4a` as `audio/mp4` and support byte ranges.
 TV requests must work without login or redirects. Restrict writes: SHA-256 detects corruption, not a compromised
 publisher or host. These are not digitally signed updates.
 
@@ -75,7 +75,7 @@ publisher or host. These are not digitally signed updates.
 3. Replace `native.json` and `roku.json` last in `/oremus/updates/v1/<baseline>/`, with `Cache-Control: no-store`
    and no CDN override. Check `pnpm verify-host "$baseline" --live` for every baseline. This downloads the export
    again. Compare the live revision with the release record before the next rollout.
-4. Deploy only the directory printed by `pnpm prepare-site` to Pages. It omits MP3s and supplies exact
+4. Deploy only the directory printed by `pnpm prepare-site` to Pages. It omits the recordings and supplies exact
    [audio redirects and page rewrites](https://developers.cloudflare.com/pages/configuration/redirects/).
    Check direct entry to all sections, a real 404 for missing assets, streaming and seeking through the website,
    offline reopening and the new build in About. The host verifier does not test browser CORS or Pages routing.

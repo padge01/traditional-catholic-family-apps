@@ -36,7 +36,7 @@ test('public builds isolate local audio and reject unexpected or linked files', 
 		symlinkSync(join(root, 'audio/test.mp3'), join(media, 'test.jpg'));
 		expect(run().stderr).toContain('Unexpected public entry');
 		rmSync(join(media, 'test.jpg'));
-		writeFileSync(join(media, 'sounds/chant-ave-maria.mp3'), 'wrong recording');
+		writeFileSync(join(media, 'sounds/chant-ave-maria.m4a'), 'wrong recording');
 		expect(run().stderr).toContain('Unexpected public recording');
 	} finally {
 		rmSync(root, { recursive: true, force: true });

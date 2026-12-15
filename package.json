@@ -20,6 +20,7 @@
     "oremus:tv:export": "pnpm --filter @oremus/tv export-content",
     "oremus:tv:play": "pnpm --filter @oremus/tv build:play",
     "oremus:tv:fire": "pnpm --filter @oremus/tv build:fire",
+    "oremus:tv:home": "pnpm --filter @oremus/tv build:home",
     "oremus:tv:typecheck": "pnpm --filter @oremus/tv typecheck",
     "oremus:tv:test": "pnpm --filter @oremus/tv test",
     "storybook:content": "pnpm --filter @storybook-app/content build",
