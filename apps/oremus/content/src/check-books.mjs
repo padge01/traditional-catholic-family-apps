@@ -19,7 +19,9 @@ export function checkBooks(root) {
 	for (let year = 2026; year <= 2040; year++) {
 		for (let month = 1; month <= 12; month++) {
 			const path = `office/${year}-${String(month).padStart(2, '0')}.json`;
-			dictionary('office', JSON.parse(read(path)).common, 'common-');
+			const { common } = JSON.parse(read(path));
+			if (!Array.isArray(common) || !common.length) throw new Error(`Invalid dictionary: ${path}`);
+			for (const name of common) dictionary('office', name, 'common-');
 			expected.add(path);
 		}
 	}

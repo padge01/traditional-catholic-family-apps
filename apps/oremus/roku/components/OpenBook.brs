@@ -34,9 +34,13 @@ function openBook(request as object) as dynamic
     if section = "Divine Office"
         month = download("content/office/" + left(day.date, 7) + ".json")
         if month = invalid then return invalid
-        common = download("content/office/" + month.common + ".json")
-        if common = invalid then return invalid
-        return officeBook(month, common, day.date, request.hour)
+        books = []
+        for each name in month.common
+            book = download("content/office/" + name + ".json")
+            if book = invalid then return invalid
+            books.push(book)
+        end for
+        return officeBook(month, books, day.date, request.hour)
     else if request.full
         return fullOrder(packaged("orders"), day.date, request.form, download)
     end if

@@ -39,9 +39,12 @@ function headline(html: string) {
 	if (title) return { title, rank };
 }
 
+type Row = { title: string; la: number[]; en: number[] };
+type Entry = { title: string; rank: string; rows: number[] };
+type Month = { days: Record<string, Partial<Record<HourId, Entry>>> };
+
 const texts = new Map<string, number>();
 const lines: Line[] = [];
-const uses: number[] = [];
 function intern(line: Line) {
 	const key = JSON.stringify(line);
 	let index = texts.get(key);
@@ -49,15 +52,21 @@ function intern(line: Line) {
 		index = lines.length;
 		texts.set(key, index);
 		lines.push(v.parse(Line, line));
-		uses.push(0);
 	}
-	uses[index]++;
 	return index;
 }
 
-type Row = { title: string; la: number[]; en: number[] };
-type Entry = { title: string; rank: string; rows: number[] };
-type Month = { days: Record<string, Partial<Record<HourId, Entry>>>; rows: Row[] };
+const partKeys = new Map<string, number>();
+const parts: Row[] = [];
+function internPart(row: Row) {
+	const key = JSON.stringify(row);
+	let index = partKeys.get(key);
+	if (index === undefined) {
+		index = parts.push(row) - 1;
+		partKeys.set(key, index);
+	}
+	return index;
+}
 
 function cell(html: string) {
 	return parseCell(html).flatMap((line): Line[] => {
@@ -78,7 +87,7 @@ function sectionName(lines: Line[]) {
 	return words.length > 6 ? `${words.slice(0, 6).join(' ')}…` : words.join(' ');
 }
 
-function parseDay(date: string, html: string, month: Month, indices: Map<string, number>) {
+function parseDay(date: string, html: string, month: Month) {
 	const sections = html.split(/<H2 ID='([A-Za-z]+)top'>[^<]*<\/H2>/);
 	let heading = headline(sections[0]);
 	const hours: Month['days'][string] = {};
@@ -92,10 +101,7 @@ function parseDay(date: string, html: string, month: Month, indices: Map<string,
 			if (!la?.length && !en?.length) continue;
 			if (!la?.length || !en?.length) throw new Error(`Unpaired row on ${date} at ${hour.name}: ${JSON.stringify([la?.[0], en?.[0]])}`);
 			const title = sectionName(en) || `Section ${rows.length + 1}`;
-			const part = { title, la: la.map(intern), en: en.map(intern) };
-			const key = JSON.stringify(part);
-			if (!indices.has(key)) indices.set(key, month.rows.push(part) - 1);
-			rows.push(indices.get(key)!);
+			rows.push(internPart({ title, la: la.map(intern), en: en.map(intern) }));
 		}
 		if (!rows.length) throw new Error(`Empty ${hour.name} on ${date}`);
 		hours[hour.id] = { ...heading, rows };
@@ -110,39 +116,103 @@ const calendar = join(content, 'calendar');
 for (const file of readdirSync(calendar).filter(name => /^\d{4}\.json$/.test(name)).sort()) {
 	const year = v.parse(Year, JSON.parse(readFileSync(join(calendar, file), 'utf8')));
 	for (const [key, days] of Object.entries(Object.groupBy(year.days, day => day.date.slice(0, 7)))) {
-		const month: Month = { rows: [], days: {} };
-		const indices = new Map<string, number>();
+		const month: Month = { days: {} };
 		const pages = await inParallel(days!, day => page(day.date), 5);
-		pages.forEach((html, index) => parseDay(days![index].date, html, month, indices));
+		pages.forEach((html, index) => parseDay(days![index].date, html, month));
 		months.set(key, month);
 	}
 	console.log(year.year, year.days.length, 'days of the Office');
 }
 
-const shared = new Map<number, number>();
-const common: Line[] = [];
-for (const [index, count] of uses.entries()) {
-	if (count >= 75) shared.set(index, common.push(lines[index]) - 1);
+// Each month's file keeps only the texts and sections no other month reads. One that comes back in four or more calendar
+// months goes in the book every month reads; any other repeat goes in the book of each calendar month it comes in (every
+// December, say), so one hour still downloads about what its own month needs. The month lists its books in reading
+// order, and the lines and sections of the books, then of the month, are numbered as one list.
+const SHARED = 4;
+type Book = { lines: number[]; rows: number[] };
+const everyMonth: Book = { lines: [], rows: [] };
+const calendarMonths = new Map<string, Book>();
+{
+	const used = (count: number) => Array.from({ length: count }, () => new Set<string>());
+	const lineMonths = used(lines.length);
+	const rowMonths = used(parts.length);
+	for (const [key, month] of months) {
+		for (const hours of Object.values(month.days)) for (const entry of Object.values(hours)) for (const index of entry!.rows) {
+			rowMonths[index].add(key);
+			for (const line of [...parts[index].la, ...parts[index].en]) lineMonths[line].add(key);
+		}
+	}
+	for (const key of months.keys()) if (!calendarMonths.has(key.slice(5))) calendarMonths.set(key.slice(5), { lines: [], rows: [] });
+	function place(keys: Set<string>, add: (book: Book) => void) {
+		if (keys.size < 2) return;
+		const calendar = new Set([...keys].map(key => key.slice(5)));
+		if (calendar.size >= SHARED) add(everyMonth);
+		else for (const month of calendar) add(calendarMonths.get(month)!);
+	}
+	lineMonths.forEach((keys, index) => place(keys, book => book.lines.push(index)));
+	rowMonths.forEach((keys, index) => place(keys, book => book.rows.push(index)));
 }
-const encoded = JSON.stringify(common);
-const name = `common-${createHash('sha256').update(encoded).digest('hex').slice(0, 16)}`;
+
+type Numbering = { lines: Map<number, number>; rows: Map<number, number> };
+function numbering(books: Book[]): Numbering {
+	const result: Numbering = { lines: new Map(), rows: new Map() };
+	for (const book of books) {
+		for (const index of book.lines) result.lines.set(index, result.lines.size);
+		for (const index of book.rows) result.rows.set(index, result.rows.size);
+	}
+	return result;
+}
+function number(map: Map<number, number>, index: number) {
+	const found = map.get(index);
+	if (found === undefined) throw new Error(`Office text ${index} is not in its books`);
+	return found;
+}
+const numbered = (row: Row, lineNumbers: Map<number, number>) =>
+	({ title: row.title, la: row.la.map(index => number(lineNumbers, index)), en: row.en.map(index => number(lineNumbers, index)) });
+
 mkdirSync(output, { recursive: true });
-writeFileSync(join(output, `${name}.json`), encoded);
+const written = new Set<string>();
+function writeBook(books: Book[]) {
+	const book = books.at(-1)!;
+	const { lines: lineNumbers } = numbering(books);
+	const encoded = JSON.stringify({ lines: book.lines.map(index => lines[index]), rows: book.rows.map(index => numbered(parts[index], lineNumbers)) });
+	const name = `common-${createHash('sha256').update(encoded).digest('hex').slice(0, 16)}`;
+	if (!written.has(name)) writeFileSync(join(output, `${name}.json`), encoded);
+	written.add(name);
+	return name;
+}
+const shared = writeBook([everyMonth]);
 for (const [key, month] of months) {
-	const indices = new Map<number, number>();
-	const local: Line[] = [];
-	function remap(index: number) {
-		const global = shared.get(index);
-		if (global !== undefined) return global;
-		if (!indices.has(index)) indices.set(index, common.length + local.push(lines[index]) - 1);
-		return indices.get(index)!;
+	const books = [everyMonth, calendarMonths.get(key.slice(5))!];
+	const common = [shared, writeBook(books)];
+	const local: Book = { lines: [], rows: [] };
+	const known = numbering(books);
+	const rowNumbers = new Map(known.rows);
+	const days: Month['days'] = {};
+	for (const [date, hours] of Object.entries(month.days)) {
+		days[date] = Object.fromEntries(Object.entries(hours).map(([hour, entry]) => [hour, {
+			...entry!,
+			rows: entry!.rows.map(index => {
+				if (!rowNumbers.has(index)) {
+					rowNumbers.set(index, rowNumbers.size);
+					local.rows.push(index);
+				}
+				return rowNumbers.get(index)!;
+			})
+		}]));
 	}
-	for (const row of month.rows) {
-		row.la = row.la.map(remap);
-		row.en = row.en.map(remap);
+	const lineNumbers = new Map(known.lines);
+	for (const index of local.rows) {
+		for (const line of [...parts[index].la, ...parts[index].en]) {
+			if (lineNumbers.has(line)) continue;
+			lineNumbers.set(line, lineNumbers.size);
+			local.lines.push(line);
+		}
 	}
-	writeFileSync(join(output, `${key}.json`), JSON.stringify({ common: name, ...month, lines: local }));
+	writeFileSync(join(output, `${key}.json`), JSON.stringify({
+		common, days, rows: local.rows.map(index => numbered(parts[index], lineNumbers)), lines: local.lines.map(index => lines[index])
+	}));
 }
 for (const file of readdirSync(output)) {
-	if (/^common-[a-f0-9]{16}\.json$/.test(file) && file !== `${name}.json`) unlinkSync(join(output, file));
+	if (/^common-[a-f0-9]{16}\.json$/.test(file) && !written.has(file.slice(0, -5))) unlinkSync(join(output, file));
 }

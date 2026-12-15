@@ -29,7 +29,7 @@ test('every calendar date has eight complete bilingual hours in the shipped book
 		}
 	}
 	expect(count).toBe(43832);
-	expect(common.size).toBe(1);
+	expect(common.size).toBe(13);
 }, 90000);
 
 test('the hour carries its own feast, including first Vespers and the Triduum', async () => {

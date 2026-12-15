@@ -70,7 +70,7 @@ pnpm check-assets:public
   They restage content and run prebuild. Do not submit these files. See the [submission checklist](../store/README.md).
 - **Apple TV** (macOS, Xcode and CocoaPods): run `EXPO_TV=1 pnpm exec expo prebuild --platform ios`, open the
   generated workspace and verify the tvOS target, artwork and signing before archiving.
-- Inspect `oremus/` assets: 2026–2040 calendars, 180 Office months, their shared dictionary, full Mass index and
+- Inspect `oremus/` assets: 2026–2040 calendars, 180 Office months, the 13 books they share, full Mass index and
   dictionary pages, notices, no `audio/` directory and fifteen tracks in `chant.json`. Expect nineteen MP3s offline or
   only the bells and an eighteen-track `delivery.json` when streaming. The [Roku reader](../roku/README.md) builds separately.
 - After approval to install, cold-start the release offline without Metro. Check remote focus and Back, date

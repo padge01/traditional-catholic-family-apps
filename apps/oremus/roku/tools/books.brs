@@ -60,7 +60,7 @@ sub main()
     request.section = "Divine Office"
     request.hour = "lauds"
     month = download("content/office/2026-12.json")
-    m.blocked = "content/office/" + month.common + ".json"
+    m.blocked = "content/office/" + month.common[month.common.count() - 1] + ".json"
     print (openBook(request) = invalid).toStr()
     m.blocked = invalid
     for each hour in ["matins", "lauds", "prime", "terce", "sext", "none", "vespers", "compline"]

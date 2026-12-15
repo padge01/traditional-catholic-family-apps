@@ -1,7 +1,7 @@
 import * as v from 'valibot';
-import { Line, Mass, Pictures, Stories, Year } from '@oremus/content/schema';
+import { Mass, Pictures, Stories, Year } from '@oremus/content/schema';
 import { FullMassIndex, FullMassPage } from '@oremus/content/full-mass';
-import { OfficeMonth } from '@oremus/content/office';
+import { OfficeBook, OfficeMonth } from '@oremus/content/office';
 import { FAMILY_PRAYERS, REGINA_CAELI, prayerTextKey, type FamilyPrayer } from '@oremus/content/prayers';
 import { readDelivery, type Delivery } from './delivery';
 
@@ -53,7 +53,7 @@ function parseBook(path: string, value: unknown) {
 	if (/^content\/missal\/[\w-]+\.json$/.test(path)) return v.parse(Mass, value);
 	if (path === 'content/full-mass/index.json') return v.parse(FullMassIndex, value);
 	if (/^content\/full-mass\/[a-f0-9]{16}\.json$/.test(path)) return v.parse(FullMassPage, value);
-	if (/^content\/office\/common-[a-f0-9]{16}\.json$/.test(path)) return v.parse(v.array(Line), value);
+	if (/^content\/office\/common-[a-f0-9]{16}\.json$/.test(path)) return v.parse(OfficeBook, value);
 	if (/^content\/office\/\d{4}-\d{2}\.json$/.test(path)) return v.parse(OfficeMonth, value);
 	throw new Error('Unexpected update file');
 }

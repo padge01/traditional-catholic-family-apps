@@ -5,31 +5,34 @@ function printedLine(line as dynamic) as string
     return line[1]
 end function
 
-function printedText(lines as object, common as dynamic, localLines as dynamic) as string
+function printedText(lines as object, dictionary as dynamic) as string
     result = []
     for each entry in lines
         line = entry
-        if common <> invalid
-            if entry < common.count()
-                line = common[entry]
-            else
-                line = localLines[entry - common.count()]
-            end if
-        end if
+        if dictionary <> invalid then line = dictionary[entry]
         result.push(printedLine(line))
     end for
     return result.join(chr(10)).replace("{{", "").replace("}}", "")
 end function
 
-function officeBook(month as object, common as object, iso as string, hour as string) as object
+' The lines and sections of the month's books, then of the month itself, are numbered as one list.
+function officeBook(month as object, books as object, iso as string, hour as string) as object
     selection = month.days[iso][hour]
+    lines = []
+    rows = []
+    for each book in books
+        lines.append(book.lines)
+        rows.append(book.rows)
+    end for
+    lines.append(month.lines)
+    rows.append(month.rows)
     entries = []
     for each index in selection.rows
-        row = month.rows[index]
+        row = rows[index]
         entries.push({
             title: row.title
-            en: printedText(row.en, common, month.lines)
-            la: printedText(row.la, common, month.lines)
+            en: printedText(row.en, lines)
+            la: printedText(row.la, lines)
         })
     end for
     return { entries: entries, caption: selection.title + " · " + selection.rank }
@@ -39,8 +42,8 @@ function massBook(parts as object) as object
     entries = []
     for each part in parts
         title = part.title.trim()
-        english = printedText(part.en, invalid, invalid)
-        latin = printedText(part.la, invalid, invalid)
+        english = printedText(part.en, invalid)
+        latin = printedText(part.la, invalid)
         if title = "" and entries.count() > 0
             previous = entries[entries.count() - 1]
             previous.en += chr(10) + chr(10) + english

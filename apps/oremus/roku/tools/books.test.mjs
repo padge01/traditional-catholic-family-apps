@@ -119,7 +119,7 @@ test('BrightScript opens the local books and matches all Christmas forms and eig
 	}
 	writeFileSync(`${fixture}/books/orders.json`, JSON.stringify({ ...index, pageSize: PAGE_SIZE }));
 	writeFileSync(`${fixture}/books/hashes.json`, '{}');
-	const files = new Set([`missal/${day.mass}.json`, 'office/2026-12.json', `office/${month.common}.json`]);
+	const files = new Set([`missal/${day.mass}.json`, 'office/2026-12.json', ...month.common.map(name => `office/${name}.json`)]);
 	for (const form of index.orders[index.dates[date]].masses) {
 		for (const ref of form.parts) files.add(`full-mass/${index.pages[Math.floor(ref / PAGE_SIZE)]}.json`);
 	}
