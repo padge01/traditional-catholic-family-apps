@@ -34,28 +34,46 @@ test('the Latin prayer language is remembered', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Latin', exact: true })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('Irish prayers persist across decades without replacing missing translations', async ({ page }) => {
+test('Irish carries through the decades and every prayer after them, and English returns at a press', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (error) => errors.push(String(error)));
+	page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
 	await page.goto(TUESDAY);
 	await page.getByRole('button', { name: 'Gaeilge' }).click();
-	await expect(page.locator('#creed')).toContainText('Creidim i nDia');
-	await expect(page.locator('#main')).toContainText('Other prayers and meditations remain in English');
+	const main = page.locator('#main');
+	await expect(main.getByRole('heading', { level: 2 })).toHaveText('Na Rúndiamhra Dólásacha');
+	await expect(page.locator('#creed')).toContainText('Creidim i nDia, an tAthair uilechumhachtach');
+	await expect(main).toContainText('our own translation');
+	await expect(main).toContainText('Meditations and notes stay in English');
 	await page.goto(`${TUESDAY}&step=mystery-1`);
+	await expect(main.locator('#part-title')).toHaveText('An Chéad Rúndiamhair Dhólásach: An tAllas Fola sa Ghairdín');
+	await expect(main.locator('#part-title')).toHaveAttribute('lang', 'ga');
 	await page.getByRole('button', { name: /^Our Father/ }).click();
-	await expect(page.locator('#main')).toContainText('Ár n-arán laetheamhail');
-	await expect(page.locator('#main')).toContainText('O my Jesus, forgive us');
+	await expect(main).toContainText('Ár n-arán laethúil tabhair dúinn inniu');
+	await expect(main).toContainText('Ó a Íosa, maith dúinn ár bpeacaí');
 	await page.goto(`${TUESDAY}&step=salve`);
-	await expect(page.locator('#salve')).toContainText('Ionas go mb’fhiú sinn toradh');
-	await expect(page.locator('#salve')).toContainText('Let us pray. O God');
-	await expect(page.locator('#salve')).not.toContainText('Pray for us, O holy Mother of God');
-	await page.goto(`${TUESDAY}&step=angelus`);
-	await expect(page.locator('#angelus')).toContainText('Tháinig Aingeal');
+	await expect(page.locator('#salve')).toContainText('Ionas go mb’fhiú sinn geallúna Chríost a fháil.');
+	await expect(page.locator('#salve')).toContainText('Guímis. A Dhia, ar shaothraigh d’aon Mhac');
+	await expect(page.locator('#salve')).not.toContainText('Let us pray');
+	for (const [step, words] of [
+		['st-michael', 'A Mhíchíl naofa Ardaingeal'],
+		['st-joseph', 'Is chugatsa, a Iósaef Bheannaithe'],
+		['priests', 'A Thiarna, tabhair dúinn sagairt naofa.'],
+		['angelus', 'Tháinig Aingeal an Tiarna le scéala chun Muire.']
+	]) {
+		await page.goto(`${TUESDAY}&step=${step}`);
+		await expect(page.locator(`#${step}`)).toContainText(words);
+	}
 	await page.goto(`${TUESDAY}&step=divine-assistance`);
-	await expect(page.locator('#divine-assistance')).toContainText('Go dtugaidh Dia cabhair');
-	await expect(page.locator('#divine-assistance').getByText(/I n-Ainim an Athar/)).toHaveCount(1);
-	await page.goto(`${TUESDAY}&step=mystery-1`);
-	await page.getByRole('button', { name: /^Our Father/ }).click();
+	await expect(page.locator('#divine-assistance')).toContainText('Go bhfana cabhair Dé againn de shíor.');
+	await expect(page.locator('#divine-assistance').getByText(/In ainm an Athar/)).toHaveCount(1);
+	await page.goto('/rosary?date=2026-10-07&step=litany');
+	await expect(main.locator('#part-title')).toHaveText('Liodán na Maighdine Muire');
+	await expect(page.locator('#litany')).toContainText('A Naomh-Mháthair Dé,');
+	await expect(page.locator('#litany')).toContainText('A Uain Dé, a thógann peacaí an domhain, ná daor sinn, a Thiarna.');
 	await page.getByRole('button', { name: 'English', exact: true }).click();
-	await expect(page.locator('#main')).toContainText('Give us this day');
+	await expect(page.locator('#litany')).toContainText('Holy Mother of God,');
+	expect(errors).toEqual([]);
 });
 
 test('the +1 and Undo buttons count the Hail Marys and survive a reload', async ({ page }) => {

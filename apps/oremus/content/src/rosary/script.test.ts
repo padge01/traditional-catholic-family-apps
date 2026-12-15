@@ -24,7 +24,12 @@ describe('the Rosary script', () => {
 
 	it('announces each mystery before its Our Father, in English and Latin', () => {
 		const of3 = script[ids.indexOf('m3:of')];
-		expect(of3.lines[0]).toEqual({ role: 'title', en: 'The Third Joyful Mystery: The Nativity', la: 'Tértium Mystérium Gaudiósum: Natívitas' });
+		expect(of3.lines[0]).toEqual({
+			role: 'title',
+			en: 'The Third Joyful Mystery: The Nativity',
+			la: 'Tértium Mystérium Gaudiósum: Natívitas',
+			ga: 'An Tríú Rúndiamhair Shólásach: Breith ár dTiarna'
+		});
 		expect(of3.lines.slice(1)).toEqual(PRAYER_LINES.ourFather);
 		const sorrowful = buildScript(ROSARY_SETS.sorrowful);
 		expect(sorrowful[ids.indexOf('m5:of')].lines[0].en).toBe('The Fifth Sorrowful Mystery: The Crucifixion');

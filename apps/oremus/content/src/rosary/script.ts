@@ -3,8 +3,10 @@
  * (leader, then response). The prayer room shows one step at a time and lights the line being said;
  * a recording's cues (rosaryCues.ts) point at these steps and lines by id and index.
  *
- * English and Latin have the same lines in the same order, so one set of cues serves both.
+ * English and Latin have the same lines in the same order, so one set of cues serves both. The Irish of each line is found
+ * by its English in ../irish-texts.ts.
  */
+import { irishLine, type IrishKey } from '../irish-prayers.ts';
 import type { RosarySet } from './mysteries.ts';
 
 export type Lang = 'en' | 'la';
@@ -14,14 +16,15 @@ export interface ScriptLine {
 	role: Role;
 	en: string;
 	la: string;
+	ga: string;
 }
 
 type L = [role: Role, en: string, la: string];
-const lines = (rows: L[]): ScriptLine[] => rows.map(([role, en, la]) => ({ role, en, la }));
+const lines = (key: IrishKey, rows: L[]): ScriptLine[] => rows.map(([role, en, la]) => ({ role, en, la, ga: irishLine(key, en) }));
 
 export const PRAYER_LINES = {
-	sign: lines([['all', 'In the name of the Father, and of the Son, and of the Holy Ghost. Amen.', 'In nómine Patris, et Fílii, et Spíritus Sancti. Amen.']]),
-	creed: lines([
+	sign: lines('sign-of-the-cross-rosary', [['all', 'In the name of the Father, and of the Son, and of the Holy Ghost. Amen.', 'In nómine Patris, et Fílii, et Spíritus Sancti. Amen.']]),
+	creed: lines('apostles-creed-rosary', [
 		['V', 'I believe in God, the Father Almighty, Creator of heaven and earth,', 'Credo in Deum Patrem omnipoténtem, Creatórem cæli et terræ.'],
 		['V', 'and in Jesus Christ, His only Son, our Lord,', 'Et in Jesum Christum, Fílium ejus únicum, Dóminum nostrum,'],
 		['V', 'who was conceived by the Holy Ghost, born of the Virgin Mary,', 'qui concéptus est de Spíritu Sancto, natus ex María Vírgine,'],
@@ -33,28 +36,28 @@ export const PRAYER_LINES = {
 		['R', 'the communion of saints, the forgiveness of sins,', 'sanctórum communiónem, remissiónem peccatórum,'],
 		['R', 'the resurrection of the body, and life everlasting. Amen.', 'carnis resurrectiónem, vitam ætérnam. Amen.']
 	]),
-	ourFather: lines([
+	ourFather: lines('our-father-rosary', [
 		['V', 'Our Father, who art in heaven, hallowed be Thy name;', 'Pater noster, qui es in cælis, sanctificétur nomen tuum.'],
 		['V', 'Thy kingdom come; Thy will be done on earth as it is in heaven.', 'Advéniat regnum tuum. Fiat volúntas tua, sicut in cælo et in terra.'],
 		['R', 'Give us this day our daily bread;', 'Panem nostrum quotidiánum da nobis hódie,'],
 		['R', 'and forgive us our trespasses as we forgive those who trespass against us;', 'et dimítte nobis débita nostra sicut et nos dimíttimus debitóribus nostris.'],
 		['R', 'and lead us not into temptation, but deliver us from evil. Amen.', 'Et ne nos indúcas in tentatiónem, sed líbera nos a malo. Amen.']
 	]),
-	hailMary: lines([
+	hailMary: lines('hail-mary-rosary', [
 		['V', 'Hail Mary, full of grace, the Lord is with thee;', 'Ave María, grátia plena, Dóminus tecum.'],
 		['V', 'blessed art thou among women, and blessed is the fruit of thy womb, Jesus.', 'Benedícta tu in muliéribus, et benedíctus fructus ventris tui, Jesus.'],
 		['R', 'Holy Mary, Mother of God,', 'Sancta María, Mater Dei,'],
 		['R', 'pray for us sinners, now and at the hour of our death. Amen.', 'ora pro nobis peccatóribus, nunc, et in hora mortis nostræ. Amen.']
 	]),
-	gloryBe: lines([
+	gloryBe: lines('glory-be-rosary', [
 		['V', 'Glory be to the Father, and to the Son, and to the Holy Ghost.', 'Glória Patri, et Fílio, et Spirítui Sancto.'],
 		['R', 'As it was in the beginning, is now, and ever shall be, world without end. Amen.', 'Sicut erat in princípio, et nunc, et semper, et in sæcula sæculórum. Amen.']
 	]),
-	fatima: lines([
+	fatima: lines('fatima-prayer-rosary', [
 		['all', 'O my Jesus, forgive us our sins, save us from the fires of hell,', 'O mi Jesu, dimítte nobis débita nostra, líbera nos ab igne inférni,'],
 		['all', 'lead all souls to Heaven, especially those most in need of Thy mercy.', 'conduc in cælum omnes ánimas, præsértim illas quæ máxime índigent misericórdia tua.']
 	]),
-	salveRegina: lines([
+	salveRegina: lines('hail-holy-queen-rosary', [
 		['all', 'Hail, holy Queen, Mother of mercy,', 'Salve, Regína, Mater misericórdiæ,'],
 		['all', 'our life, our sweetness, and our hope.', 'vita, dulcédo, et spes nostra, salve.'],
 		['all', 'To thee do we cry, poor banished children of Eve.', 'Ad te clamámus, éxsules fílii Hevæ.'],
@@ -63,7 +66,7 @@ export const PRAYER_LINES = {
 		['all', 'and after this our exile, show unto us the blessed fruit of thy womb, Jesus.', 'Et Jesum, benedíctum fructum ventris tui, nobis post hoc exsílium osténde.'],
 		['all', 'O clement, O loving, O sweet Virgin Mary.', 'O clemens, O pia, O dulcis Virgo María.']
 	]),
-	closing: lines([
+	closing: lines('closing-prayer-rosary', [
 		['V', 'Pray for us, O holy Mother of God.', 'Ora pro nobis, sancta Dei Génitrix.'],
 		['R', 'That we may be made worthy of the promises of Christ.', 'Ut digni efficiámur promissiónibus Christi.'],
 		[
@@ -148,10 +151,12 @@ export function buildScript(set: RosarySet): ScriptStep[] {
 
 	set.mysteries.forEach((m, mi) => {
 		const adj = SET_ADJECTIVE[set.id];
+		const en = `The ${ORDINAL.en[mi]} ${adj.en} Mystery: ${m.title}`;
 		const announce: ScriptLine = {
 			role: 'title',
-			en: `The ${ORDINAL.en[mi]} ${adj.en} Mystery: ${m.title}`,
-			la: `${ORDINAL.la[mi]} Mystérium ${adj.la}: ${LATIN_TITLES[set.id][mi]}`
+			en,
+			la: `${ORDINAL.la[mi]} Mystérium ${adj.la}: ${LATIN_TITLES[set.id][mi]}`,
+			ga: irishLine('the-mysteries-set-names-and-announcements', en)
 		};
 		add({ id: `m${mi + 1}:of`, stage: 'mystery', mystery: mi, short: 'OF', name: 'Our Father', big: true, lines: [announce, ...P.ourFather] });
 		for (let b = 1; b <= 10; b++) {

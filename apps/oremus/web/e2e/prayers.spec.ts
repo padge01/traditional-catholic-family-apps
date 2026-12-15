@@ -42,7 +42,7 @@ test.describe('Prayers', () => {
 		expect(errors).toEqual([]);
 	});
 
-	test('offers sourced Irish, labels gaps, and resumes Irish at the next available prayer', async ({ page }) => {
+	test('offers Irish for every prayer, in both seasons, and says where each comes from', async ({ page }) => {
 		const errors: string[] = [];
 		page.on('pageerror', (error) => errors.push(String(error)));
 		page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
@@ -50,24 +50,25 @@ test.describe('Prayers', () => {
 		await page.goto('/prayers?date=2026-12-10');
 		const irish = page.getByRole('button', { name: 'Gaeilge' });
 		await irish.click();
+		await expect(page.locator('main section a', { hasText: 'Gaeilge' })).toHaveCount(20);
 		await page.getByRole('link', { name: /Salve Regina.*Gaeilge/ }).click();
 		await expect(irish).toHaveAttribute('aria-pressed', 'true');
-		await expect(page.locator('main [lang="ga"]')).toContainText('a Bhanríoghan Naomhtha');
-		await expect(page.getByRole('link', { name: /An Teagasg Críosdaidhe/ })).toHaveAttribute('href', 'https://archive.org/details/teagasgcrosdai00ca/page/n43');
+		await expect(page.locator('main [lang="ga"]')).toContainText('Go mbeannaítear duit, a Bhanríon, a Mháthair na trócaire,');
+		await expect(page.getByRole('link', { name: 'the bishops’ Muire (2024)' })).toHaveAttribute('href', /catholicbishops\.ie/);
 		await page.getByRole('link', { name: 'Next: The Memorare' }).click();
-		await expect(irish).toHaveCount(0);
-		await expect(page.getByText('Irish unavailable. Showing English.')).toBeVisible();
-		await expect(page.locator('main [lang="en"]')).toContainText('most gracious Virgin Mary');
-		await page.getByRole('link', { name: 'Next: Sub Tuum Praesidium' }).click();
-		await expect(page.locator('main [lang="ga"]')).toContainText('Cuirimíd sinn féin');
+		await expect(page.locator('main [lang="ga"]')).toContainText('Cuimhnigh, a Mhaighdean Mhuire róghrámhar,');
 		await expect(page.getByText('Irish unavailable. Showing English.')).toHaveCount(0);
 		await page.goto('/prayers?date=2026-12-10&id=bedtime');
 		await irish.click();
-		await expect(page.locator('main [lang="ga"]')).toContainText('go nglacair uaim, a Thiagharna Íosa.');
-		await expect(page.getByRole('link', { name: /An Teagasg Críosdaidhe/ })).toHaveAttribute('href', 'https://archive.org/details/teagasgcrosdai00ca/page/n45');
+		await expect(page.locator('main [lang="ga"]')).toContainText('A Íosa, a Mhuire, agus a Iósaef, tugaim daoibh mo chroí agus m’anam.');
+		await expect(page.getByText(/in modern spelling; the rest is our own translation\./)).toBeVisible();
+		await page.goto('/prayers?date=2026-12-10&id=spiritual-communion');
+		await irish.click();
+		await expect(page.getByText('Irish: our own translation, as none was found in print.')).toBeVisible();
 		await page.goto('/prayers?date=2026-04-06&id=angelus');
 		await expect(page.getByRole('heading', { name: 'Regina Caeli', level: 2 })).toBeVisible();
-		await expect(irish).toHaveCount(0);
+		await irish.click();
+		await expect(page.locator('main [lang="ga"]')).toContainText('Déan gairdeas, a Bhanríon na bhflaitheas, alleluia.');
 		expect(errors).toEqual([]);
 	});
 

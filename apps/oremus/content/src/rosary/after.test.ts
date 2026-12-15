@@ -42,7 +42,7 @@ describe('after the Rosary, in the order of the chapel card', () => {
 		expect(orderOfRosary(4, true)[7]).toEqual({ title: 'Regina Caeli', note: 'because it is Eastertide' });
 	});
 
-	it('gives every prayer its pages, with both languages on every line', () => {
+	it('gives every prayer its pages, with all three languages on every line', () => {
 		for (const eastertide of [false, true]) {
 			for (const p of afterRosary(6, eastertide)) {
 				if (p.litany) continue;
@@ -52,6 +52,7 @@ describe('after the Rosary, in the order of the chapel card', () => {
 					for (const t of texts) {
 						expect(t.en.length, p.id).toBeGreaterThan(5);
 						expect(t.la.length, p.id).toBeGreaterThan(5);
+						expect(t.ga.length, p.id).toBeGreaterThan(5);
 					}
 					if (block.kind === 'prose' && block.lead && block.lead.en !== 'Let us pray.') {
 						expect(block.text.en.startsWith(block.lead.en), p.id).toBe(true);

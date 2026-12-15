@@ -2,26 +2,104 @@
  * Pure TV pagination helpers: keeps every prayer, Gospel reading, and Litany fitting cleanly
  * on a 16:9 television screen with zero vertical scrolling traps.
  */
-import type { Litany } from '@oremus/content/rosary';
+import { LAMB_OF_GOD, LET_US_PRAY, LITANY_OPENING, type Bi, type Litany } from '@oremus/content/rosary';
 import type { Line } from '@oremus/content/schema';
 
+type LitanyRow = { call: Bi; resp?: Bi };
 export type LitanyPage =
-	| { kind: 'invocations'; includeOpening: boolean; columns: 2 | 3; items: { call: { en: string; la: string }; resp?: { en: string; la: string } }[] }
+	| { kind: 'invocations'; includeOpening: boolean; columns: 2 | 3; items: LitanyRow[] }
 	| { kind: 'closing' };
 
-/** Splits a month's Litany into 3 crisp TV pages (2 invocation pages in columns, 1 Lamb of God + versicle + collect page). */
+/**
+ * How a litany page is set: three columns for Our Lady's short calls, two for the others. `rowChars` is about how many
+ * characters fill a row of a column, `lead` the row's height and `gap` the space after each call, in points.
+ */
+export const LITANY_TYPE = {
+	2: { text: 'text-[17px] leading-[22px]', rowChars: 38, lead: 22, gap: 4 },
+	3: { text: 'text-[16px] leading-[21px]', rowChars: 24, lead: 21, gap: 4 }
+} as const;
+/** The height a column may fill, in points, between the litany's heading and the player below it. */
+const COLUMN_HEIGHT = 370;
+const LANGUAGES = ['en', 'la', 'ga'] as const;
+
+const rowHeight = (row: LitanyRow, columns: 2 | 3, lang: keyof Bi) => {
+	const { rowChars, lead, gap } = LITANY_TYPE[columns];
+	return Math.ceil(`${row.call[lang]}${row.resp ? ` ${row.resp[lang]}` : ''}`.length / rowChars) * lead + gap;
+};
+
+/** The height a column of calls takes on the screen, in points. */
+export const columnHeight = (rows: LitanyRow[], columns: 2 | 3, lang: keyof Bi) =>
+	rows.reduce((sum, row) => sum + rowHeight(row, columns, lang), 0);
+
+/**
+ * Splits a month's litany into TV pages: as many pages of calls, in columns, as the longest language needs to keep every
+ * column on the screen, then one page for the Lamb of God, the versicle and the prayer.
+ */
 export function paginateLitany(litany: Litany): LitanyPage[] {
 	const columns: 2 | 3 = litany.id === 'our-lady' ? 3 : 2;
-	const calls = litany.calls.map((call, i) => ({
-		call,
-		resp: i === 0 ? litany.resp : undefined
-	}));
-	const split = Math.ceil(calls.length / 2);
-	return [
-		{ kind: 'invocations', includeOpening: true, columns, items: calls.slice(0, split) },
-		{ kind: 'invocations', includeOpening: false, columns, items: calls.slice(split) },
-		{ kind: 'closing' }
-	];
+	const calls = litany.calls.map((call, i) => ({ call, resp: i === 0 ? litany.resp : undefined }));
+	const fits = (rows: LitanyRow[]) =>
+		LANGUAGES.every((lang) => litanyColumns(rows, columns, lang).every((col) => columnHeight(col, columns, lang) <= COLUMN_HEIGHT));
+	const pages: LitanyPage[] = [];
+	for (let start = 0; start < calls.length; ) {
+		const opening = pages.length === 0 ? LITANY_OPENING : [];
+		let end = start + 1;
+		while (end < calls.length && fits([...opening, ...calls.slice(start, end + 1)])) end++;
+		pages.push({ kind: 'invocations', includeOpening: pages.length === 0, columns, items: calls.slice(start, end) });
+		start = end;
+	}
+	return [...pages, { kind: 'closing' }];
+}
+
+/**
+ * How the page after a litany's calls is set: 20 pt, or 18 pt where the Lamb of God, the versicle and the prayer would
+ * not fit above the player at 20. `lineChars` is about how many characters fill a line across the page.
+ */
+export const CLOSING_TYPE = [
+	{ text: 'text-[20px] leading-[28px]', lineChars: 66, lead: 28 },
+	{ text: 'text-[18px] leading-[25px]', lineChars: 73, lead: 25 }
+] as const;
+/** The height the closing page may fill, in points, between the litany's heading and the player below it. */
+const CLOSING_HEIGHT = 380;
+
+/** The height a litany's closing page takes in one language and type size, in points. */
+export function closingHeight(litany: Litany, lang: keyof Bi, type: (typeof CLOSING_TYPE)[number]) {
+	const lines = (text: string) => Math.ceil(text.length / type.lineChars) * type.lead;
+	const lamb = LAMB_OF_GOD.resps.reduce((sum, resp) => sum + lines(`${LAMB_OF_GOD.call[lang]} ${resp[lang]}`), 0);
+	const versicle = lines(`℣. ${litany.versicle.v[lang]}`) + lines(`℟. ${litany.versicle.r[lang]}`);
+	const prayer = lines(`${LET_US_PRAY[lang]} ${litany.collect[lang]}`);
+	// Gaps of 6 within the Lamb of God and the versicle, 14 between the parts, and the rule after the Lamb of God.
+	return lamb + versicle + prayer + 3 * 6 + 3 * 14 + 1;
+}
+
+/** The largest closing-page type at which the page fits in that language. */
+export const closingType = (litany: Litany, lang: keyof Bi) =>
+	CLOSING_TYPE.find((type) => closingHeight(litany, lang, type) <= CLOSING_HEIGHT) ?? CLOSING_TYPE[CLOSING_TYPE.length - 1];
+
+/**
+ * Splits a litany page's rows, in order, into columns of as even a height as can be. Long lines (the opening calls, and
+ * Irish, which runs longer) then do not push one column off the screen while the others stand short.
+ */
+export function litanyColumns<T extends LitanyRow>(rows: T[], columns: 2 | 3, lang: keyof Bi): T[][] {
+	const heights = rows.map((row) => rowHeight(row, columns, lang));
+	const fill = (limit: number) => {
+		const cols: T[][] = [[]];
+		let height = 0;
+		rows.forEach((row, i) => {
+			if (height + heights[i] > limit && cols[cols.length - 1].length) {
+				cols.push([]);
+				height = 0;
+			}
+			cols[cols.length - 1].push(row);
+			height += heights[i];
+		});
+		return cols;
+	};
+	let limit = Math.max(0, ...heights);
+	while (fill(limit).length > columns) limit++;
+	const cols = fill(limit);
+	while (cols.length < columns) cols.push([]);
+	return cols;
 }
 
 function splitMissalLine(line: Exclude<Line, 0>, limit: number): Line[] {
@@ -102,11 +180,15 @@ export function paginatePrayerText(
 ): string[][] {
 	const budget = Math.max(4, maxRows - reservedRows);
 	const lineRows = (line: string) => Math.max(1, Math.ceil(line.length / rowChars)) * 1.12;
+	// A paragraph taller than a page (such as the Irish act of faith) is split between words, preferring a sentence's
+	// end, into parts that leave a row above them for a heading such as "Gníomh Creidimh:".
+	const partChars = Math.max(1, Math.floor((budget - 1.12) / 1.12)) * rowChars;
 	const rawStanzas = text
 		.trim()
 		.split(/\n{2,}/)
 		.map((s) => s.trim())
-		.filter(Boolean);
+		.filter(Boolean)
+		.map((stanza) => stanza.split('\n').flatMap((line) => splitProse(line, partChars)).join('\n'));
 
 	// Break any single stanza that is itself taller than budget along its line breaks.
 	const stanzas: string[] = [];
@@ -122,9 +204,11 @@ export function paginatePrayerText(
 		for (const line of lines) {
 			const r = lineRows(line);
 			if (chunk.length > 0 && rows + r > budget) {
+				// A heading goes over with the words it heads, never alone at the foot of a page.
+				const heading = chunk.length > 1 && /:$/.test(chunk[chunk.length - 1]) ? chunk.pop()! : undefined;
 				stanzas.push(chunk.join('\n'));
-				chunk = [line];
-				rows = r;
+				chunk = heading ? [heading, line] : [line];
+				rows = (heading ? lineRows(heading) : 0) + r;
 			} else {
 				chunk.push(line);
 				rows += r;
@@ -151,4 +235,20 @@ export function paginatePrayerText(
 	}
 	if (current.length) pages.push(current);
 	return pages.length ? pages : [['']];
+}
+
+/** Splits a line longer than `limit` characters between words, ending a part at a sentence's end once it is well filled. */
+function splitProse(line: string, limit: number): string[] {
+	if (line.length <= limit) return [line];
+	const parts: string[] = [];
+	let part = '';
+	for (const word of line.split(/\s+/).filter(Boolean)) {
+		if (part && (part.length + word.length + 1 > limit || (part.length >= limit * 0.75 && /[.;!?]$/.test(part)))) {
+			parts.push(part);
+			part = '';
+		}
+		part += part ? ` ${word}` : word;
+	}
+	if (part) parts.push(part);
+	return parts;
 }

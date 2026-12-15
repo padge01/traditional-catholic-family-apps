@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildRosaryPlan, nextStepLabel } from './rosary-steps';
+import { LITANIES } from '@oremus/content/rosary';
+import { paginateLitany } from './pagination';
 
 describe('buildRosaryPlan', () => {
 	it('builds the complete guided bead sequence in chapel-card order', () => {
@@ -18,9 +20,11 @@ describe('buildRosaryPlan', () => {
 		expect(nextStepLabel(plan, dec1Bead10 + 1)).toBe('Next: Second decade');
 	});
 
-	it('includes the 3-page Litany of Our Lady in October', () => {
+	it('includes every page of the Litany of Our Lady in October, numbered', () => {
 		const oct = buildRosaryPlan(10, false);
 		const litanySteps = oct.steps.filter((s) => s.kind === 'after-page' && s.prayer.litany);
-		expect(litanySteps).toHaveLength(3);
+		const ourLady = LITANIES.find((l) => l.id === 'our-lady')!;
+		expect(litanySteps).toHaveLength(paginateLitany(ourLady).length);
+		expect(litanySteps.at(-1)?.label).toBe(`Litany (${litanySteps.length}/${litanySteps.length})`);
 	});
 });

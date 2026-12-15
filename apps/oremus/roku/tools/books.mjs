@@ -8,7 +8,7 @@ import { HOURS } from '../../content/src/office.ts';
 import { prayerReading, prayersForSeason, isEastertide, PRAYER_LANGUAGES } from '../../content/src/prayers.ts';
 import { collectOf, gospelOf } from '../../content/src/readings.ts';
 import {
-	ROSARY_SETS, buildScript, rosaryPrayer, irishAfterPages, meditationFor, paintingForPart,
+	ROSARY_SETS, buildScript, rosaryPrayer, meditationFor, paintingForPart,
 	LAMB_OF_GOD, LITANY_OPENING, litanyClose
 } from '../../content/src/rosary/index.ts';
 import { buildRosaryPlan } from '../../tv/src/rosary-steps.ts';
@@ -39,10 +39,6 @@ function blocksText(blocks, lang) {
 }
 
 function afterText({ prayer, pageIndex }, lang) {
-	if (lang === 'ga') {
-		const irish = irishAfterPages(prayer.id)?.[pageIndex];
-		return irish ? marked(irish) : undefined;
-	}
 	const litany = prayer.litany;
 	if (!litany) return blocksText(prayer.pages[pageIndex], lang);
 	const page = paginateLitany(litany)[pageIndex];
@@ -75,11 +71,7 @@ function rosary(set, cues) {
 			title: step.label, jump: part.label, group: part.id, at, intro, mystery: step.mysteryIndex,
 			art: `rosary/${mystery.art}`, credit: mystery.artCredit, caption: mystery.title,
 			family: intro ? [mystery.toddlerLine, mystery.lookFor, `Fruit: ${mystery.fruit}`, mystery.verse].join('\n\n') : undefined,
-			...languages(lang => {
-				const groups = prayers.map(id => rosaryPrayer(id, lang));
-				const mixed = lang === 'ga' && ((intro && !announcement?.ga) || groups.flat().some(row => row.language !== lang));
-				return [mixed && 'Irish incomplete. English included.', announcement?.[lang] ?? announcement?.en, ...groups.map(prayerText)].filter(Boolean).join('\n\n');
-			})
+			...languages(lang => [announcement?.[lang], ...prayers.map(id => prayerText(rosaryPrayer(id, lang)))].filter(Boolean).join('\n\n'))
 		};
 	});
 }

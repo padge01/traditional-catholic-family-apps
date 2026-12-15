@@ -1,8 +1,10 @@
 import {
+	IRISH_ROSARY_NOTE,
 	LAMB_OF_GOD,
+	LET_US_PRAY,
 	LITANY_OPENING,
-	irishAfterPages,
 	rosaryPrayer,
+	setName,
 	type RosaryPrayerLine,
 	type RosaryLanguage,
 	ROSARY_SETS,
@@ -36,7 +38,7 @@ import { rosaryRecordings, type TimedPrayer } from '~/lib/rosary-audio';
 import { cn } from '~/lib/utils';
 import type { Route } from './+types/rosary';
 
-type Lang = 'en' | 'la';
+type Lang = keyof Bi;
 const SETS: RosarySetId[] = ['joyful', 'sorrowful', 'glorious'];
 const isSet = (s: string | null): s is RosarySetId => SETS.includes(s as RosarySetId);
 
@@ -457,7 +459,7 @@ function LitanyText({ litany, lang }: { litany: Litany; lang: Lang }) {
 		</li>
 	);
 	return (
-		<div className="flex flex-col gap-4">
+		<div lang={lang} className="flex flex-col gap-4">
 			<ul className="flex flex-col gap-1">{LITANY_OPENING.map(row)}</ul>
 			<ul className="flex flex-col gap-1 sm:block sm:columns-2 sm:gap-x-8">{calls.map(row)}</ul>
 			<ul className="flex flex-col gap-1">
@@ -474,7 +476,7 @@ function LitanyText({ litany, lang }: { litany: Litany; lang: Lang }) {
 				]}
 			/>
 			<p>
-				<span className="text-rubric">{lang === 'la' ? 'Orémus.' : 'Let us pray.'}</span> {litany.collect[lang]}
+				<span className="text-rubric">{LET_US_PRAY[lang]}</span> {litany.collect[lang]}
 			</p>
 		</div>
 	);
@@ -499,13 +501,10 @@ function BlockText({ block, lang }: { block: Block; lang: Lang }) {
 	);
 }
 
-function AfterText({ prayer, language }: { prayer: AfterPrayer; language: RosaryLanguage }) {
-	const pages = language === 'ga' && irishAfterPages(prayer.id);
-	if (pages) return <Lines lines={pages.flat()} />;
-	const lang = language === 'ga' ? 'en' : language;
+function AfterText({ prayer, lang }: { prayer: AfterPrayer; lang: Lang }) {
 	if (prayer.litany) return <LitanyText litany={prayer.litany} lang={lang} />;
 	return (
-		<div className="flex flex-col gap-3">
+		<div lang={lang} className="flex flex-col gap-3">
 			{prayer.pages.flat().map((b, i) => (
 				<BlockText key={i} block={b} lang={lang} />
 			))}
@@ -523,7 +522,6 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 	const script = buildScript(set);
 	const parts = rosaryParts(month, easter);
 	const [language, setLang] = useLang();
-	const lang = language === 'ga' ? 'en' : language;
 	const [params, setParams] = useSearchParams();
 	const [beads, updateBead] = useBeads(date);
 	const partTopRef = useRef<HTMLDivElement>(null);
@@ -616,7 +614,9 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 			<div className="flex min-w-0 max-w-[64ch] flex-col gap-6 text-[1.125rem] leading-relaxed wide:col-start-2 wide:py-8">
 				<header className="flex flex-col gap-4">
 					<div>
-						<h2 className="font-heading text-[2.125rem] leading-tight">{set.name}</h2>
+						<h2 lang={language === 'ga' ? 'ga' : undefined} className="font-heading text-[2.125rem] leading-tight">
+							{setName(set, language)}
+						</h2>
 						<p className="text-muted-foreground">
 							{setId === daySet ? (
 								'The mysteries of the day.'
@@ -657,7 +657,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 							))}
 						</ToggleGroup>
 					</div>
-					{language === 'ga' && <p className="text-base text-muted-foreground">Irish from <a className="underline" href="https://archive.org/details/teagasgcrosdai00ca/page/n6">An Teagasg Críosdaidhe (1920)</a>. Other prayers and meditations remain in English.</p>}
+					{language === 'ga' && <p className="text-base text-muted-foreground">{IRISH_ROSARY_NOTE}</p>}
 					<StepSheet parts={parts} activeIndex={activeIndex} activePart={activePart} said={said} onSelect={goToPart} />
 				</header>
 				{recordings.length > 0 && !('prayer' in activePart) && (
@@ -705,8 +705,8 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 						const announce = script.find((s) => s.id === `m${i + 1}:of`)!.lines[0];
 						return (
 							<section key={`${setId}-${activePart.id}`} id={activePart.id} aria-labelledby="part-title" className="flex flex-col gap-5">
-								<h3 id="part-title" className="font-heading text-[1.75rem] leading-tight text-balance">
-									{lang === 'la' ? announce.la : `The ${ORDINAL[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}`}
+								<h3 id="part-title" lang={language === 'en' ? undefined : language} className="font-heading text-[1.75rem] leading-tight text-balance">
+									{language === 'en' ? `The ${ORDINAL[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}` : announce[language]}
 								</h3>
 								<div className="-mt-3 flex flex-col gap-1">
 									<p>
@@ -755,12 +755,12 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 					{'prayer' in activePart && (
 						<section id={activePart.id} aria-labelledby="part-title" className="flex flex-col gap-5">
 							<div>
-								<h3 id="part-title" className="font-heading text-[1.75rem] leading-tight text-balance">
-									{activePart.prayer.litany ? activePart.prayer.litany.title[lang] : activePart.prayer.title}
+								<h3 id="part-title" lang={activePart.prayer.litany && language !== 'en' ? language : undefined} className="font-heading text-[1.75rem] leading-tight text-balance">
+									{activePart.prayer.litany ? activePart.prayer.litany.title[language] : activePart.prayer.title}
 								</h3>
 								{activePart.note && <p className="mt-1 text-base text-muted-foreground">{activePart.note}</p>}
 							</div>
-							<AfterText prayer={activePart.prayer} language={language} />
+							<AfterText prayer={activePart.prayer} lang={language} />
 						</section>
 					)}
 				</div>
