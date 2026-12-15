@@ -7,6 +7,7 @@ sub init()
     m.section = "Today"
     m.menu = ""
     m.active = ""
+    m.voice = 0
     m.audioLabel = ""
     m.detail = false
     m.audio = m.top.findNode("chant")

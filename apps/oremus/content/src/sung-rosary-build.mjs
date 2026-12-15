@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { aacArgs, VOICE } from './aac.mjs';
 
 const source = process.argv[2];
 if (!source) throw new Error('Supply the folder of original Verbum Gloriae Ogg recordings.');
@@ -46,10 +47,10 @@ function render(set, adjective) {
 	} finally {
 		closeSync(output);
 	}
-	const file = join(import.meta.dirname, `../media/sounds/rosary-${set}.mp3`);
-	execFileSync('ffmpeg', ['-y', '-v', 'error', ...format, '-i', pcm, '-codec:a', 'libmp3lame', '-b:a', '80k',
+	const file = join(import.meta.dirname, `../media/sounds/rosary-${set}.m4a`);
+	execFileSync('ffmpeg', ['-y', '-v', 'error', ...format, '-i', pcm, ...aacArgs(VOICE),
 		'-metadata', 'artist=Verbum Gloriae', '-metadata', `title=Sanctum Rosarium · ${set}`,
-		'-metadata', `copyright=${license}`, '-metadata', `comment=Oremus arrangement of sung prayers from https://www.verbumgloriae.es/cantos/santo-rosario/misterios-${adjective}s/; mono MP3. ${license}`, file]);
+		'-metadata', `copyright=${license}`, '-metadata', `comment=Oremus arrangement of sung prayers from https://www.verbumgloriae.es/cantos/santo-rosario/misterios-${adjective}s/; mono HE-AAC. ${license}`, file]);
 	cues[set] = { duration: samples / rate, steps };
 	console.log(set, cues[set].duration, createHash('sha256').update(readFileSync(file)).digest('hex'));
 }

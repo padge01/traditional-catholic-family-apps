@@ -13,7 +13,12 @@ import {
 } from '../../content/src/rosary/index.ts';
 import { buildRosaryPlan } from '../../tv/src/rosary-steps.ts';
 import { paginateLitany } from '../../tv/src/pagination.ts';
-import canonicalCues from '../../content/src/sung-rosary.json' with { type: 'json' };
+import { PUBLIC_ROSARY_VOICES } from '../../content/src/rosary-voices.ts';
+import sungCues from '../../content/src/sung-rosary.json' with { type: 'json' };
+import gregorianCues from '../../content/src/gregorian-rosary.json' with { type: 'json' };
+
+/** Each public Rosary voice's timings, as exported beside the recordings and as kept in the repository. */
+const CUES = { 'verbum-gloriae': ['sung-rosary.json', sungCues], gregorian: ['gregorian-rosary.json', gregorianCues] };
 
 const languages = (read) => Object.fromEntries(PRAYER_LANGUAGES.map(({ value }) => [value, read(value)]));
 const textOf = (lines) => lines.map(line => typeof line === 'string' ? line : line === 0 ? '' : line.slice(1).join(' '))
@@ -56,6 +61,7 @@ const stepPrayers = {
 	'decade-glory-fatima': ['gloryBe', 'fatima']
 };
 
+/** Every Rosary entry carries one start time per public voice, in the order of the channel's voices. */
 function rosary(set, cues) {
 	const { parts, steps } = buildRosaryPlan(1, false);
 	const script = buildScript(set);
@@ -65,8 +71,8 @@ function rosary(set, cues) {
 		const intro = step.kind === 'decade-our-father';
 		const announcement = intro ? script.find(row => row.id === step.cueId).lines[0] : undefined;
 		const prayers = step.kind === 'salve-page' ? [step.pageIndex ? 'closing' : 'salveRegina'] : stepPrayers[step.kind];
-		const at = cues?.steps[step.cueId]?.[0];
-		if (cues && !Number.isFinite(at)) throw new Error(`Missing cue for ${step.cueId}`);
+		const at = cues.length ? cues.map(voice => voice.steps[step.cueId]?.[0]) : undefined;
+		if (at?.some(time => !Number.isFinite(time))) throw new Error(`Missing cue for ${step.cueId}`);
 		return {
 			title: step.label, jump: part.label, group: part.id, at, intro, mystery: step.mysteryIndex,
 			art: `rosary/${mystery.art}`, credit: mystery.artCredit, caption: mystery.title,
@@ -84,10 +90,14 @@ export function library(pub, dir, connected) {
 		for (const entry of entries) if (entry.art) art.add(entry.art);
 		save(name, entries);
 	};
-	const cues = connected ? read('sung-rosary.json') : undefined;
-	if (connected && JSON.stringify(cues) !== JSON.stringify(canonicalCues)) throw new Error('Unexpected Rosary cues');
+	const voices = connected ? PUBLIC_ROSARY_VOICES.map(voice => {
+		const [file, canonical] = CUES[voice.id];
+		const cues = read(file);
+		if (JSON.stringify(cues) !== JSON.stringify(canonical)) throw new Error('Unexpected Rosary cues');
+		return { voice, cues };
+	}) : [];
 	const sets = Object.values(ROSARY_SETS).map(set => {
-		saveBook(set.id, rosary(set, cues?.[set.id]));
+		saveBook(set.id, rosary(set, voices.map(({ cues }) => cues[set.id])));
 		return { id: set.id, name: set.name };
 	});
 	saveBook('jesse', JESSE_TREE.map(day => ({
@@ -163,7 +173,8 @@ export function library(pub, dir, connected) {
 	}
 	function finish() {
 		save('readings', [...texts.keys()].map(text => JSON.parse(text)));
-		return { hours: HOURS, sets, meditations, languages: PRAYER_LANGUAGES };
+		const rosaryVoices = voices.map(({ voice }) => ({ label: voice.label, detail: voice.detail, files: voice.files }));
+		return { hours: HOURS, sets, voices: rosaryVoices, meditations, languages: PRAYER_LANGUAGES };
 	}
 	return { prepare, finish, art };
 }

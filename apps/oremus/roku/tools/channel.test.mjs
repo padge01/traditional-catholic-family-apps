@@ -4,6 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { makePatch } from '../../tv/scripts/prepare-update.mjs';
 import test from 'node:test';
 import { storyOf } from '../../content/src/stories.ts';
+import { PUBLIC_CHANT } from '../../content/src/chant.ts';
 import { contentUrl } from './stage.mjs';
 
 test('BrightScript accepts the publisher format, falls back to packaged books and rejects mismatches', context => {
@@ -36,8 +37,8 @@ test('accepts an offline or versioned HTTPS base only', () => {
 test('the packaged calendar and recordings are complete for the selected edition', () => {
 	const config = JSON.parse(readFileSync('../out/channel/config.json', 'utf8'));
 	assert.equal(new Set(config.dates).size, 5479);
-	assert.equal(config.tracks.length, config.base ? 6 : 0);
-	for (const track of config.tracks) assert.match(track.file, /^media\/sounds\/chant-[a-z0-9-]+\.mp3$/);
+	assert.equal(config.tracks.length, config.base ? PUBLIC_CHANT.tracks.length : 0);
+	for (const track of config.tracks) assert.match(track.file, /^media\/sounds\/chant-[a-z0-9-]+\.m4a$/);
 });
 
 test('BrightScript reads the staged stories, colour and calendar boundaries', (context) => {

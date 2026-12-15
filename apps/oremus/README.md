@@ -52,20 +52,22 @@ docker build -f apps/oremus/web/Dockerfile -t oremus .
 docker run -d -p 8075:3000 -v /path/to/oremus-media:/media:ro oremus
 ```
 
-The mounted folder is optional (see below).
+The mounted folder is optional (see below). A [home TV build](tv/README.md#home-build) streams its recordings from
+this server.
 
 ### Recordings
 
-The public site and TV app include the Angelus bells, nine sets of Gregorian chant, six shorter chants and three sung Latin Rosaries with
-synchronised prayer and bead cues. See [recording sources and licences](content/data/recordings.md).
+The public site and TV app include the Angelus bells, nine sets of Gregorian chant, eight shorter chants and pieces of
+polyphony, and the sung Latin Rosary in two voices (Verbum Gloriae and a monastic choir) with synchronised prayer and
+bead cues. The recordings are AAC (`.m4a`). See [recording sources and licences](content/data/recordings.md).
 
-To replace the chant selection locally, put MP3s in an `audio/` folder with the file names listed in
-`content/src/chant.ts`. For `pnpm oremus:dev` the folder is `~/.cache/family-tv-media/oremus/audio` (or
+To add your own chants locally, put MP3 or `.m4a` files in an `audio/` folder with the file names listed in
+`CHANT_TRACKS` in `content/src/chant.ts`. For `pnpm oremus:dev` the folder is `~/.cache/family-tv-media/oremus/audio` (or
 `$OREMUS_MEDIA/audio`); for the Docker image, mount the folder holding `audio/` at `/media`.
 
 For recorded Rosaries, `audio/rosary.json` holds a `voices` array and an optional `default` voice ID. Each voice
 has an `id`, `label`, `lang` (`en` or `la`) and `files` mapping sets (`joyful`, `sorrowful`, `glorious`) to paths
-such as `audio/joyful.mp3`. In `audio/cues/<id>.json`, each recorded set has a `duration` in seconds and `steps`
+such as `audio/joyful.mp3`. A voice with the same `id` as a public one (`verbum-gloriae`, `gregorian`) is ignored. In `audio/cues/<id>.json`, each recorded set has a `duration` in seconds and `steps`
 mapping Rosary step IDs to arrays of start times in seconds (`null` for an omitted cue). Optional `extras` are
 `[seconds, label]` pairs. The public build never copies this local directory.
 
@@ -130,11 +132,13 @@ Its connected edition loads Mass and Office texts on demand, requests larger pic
   and the institution that holds it are shown beneath it, and listed in `content/data/day-pictures.json`. The Rosary,
   Jesse Tree and Prayers paintings are credited in `content/src`. Some holders, such as the BnF (Gallica), ask for
   credit or set terms of their own for reuse.
-- **The Gregorian chants and sung Rosaries** retain [their own licences](content/data/recordings.md), not the code licence.
-- **The Angelus bells** (`content/media/sounds/angelus-bells.mp3`) are the Angelus rung at St. Mary in Lyskirchen,
+- **The Gregorian chants, polyphony and sung Rosaries** retain [their own licences](content/data/recordings.md), not the
+  code licence. The Gregorian Rosary, Palestrina's Salve Regina and Victoria's Alma Redemptoris Mater came without
+  credits; their source is unknown.
+- **The Angelus bells** (`content/media/sounds/angelus-bells.m4a`) are the Angelus rung at St. Mary in Lyskirchen,
   Cologne, recorded by Andreasdz. and shared on
   [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Angelusl%C3%A4uten_Beispiel.ogg) under
-  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); converted to MP3, otherwise unchanged.
+  [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); converted to AAC, otherwise unchanged.
 - **The fonts** are Jacquard 24 by Sarah Cadigan-Fried under the [SIL Open Font License](web/public/licenses/Jacquard24.txt)
   and Alagard by Pix3M (Hewett Tsoi) under [CC BY 3.0](web/public/licenses/Alagard.txt), adapted for Oremus. The site also includes
   the [Divinum Officium](web/public/licenses/Divinum-Officium.txt) and [Oremus](web/public/licenses/Oremus.txt) licences.

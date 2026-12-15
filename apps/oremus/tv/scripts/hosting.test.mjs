@@ -7,7 +7,7 @@ import { siteRules, verifyHost } from './hosting.mjs';
 import { makePatch } from './prepare-update.mjs';
 
 const origin = 'https://example.org/oremus';
-const audio = 'media/sounds/rosary-joyful.mp3';
+const audio = 'media/sounds/rosary-joyful.m4a';
 let root, updates, base, responses;
 
 beforeEach(() => {
@@ -41,7 +41,7 @@ async function request(url, options) {
 	if (!range) return new Response(bytes, { headers: { 'Cache-Control': 'no-cache' } });
 	expect(range).toBe('bytes=1-16');
 	return new Response(bytes.subarray(1, 17), {
-		status: 206, headers: { 'Content-Range': `bytes 1-16/${bytes.length}`, 'Content-Type': 'audio/mpeg' }
+		status: 206, headers: { 'Content-Range': `bytes 1-16/${bytes.length}`, 'Content-Type': 'audio/mp4' }
 	});
 }
 
@@ -50,7 +50,8 @@ it('redirects only named audio and rewrites unrendered routes on Pages', () => {
 	expect(rules.shift()).toBe(`/${audio} ${base}/${audio} 302`);
 	expect(rules).toContain('/office /__spa-fallback.html 200');
 	expect(rules.every(rule => rule.endsWith('/__spa-fallback.html 200'))).toBe(true);
-	expect(() => siteRules(base, ['../secret.mp3'])).toThrow();
+	expect(() => siteRules(base, ['../secret.m4a'])).toThrow();
+	expect(() => siteRules(base, ['media/sounds/old.mp3'])).toThrow();
 	expect(() => siteRules(base.replace('https:', 'http:'), [audio])).toThrow();
 });
 
@@ -67,9 +68,10 @@ it('verifies immutable files before switching, then requires current, revalidate
 it('detects corrupt recordings, ignored ranges, wrong samples and damaged patches', async () => {
 	const { sha256 } = JSON.parse(readFileSync(join(updates, 'roku.json')));
 	for (const [name, response, error] of [
-		['rosary-joyful.mp3', new Response('changed'), 'Bad hosted file'],
+		['rosary-joyful.m4a', new Response('changed'), 'Bad hosted file'],
+		['bytes=1-16', new Response('0123456789abcdefghijklmnop'.slice(1, 17), { status: 206, headers: { 'Content-Range': 'bytes 1-16/26', 'Content-Type': 'audio/mpeg' } }), 'Broken seeking'],
 		['bytes=1-16', new Response('whole file'), 'HTTP 200'],
-		['bytes=1-16', new Response('bad', { status: 206, headers: { 'Content-Range': 'bytes 1-16/26', 'Content-Type': 'audio/mpeg' } }), 'Broken seeking'],
+		['bytes=1-16', new Response('bad', { status: 206, headers: { 'Content-Range': 'bytes 1-16/26', 'Content-Type': 'audio/mp4' } }), 'Broken seeking'],
 		[`${sha256}.json`, new Response('{}'), 'Damaged roku update']
 	]) {
 		responses.clear();

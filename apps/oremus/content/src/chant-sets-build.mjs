@@ -3,12 +3,14 @@ import { createHash } from 'node:crypto';
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { aacArgs, VOICE } from './aac.mjs';
 import { CHANT_SETS } from './chant-sets.mjs';
 
 /**
  * Joins Verbum Gloriae's separate chants into the sets Oremus plays while a family prays, so one choice lasts a
  * Rosary instead of two minutes. Run from apps/oremus: `node content/src/chant-sets-build.mjs /path/to/originals`.
- * The folder holds the original Ogg (or MP3) files under the names in chant-sets.mjs. Needs FFmpeg with libmp3lame.
+ * The folder holds the original Ogg (or MP3) files under the names in chant-sets.mjs. Needs FFmpeg with AudioToolbox
+ * (macOS); see aac.mjs.
  */
 const source = process.argv[2];
 if (!source) throw new Error('Supply the folder of original Verbum Gloriae recordings.');
@@ -40,10 +42,10 @@ try {
 		} finally {
 			closeSync(output);
 		}
-		const file = join(import.meta.dirname, `../media/sounds/${set.id}.mp3`);
-		execFileSync('ffmpeg', ['-y', '-v', 'error', ...format, '-i', pcm, '-codec:a', 'libmp3lame', '-b:a', '64k',
+		const file = join(import.meta.dirname, `../media/sounds/${set.id}.m4a`);
+		execFileSync('ffmpeg', ['-y', '-v', 'error', ...format, '-i', pcm, ...aacArgs(VOICE),
 			'-metadata', 'artist=Verbum Gloriae', '-metadata', `title=${set.label}`, '-metadata', `copyright=${license}`,
-			'-metadata', `comment=Oremus set of chants from https://www.verbumgloriae.es/cantos/repertorio/: ${set.pieces.map((piece) => piece.title).join('; ')}. Joined with short pauses; mono MP3. ${license}`, file]);
+			'-metadata', `comment=Oremus set of chants from https://www.verbumgloriae.es/cantos/repertorio/: ${set.pieces.map((piece) => piece.title).join('; ')}. Joined with short pauses; mono HE-AAC. ${license}`, file]);
 		built[set.id] = { duration: Math.round((samples / rate) * 10) / 10, pieces };
 		console.log(set.id, built[set.id].duration, createHash('sha256').update(readFileSync(file)).digest('hex'));
 	}

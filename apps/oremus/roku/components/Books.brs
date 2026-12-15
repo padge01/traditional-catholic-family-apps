@@ -73,11 +73,12 @@ function fullOrder(index as object, iso as string, form as integer, readBook as 
     return massBook(parts)
 end function
 
-function stepAt(entries as object, position as float) as integer
+' The last entry the chosen voice has reached: each Rosary entry holds one start time per voice.
+function stepAt(entries as object, position as float, voice as integer) as integer
     matched = 0
     for each entry in entries
         if entry.at = invalid then exit for
-        if entry.at > position + 0.25 then exit for
+        if entry.at[voice] > position + 0.25 then exit for
         matched++
     end for
     if matched = 0 then return 0

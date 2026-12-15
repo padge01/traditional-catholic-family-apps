@@ -4,12 +4,12 @@ export const ChantTrackSchema = v.object({
 	id: v.string(),
 	label: v.string(),
 	subtitle: v.string(),
-	/** Path relative to the app's asset root (e.g. `audio/marian-chant.mp3`). */
+	/** Path relative to the app's asset root (e.g. `media/sounds/chant-set-advent.m4a`, or `audio/marian-chant.mp3` at home). */
 	file: v.string(),
 	/** Liturgical season keys (SSPX Ordo `season`) where this chant is especially fitting. */
 	seasons: v.optional(v.array(v.string())),
 	/** Whose recording it is, for the credit shown beside it (see CHANT_CREDITS). */
-	source: v.optional(v.picklist(['verbum-gloriae', 'schola-gregoriana']))
+	source: v.optional(v.picklist(['verbum-gloriae', 'schola-gregoriana', 'unknown']))
 });
 
 export const ChantCatalogSchema = v.object({
@@ -22,7 +22,8 @@ export type ChantCatalog = v.InferOutput<typeof ChantCatalogSchema>;
 /** The credit each source asks for, shown wherever its recordings are offered. */
 export const CHANT_CREDITS = {
 	'verbum-gloriae': 'Verbum Gloriae · verbumgloriae.es · joined into sets for Oremus · copyleft, share alike · verbumgloriae.es/licencia-copyleft',
-	'schola-gregoriana': 'Schola Gregoriana, Pallottine Seminary · Fr Dariusz Smolarek · Wikimedia Commons · MP3 conversion · CC BY-SA 3.0 · creativecommons.org/licenses/by-sa/3.0/'
+	'schola-gregoriana': 'Schola Gregoriana, Pallottine Seminary · Fr Dariusz Smolarek · Wikimedia Commons · AAC conversion · CC BY-SA 3.0 · creativecommons.org/licenses/by-sa/3.0/',
+	unknown: 'Palestrina and Victoria: performers and source unknown, the recordings came without credits'
 } as const;
 
 /** Sets of chant long enough to pray by, joined from Verbum Gloriae's recordings (see chant-sets.mjs). */
@@ -55,10 +56,25 @@ export const PUBLIC_CHANT = v.parse(ChantCatalogSchema, {
 			id: `chant-set-${slug}`,
 			label: SET_LABELS[slug],
 			subtitle,
-			file: `media/sounds/chant-set-${slug}.mp3`,
+			file: `media/sounds/chant-set-${slug}.m4a`,
 			...(seasons ? { seasons } : {}),
 			source: 'verbum-gloriae'
 		})),
+		{
+			id: 'chant-palestrina-salve',
+			label: 'Palestrina · Salve Regina',
+			subtitle: 'Salve Regina a 12 voices (sacred polyphony)',
+			file: 'media/sounds/chant-palestrina-salve.m4a',
+			source: 'unknown'
+		},
+		{
+			id: 'chant-victoria-alma',
+			label: 'Victoria · Alma Redemptoris',
+			subtitle: 'Advent & Christmas Marian antiphon (8 voices)',
+			file: 'media/sounds/chant-victoria-alma.m4a',
+			seasons: ['adventus', 'nativitatis', 'epiphaniae'],
+			source: 'unknown'
+		},
 		...[
 			['Ave Maria', 'ave-maria'],
 			['Pater Noster', 'pater-noster'],
@@ -70,7 +86,7 @@ export const PUBLIC_CHANT = v.parse(ChantCatalogSchema, {
 			id: `chant-${slug}`,
 			label,
 			subtitle: 'Schola Gregoriana · Ołtarzew',
-			file: `media/sounds/chant-${slug}.mp3`,
+			file: `media/sounds/chant-${slug}.m4a`,
 			source: 'schola-gregoriana'
 		}))
 	]
@@ -86,25 +102,13 @@ export function inSeasonFirst(tracks: ChantTrack[], season: string | null | unde
 	return [...tracks.filter((track) => isSeasonalChant(track, season)), ...tracks.filter((track) => !isSeasonalChant(track, season))];
 }
 
+/** A home's own recordings, found by file name in its private folder; never in the repository or a public build. */
 export const CHANT_TRACKS: readonly ChantTrack[] = [
 	{
 		id: 'marian-chant',
 		label: 'Marian Chant',
 		subtitle: 'Salve Regina · Ave Maria · Sub Tuum · Alma Redemptoris (Benedictine Monks)',
 		file: 'audio/marian-chant.mp3'
-	},
-	{
-		id: 'palestrina-salve',
-		label: 'Palestrina · Salve Regina',
-		subtitle: 'Salve Regina a 12 voices (sacred polyphony)',
-		file: 'audio/palestrina-salve.mp3'
-	},
-	{
-		id: 'victoria-alma',
-		label: 'Victoria · Alma Redemptoris',
-		subtitle: 'Advent & Christmas Marian antiphon (8 voices)',
-		file: 'audio/victoria-alma.mp3',
-		seasons: ['adventus', 'nativitatis', 'epiphaniae']
 	},
 	{
 		id: 'eucharistic-chant',

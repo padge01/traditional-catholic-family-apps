@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { SUNG_ROSARY, SUNG_CUES } from '@oremus/content/sung-rosary';
+import { isPublicRosaryVoice, PUBLIC_ROSARIES } from '@oremus/content/sung-rosary';
 import type { Lang, RosarySetId } from '@oremus/content/rosary';
 import type { RosaryStep } from './rosary-steps';
 import { bundledAssetUri, readBundledJson, rosaryCatalogPath } from './lib/bundled-assets';
@@ -49,7 +49,11 @@ export function loadRosaryAudioCatalog(): Promise<RosaryAudioCatalog | null> {
 			.catch(() => null)
 			.then((local) => ({
 				default: local?.default,
-				voices: [...(local?.voices ?? []).filter((voice) => voice.id !== SUNG_ROSARY.id), SUNG_ROSARY]
+				// A home's own voices first; one that repeats a public recording is left for the public copy.
+				voices: [
+					...(local?.voices ?? []).filter((voice) => !isPublicRosaryVoice(voice.id)),
+					...PUBLIC_ROSARIES.map(({ cues: _cues, ...voice }) => voice)
+				]
 			}));
 	}
 	return catalogPromise;
@@ -57,7 +61,8 @@ export function loadRosaryAudioCatalog(): Promise<RosaryAudioCatalog | null> {
 
 /** Loads optional bead timestamp cues for a voice (`audio/cues/<voiceId>.json`); returns null when absent. */
 export function loadVoiceCues(voiceId: string): Promise<VoiceCues | null> {
-	if (voiceId === SUNG_ROSARY.id) return Promise.resolve(v.parse(VoiceCuesSchema, SUNG_CUES));
+	const bundled = PUBLIC_ROSARIES.find((voice) => voice.id === voiceId);
+	if (bundled) return Promise.resolve(v.parse(VoiceCuesSchema, bundled.cues));
 	let cached = cuesCache.get(voiceId);
 	if (!cached) {
 		cached = readBundledJson(`audio/cues/${encodeURIComponent(voiceId)}.json`)

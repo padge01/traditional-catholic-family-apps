@@ -31,8 +31,9 @@ sub main()
     rosary = openBook(request).entries
     print rosary[0].ga.split(chr(10))[0]
     print rosary[rosary.count() - 1].title
-    print stepAt([{ at: 0 }, { at: 23.5 }, { at: 60 }, {}], 23.25).toStr()
-    print stepAt([{ at: 0 }, { at: 23.5 }, { at: 60 }, {}], 190).toStr()
+    print stepAt([{ at: [0, 0] }, { at: [23.5, 40] }, { at: [60, 90] }, {}], 23.25, 0).toStr()
+    print stepAt([{ at: [0, 0] }, { at: [23.5, 40] }, { at: [60, 90] }, {}], 190, 0).toStr()
+    print stepAt([{ at: [0, 0] }, { at: [23.5, 40] }, { at: [60, 90] }, {}], 60, 1).toStr()
     request.section = "Gospel"
     printEntries(openBook(request).entries)
     request.section = "Jesse Tree"

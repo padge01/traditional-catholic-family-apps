@@ -63,7 +63,7 @@ export interface PrayerSound {
 
 /** The Angelus as rung in the Rhineland: three strokes, three times, then the bells in full. */
 export const ANGELUS_BELLS: PrayerSound = {
-	file: 'sounds/angelus-bells.mp3',
+	file: 'sounds/angelus-bells.m4a',
 	label: 'Ring the bells',
 	credit: 'Angelus bells of St. Mary in Lyskirchen, Cologne · recorded by Andreasdz., CC BY-SA 3.0'
 };

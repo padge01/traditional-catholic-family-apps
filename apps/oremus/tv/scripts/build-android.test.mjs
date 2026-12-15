@@ -27,6 +27,26 @@ it('requires an explicit target and never falls back to an unsigned build', () =
 	expect(buildPlan(['fire', '--unsigned'], placeholder).unsigned).toBe(true);
 });
 
+it('builds the home APK for one architecture, streaming from the home server and never from the published copy', () => {
+	const home = { OREMUS_HOME_MEDIA_URL: 'http://oremus.example:8075' };
+	const plan = buildPlan(['home'], home);
+	expect(plan).toMatchObject({ target: 'home', unsigned: false, architectures: 'armeabi-v7a', stage: '--home', base: home.OREMUS_HOME_MEDIA_URL, cleartext: true,
+		task: ':app:assembleRelease' });
+	expect(plan.output).toContain('/home/oremus-home.apk');
+	expect(buildPlan(['home', '--abi=arm64-v8a'], home).output).toContain('/home/oremus-home-arm64-v8a.apk');
+	expect(buildPlan(['home', '--unsigned'], home).output).toContain('/unsigned/oremus-home-unsigned.apk');
+	expect(buildPlan(['home'], { OREMUS_HOME_MEDIA_URL: 'https://oremus.example' }).cleartext).toBe(false);
+	expect(() => buildPlan(['home'], {})).toThrow('OREMUS_HOME_MEDIA_URL');
+	expect(() => buildPlan(['home'], { OREMUS_HOME_MEDIA_URL: 'http://oremus.example:8075/' })).toThrow('OREMUS_HOME_MEDIA_URL');
+	expect(() => buildPlan(['home'], { ...home, OREMUS_CONTENT_URL: settings.OREMUS_CONTENT_URL })).toThrow('unset OREMUS_CONTENT_URL');
+	for (const args of [['home', '--abi=x86'], ['home', '--abi=arm64-v8a', '--abi=arm64-v8a'], ['play', '--abi=arm64-v8a', '--unsigned']]) {
+		expect(() => buildPlan(args, home)).toThrow('Usage');
+	}
+	expect(buildPlan(['fire', '--unsigned'], {}).architectures).toBe('armeabi-v7a');
+	expect(buildPlan(['fire', '--unsigned', '--abi=arm64-v8a'], {}).output).toContain('/unsigned/oremus-fire-arm64-v8a-unsigned.apk');
+	expect(buildPlan(['play', '--unsigned'], {}).architectures).toBe('armeabi-v7a,arm64-v8a,x86,x86_64');
+});
+
 it.each([['play', 'bundleRelease', 'aab'], ['fire', 'assembleRelease', 'apk']])('separates unsigned and signed %s outputs', (target, task, extension) => {
 	const local = buildPlan([target, '--unsigned'], {});
 	const store = buildPlan([target], settings);
@@ -88,4 +108,18 @@ it('retains the TV launcher and updates required features on repeat prebuilds ac
 		merged['uses-permission'].push(named('android.permission.RECORD_AUDIO'));
 		expect(() => verifyManifest(merged, target)).toThrow('RECORD_AUDIO');
 	}
+	vi.stubEnv('OREMUS_ANDROID_TARGET', 'home');
+	vi.stubEnv('OREMUS_HOME_MEDIA_URL', 'http://oremus.example:8075');
+	await runMod('manifest', { manifest });
+	const home = structuredClone(manifest);
+	home.application[0].activity[0].$['android:name'] = `${manifest.$.package}.MainActivity`;
+	home['uses-permission'] = home['uses-permission'].filter(permission => permission.$['tools:node'] !== 'remove');
+	expect(home.application[0].$['android:networkSecurityConfig']).toBe('@xml/oremus_home_network');
+	expect(() => verifyManifest(home, 'home', true)).not.toThrow();
+	expect(() => verifyManifest(home, 'home', false)).toThrow('plain HTTP');
+	expect(() => verifyManifest({ ...home, application: [{ ...home.application[0], $: { ...home.application[0].$, 'android:usesCleartextTraffic': 'true' } }] }, 'home', true))
+		.toThrow('plain HTTP');
+	vi.stubEnv('OREMUS_ANDROID_TARGET', 'play');
+	await runMod('manifest', { manifest });
+	expect(manifest.application[0].$['android:networkSecurityConfig']).toBeUndefined();
 });

@@ -100,7 +100,7 @@ test.describe('Prayers', () => {
 		await page.getByRole('button', { name: 'Latin' }).click();
 		await expect(page.getByText('Ángelus Dómini nuntiávit Maríæ', { exact: false })).toBeVisible();
 		await expect(stop).toBeVisible();
-		expect(await page.locator('audio[src$="angelus-bells.mp3"]').evaluate((a: HTMLAudioElement) => a.paused)).toBe(false);
+		expect(await page.locator('audio[src$="angelus-bells.m4a"]').evaluate((a: HTMLAudioElement) => a.paused)).toBe(false);
 		// Any other sound starting stops them, so the chant and the bells never play together.
 		await page.evaluate(() => {
 			const other = document.createElement('audio');

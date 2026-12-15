@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PUBLIC_CHANT } from '../../content/src/chant';
 
 const SUNG_CUES: typeof import('../../content/src/sung-rosary.json') = createRequire(import.meta.url)('../../content/src/sung-rosary.json');
+const GREGORIAN_CUES: typeof import('../../content/src/gregorian-rosary.json') = createRequire(import.meta.url)('../../content/src/gregorian-rosary.json');
 const noon = '2026-12-11T12:00:00-08:00';
 
 async function gospel(page: Page) {
@@ -103,7 +104,7 @@ test('every public chant plays and stops', async ({ page }) => {
 	await page.getByRole('button', { name: /Sacred chant/ }).click();
 	const dialog = page.getByRole('dialog');
 	const audio = page.locator('audio[data-chant-player]');
-	expect(PUBLIC_CHANT.tracks).toHaveLength(15);
+	expect(PUBLIC_CHANT.tracks).toHaveLength(17);
 	for (const track of PUBLIC_CHANT.tracks) {
 		await dialog.getByText(track.label, { exact: true }).click();
 		await expect.poll(() => audio.evaluate((player: HTMLAudioElement, file) =>
@@ -113,18 +114,23 @@ test('every public chant plays and stops', async ({ page }) => {
 	await expect(audio).toHaveJSProperty('paused', true);
 });
 
-test('the three sung Latin Rosaries seek to the last decade and closing prayers', async ({ page }) => {
-	for (const [set, cues] of Object.entries(SUNG_CUES)) {
+test('the sung Latin Rosaries seek to the last decade and closing prayers', async ({ page }) => {
+	const rosaries = [
+		...Object.entries(SUNG_CUES).map(([set, cues]) => ({ set, cues, voice: 'verbum-gloriae', file: `rosary-${set}` })),
+		{ set: 'joyful', cues: GREGORIAN_CUES.joyful, voice: 'gregorian', file: 'rosary-gregorian' }
+	];
+	for (const { set, cues, voice, file } of rosaries) {
 		await page.goto(`/rosary?date=2026-12-11&set=${set}`);
+		await page.getByRole('combobox', { name: 'Recording' }).selectOption(voice);
 		const audio = page.locator('main audio');
-		await expect(audio).toHaveAttribute('src', `/media/sounds/rosary-${set}.mp3`);
+		await expect(audio).toHaveAttribute('src', `/media/sounds/${file}.m4a`);
 		await audio.evaluate((player: HTMLAudioElement) => player.play());
 		await expect.poll(() => audio.evaluate((player: HTMLAudioElement) => player.currentTime)).toBeGreaterThan(0.1);
 		expect(await audio.evaluate((player: HTMLAudioElement) => player.duration)).toBeCloseTo(cues.duration, 0);
-		await audio.evaluate((player: HTMLAudioElement, time) => { player.currentTime = time; }, cues.steps['m5:hm10'][0] + 1);
+		await audio.evaluate((player: HTMLAudioElement, time) => { player.currentTime = time; }, cues.steps['m5:hm10'][0]! + 1);
 		await expect(page.locator('#mystery-5')).toBeVisible();
 		await expect(page.getByRole('status')).toHaveText('Hail Mary 10 of 10');
-		await audio.evaluate((player: HTMLAudioElement, time) => { player.currentTime = time; }, cues.steps['c:prayer'][0] + 1);
+		await audio.evaluate((player: HTMLAudioElement, time) => { player.currentTime = time; }, cues.steps['c:prayer'][0]! + 1);
 		await expect(page.locator('#salve')).toBeVisible();
 		await expect(page.getByRole('status')).toHaveText('Closing Prayer');
 	}
