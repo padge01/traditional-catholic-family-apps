@@ -186,7 +186,7 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	const active: FamilyPrayer | null = activeIdx >= 0 ? visiblePrayers[activeIdx] : null;
 
 	const reading = active && prayerReading(active, lang);
-	const note = reading?.irish ? `Irish form · ${reading.irish.citation} · Old spelling` : reading?.notice ?? active?.note;
+	const note = reading?.irish ? reading.irish.credit.text : reading?.notice ?? active?.note;
 	const reservedRows = active ? (active.seasonNote ? 1 : 0) + (note && note.length > 80 ? 1 : 0) + (active.sound ? 1 : 0) : 0;
 	const text = reading?.text;
 	const pages = useMemo(

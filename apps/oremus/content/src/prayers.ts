@@ -1,13 +1,13 @@
 /**
- * Traditional Catholic family prayers from approved books, with Irish forms where sourced.
+ * Traditional Catholic family prayers from approved books, each with its Irish (./irish-texts.ts).
  * Prayers shared with the end of the Rosary (Angelus, Regina Caeli, St. Michael, St. Joseph) read their texts from
  * `./rosary/after-texts.ts` so there is one source of truth.
  */
-import { IRISH_PRAYERS, type IrishPrayer } from './irish-prayers.ts';
+import { irishPrayer, irishProse, type IrishCredit, type IrishKey, type IrishPrayer } from './irish-prayers.ts';
 import { asText } from './rosary/after.ts';
 import { AFTER_ROSARY } from './rosary/after-texts.ts';
 
-export { IRISH_PRAYERS, type IrishPrayer };
+export type { IrishCredit, IrishPrayer };
 
 export type PrayerCategory = 'daily' | 'marian' | 'eucharistic' | 'devotions';
 export type PrayerLanguage = 'en' | 'la' | 'ga';
@@ -76,10 +76,9 @@ export const PRAYER_CATEGORIES: { id: 'all' | PrayerCategory; label: string }[] 
 	{ id: 'devotions', label: 'Saints & Devotions' }
 ];
 
-export const FAMILY_PRAYERS: FamilyPrayer[] = [
+const PRAYERS: Omit<FamilyPrayer, 'ga'>[] = [
 	{
 		id: 'guardian-angel',
-		ga: IRISH_PRAYERS.guardianAngel,
 		title: 'Guardian Angel',
 		when: 'Morning & Bedtime',
 		category: 'daily',
@@ -93,7 +92,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'morning-offering',
-		ga: IRISH_PRAYERS.morningOffering,
 		title: 'Morning Offering',
 		when: 'Waking Up',
 		category: 'daily',
@@ -107,7 +105,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'hail-mary',
-		ga: IRISH_PRAYERS.hailMary,
 		title: 'Hail Mary',
 		when: 'Anytime',
 		category: 'marian',
@@ -121,7 +118,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'our-father',
-		ga: IRISH_PRAYERS.ourFather,
 		title: 'Our Father',
 		when: 'Anytime',
 		category: 'daily',
@@ -135,7 +131,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'grace',
-		ga: IRISH_PRAYERS.grace,
 		title: 'Grace Before Meals',
 		when: 'At the Table',
 		category: 'daily',
@@ -149,7 +144,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'grace-after',
-		ga: IRISH_PRAYERS.graceAfter,
 		title: 'Grace After Meals',
 		when: 'After Eating',
 		category: 'daily',
@@ -163,7 +157,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'angelus',
-		ga: IRISH_PRAYERS.angelus,
 		title: 'The Angelus',
 		when: 'Morning · Noon · Evening',
 		category: 'marian',
@@ -179,7 +172,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'salve-regina',
-		ga: IRISH_PRAYERS.salveRegina,
 		title: 'Salve Regina',
 		when: 'Night & After Rosary',
 		category: 'marian',
@@ -206,7 +198,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'sub-tuum',
-		ga: IRISH_PRAYERS.subTuum,
 		title: 'Sub Tuum Praesidium',
 		when: 'Oldest Marian Prayer',
 		category: 'marian',
@@ -298,7 +289,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'act-of-contrition',
-		ga: IRISH_PRAYERS.contrition,
 		title: 'Act of Contrition',
 		when: 'Night & Before Confession',
 		category: 'daily',
@@ -312,7 +302,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'acts-of-virtues',
-		ga: IRISH_PRAYERS.virtues,
 		title: 'Faith, Hope & Charity',
 		when: 'Morning & Evening',
 		category: 'daily',
@@ -339,7 +328,6 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 	},
 	{
 		id: 'bedtime',
-		ga: IRISH_PRAYERS.bedtime,
 		title: 'Night Prayer',
 		when: 'Bedtime',
 		category: 'daily',
@@ -352,6 +340,33 @@ export const FAMILY_PRAYERS: FamilyPrayer[] = [
 		la: 'In manus tuas, Dómine,\ncomméndo spíritum meum.\nCustódi nos, Dómine, ut pupíllam óculi;\nsub umbra alárum tuárum prótege nos.\n\nJesu, María, Joseph, vobis cor et ánimam meam dono.\nAmen.'
 	}
 ];
+
+/** Each prayer's Irish: its own lines in ./irish-texts.ts, or the Irish of the same prayer said after the Rosary. */
+const lined = (key: IrishKey) => (p: Omit<FamilyPrayer, 'ga'>) => irishPrayer(key, irishProse(key, p.en));
+const IRISH: Record<string, (p: Omit<FamilyPrayer, 'ga'>) => IrishPrayer> = {
+	'guardian-angel': lined('guardian-angel-family-prayers-page'),
+	'morning-offering': lined('morning-offering-family-prayers-page'),
+	'hail-mary': lined('hail-mary-family-prayers-page'),
+	'our-father': lined('our-father-family-prayers-page'),
+	grace: lined('grace-before-meals-family-prayers-page'),
+	'grace-after': lined('grace-after-meals-family-prayers-page'),
+	angelus: () => irishPrayer('the-angelus', asText(AFTER_ROSARY.angelus, 'ga')),
+	'salve-regina': lined('salve-regina-family-prayers-page'),
+	memorare: lined('the-memorare-family-prayers-page'),
+	'sub-tuum': lined('sub-tuum-praesidium-family-prayers-page'),
+	'alma-redemptoris': lined('alma-redemptoris-mater-family-prayers-page'),
+	'st-michael': () => irishPrayer('st-michael-the-archangel', AFTER_ROSARY.stMichael.ga),
+	'st-joseph': () => irishPrayer('prayer-to-st-joseph', AFTER_ROSARY.stJoseph.map((p) => p.ga).join('\n\n')),
+	'come-holy-ghost': lined('come-holy-ghost-family-prayers-page'),
+	'anima-christi': lined('anima-christi-family-prayers-page'),
+	'spiritual-communion': lined('spiritual-communion-family-prayers-page'),
+	'act-of-contrition': lined('act-of-contrition-family-prayers-page'),
+	'acts-of-virtues': lined('faith-hope-charity-family-prayers-page'),
+	'eternal-rest': lined('eternal-rest-family-prayers-page'),
+	bedtime: lined('night-prayer-family-prayers-page')
+};
+
+export const FAMILY_PRAYERS: FamilyPrayer[] = PRAYERS.map((p) => ({ ...p, ga: IRISH[p.id](p) }));
 
 /** In Eastertide the Regina Caeli replaces the Angelus. Words are shared with the prayers after the Rosary. */
 export const REGINA_CAELI: FamilyPrayer = {
@@ -368,7 +383,8 @@ export const REGINA_CAELI: FamilyPrayer = {
 	note: 'In Eastertide we rejoice with Our Lady, because her Son is risen.',
 	sound: ANGELUS_BELLS,
 	en: asText(AFTER_ROSARY.reginaCaeli, 'en'),
-	la: asText(AFTER_ROSARY.reginaCaeli, 'la')
+	la: asText(AFTER_ROSARY.reginaCaeli, 'la'),
+	ga: irishPrayer('regina-caeli', asText(AFTER_ROSARY.reginaCaeli, 'ga'))
 };
 
 const EASTERTIDE = new Set(['paschatis', 'ascensionis', 'pentecostes']);
@@ -396,7 +412,7 @@ export type PrayerLine =
 	| { kind: 'label'; text: string }
 	| { kind: 'text'; text: string };
 
-const LABEL_RE = /^(Act of [^:]+:|Actus [^:]+:|Gníomh (Creidimh|Dóchais|Gradh)\.|Let us pray\.|Orémus\.|An Ghuídhe\.)$/;
+const LABEL_RE = /^(Act of [^:]+:|Actus [^:]+:|Gníomh (Creidimh|Dóchais|Carthanachta):|Let us pray\.|Orémus\.|Guímis\.)$/;
 
 /**
  * Parses a prayer into stanzas of typed lines (`℣.` versicle, `℟.` response, rubric label, or regular text)

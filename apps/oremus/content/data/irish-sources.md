@@ -1,33 +1,64 @@
-# Irish family prayers
+# Irish prayers
 
-The source is the Cloyne catechism *An Teagasg Críosdaidhe* (Dublin: Brún agus Ó Nualláin, 1920).
-The [approval and preface](https://archive.org/details/teagasgcrosdai00ca/page/n5) give the nihil obstat and
-the Archbishop of Dublin’s *Imprimi potest* of 19 October 1920. The preface credits Canon Schmiddy with the
-original catechism and Canon Peter O’Leary (Peadar Ua Laoghaire, 1839–1920) with revisions and additional prayers.
-The 1920 publication is in the public domain in the United States; for Ireland, both authors died more than
-70 years ago. No scan images or modern translations are included.
+Every prayer Oremus offers in Irish (Gaeilge) is in [irish-texts.ts](../src/irish-texts.ts), line for line beside the
+English it is said for, with each line marked by where it comes from. The Rosary, every prayer after it, and all 20
+prayers of the prayer book are in Irish.
 
-These are Irish forms of the prayers, not line-by-line translations of the English or Latin. In particular, the
-morning offering and guardian angel prayer differ, and the acts are the short forms. The transcription retains
-the old spelling, using `h` for the Gaelic type’s dot of lenition, reflowing lines and rendering `⁊c.` as `etc.`
-The Rosary divides the text into responses in chapel order. The printed book’s approval applies to the source,
-not to the app or its transcription.
+- **Printed Irish comes first.** Where a printed Irish form was found it is used, even where it says a little more or
+  less than the English: the acts of faith, hope and charity are the bishops’ long forms, the morning offering and
+  the guardian angel prayer are the Irish ones, and the Memorare says “Mother of the Only Son” for “Mother of the Word
+  Incarnate”.
+- **Older books are put into modern spelling.** Gaelic type’s dot becomes `h`, and old spellings take their standard
+  forms (`Ṫiġearna` → `Tiarna`, `shaothruigh` → `shaothraigh`). Only the spelling changes, never the words.
+- **Our own wording fills the gaps.** Where no printed Irish was found the Irish is our own, and the app says so under
+  the prayer.
 
-The readings below were checked against the printed pages and a [second copy](https://archive.org/details/teagasgcrosdaie00uaca/page/n3)
-of the same edition (add one to the printed page number in that copy, three in the main scan).
+## Prayer by prayer
 
-- [p. 3](https://archive.org/details/teagasgcrosdai00ca/page/n6): Sign of the Cross (`I n-Ainim`), Our Father, Hail Mary and beginning of the Apostles’ Creed (`d’aiseírig`).
-- [p. 4](https://archive.org/details/teagasgcrosdai00ca/page/n7): rest of the Apostles’ Creed (`i n-aiseirghe`) and Glory Be.
-- [p. 39](https://archive.org/details/teagasgcrosdai00ca/page/n42): Angelus through its collect (`An Ghuídhe.`, `a Thíghearna` but `ár dTighearna`), followed by the prayer for divine assistance (`suaineas`), a separate step in the Rosary.
-- [p. 40](https://archive.org/details/teagasgcrosdai00ca/page/n43): Salve Regina, then the versicle and response used at the Rosary closing. The response reads `Ionas` and includes `toradh`, unlike the Angelus on p. 39. Short acts of contrition, faith and hope follow.
-- [p. 41](https://archive.org/details/teagasgcrosdai00ca/page/n44): charity, morning offering, guardian angel, grace before and after meals. The unusual `Mhuair` in the last grace is retained.
-- [p. 42](https://archive.org/details/teagasgcrosdai00ca/page/n45): Night Prayer is the five petitions under `Le linn dul a codladh dhuit, abair.` before the rule. The third prints `dibh í`, unlike `díbh` in the first. There is no final Amen. Sub tuum praesidium follows under the litany heading.
+The Rosary:
 
-## Limits of the evidence
+| Prayer | Irish from |
+| --- | --- |
+| Sign of the Cross, Apostles’ Creed, Our Father | The Order of Mass of the Irish Missal (2017), as [Cumann na Sagart prints it](https://www.cumannnasagart.ie/na-sacraiminti/sacraimint-na-heocairiste/an-eocairist/). The Creed’s `Ógh` takes its missing accent; the Our Father takes the Amen the Rosary says. |
+| Hail Mary, Hail Holy Queen | The Irish bishops’ [*Muire: Teaglaim Téacsanna Gaeilge don Urnaí agus don Mhachnamh* (2024)](https://www.catholicbishops.ie/wp-content/uploads/2024/09/Muire-Teaglaim-Teacsanna-Gaeilge-don-Urna%EF%BF%BD-agus-don-Mhachnamh-8-9-2024.pdf). |
+| Glory Be | [Cumann na Sagart](https://www.cumannnasagart.ie/). |
+| O my Jesus (Fatima prayer) | Vicipéid, the Irish Wikipedia. |
+| The mysteries’ names and announcements | Our own wording. |
+| The versicle and prayer at the end | The versicle is the bishops’ *Muire* (2024); the prayer is the Raphoe diocese’s [*Paidreacha as Gaeilge*](https://www.raphoediocese.ie/pastoral/paidreacha-as-gaeilge/), respelled. |
 
-The Salve response ends at the rule on p. 40; the Rosary collect is not there. The Marian litany continues
-on [pp. 43–44](https://archive.org/details/teagasgcrosdai00ca/page/n46) before the vocabulary. It does not
-match the full set of invocations used in Oremus, so it was not substituted. The petitions for the departed
-on pp. 39 and 41 are not the complete Requiem. No approved public-domain Irish text was verified here for
-the remaining prayers, including the Fatima prayer, Rosary collect or Regina Caeli. A [prayer book from 1890](https://archive.org/details/leabharurnuighen00nual/page/n4)
-has a dedication to an archbishop, but ecclesiastical approval was not established; no text was taken from it.
+After the Rosary:
+
+| Prayer | Irish from |
+| --- | --- |
+| How every litany opens | Fr Peadar Ua Laoghaire’s catechism *An Teagasg Críosdaidhe* (1920), [p. 42](https://archive.org/details/teagasgcrosdai00ca/page/n45). |
+| Litany of Our Lady | The same catechism, [pp. 42–44](https://archive.org/details/teagasgcrosdai00ca/page/n46). Three later titles (Mother of good counsel, Queen assumed into heaven, Queen of peace) come from [*An Choróin Mhuire Naofa* (1979)](https://archive.org/details/choroinmhuirenao0000escr), read only in excerpts. The versicle, “Let us pray” and the prayer after it are our own wording. |
+| Lamb of God, at the end of every litany | The same catechism, [p. 44](https://archive.org/details/teagasgcrosdai00ca/page/n47). |
+| Litanies of St Joseph, the Sacred Heart and the Precious Blood | Our own wording. |
+| St Michael | The bishops’ prayers after Low Mass, *The Furrow* 8:11 (November 1957), [p. 736](https://archive.org/details/sim_furrow-ie_1957-11_8_11/page/n54). |
+| Prayer to St Joseph | The Raphoe diocese’s [*Paidreacha as Gaeilge*](https://www.raphoediocese.ie/pastoral/paidreacha-as-gaeilge/). |
+| O Lord, grant us priests | Our own wording. |
+| Angelus | The bishops’ *Muire* (2024). |
+| Regina Caeli, and “May the divine assistance” | The bishops’ *Na Paidreacha Coitianta*, *The Furrow* 6:3 (March 1955), [p. 186](https://archive.org/details/sim_furrow-ie_1955-03_6_3/page/n57); the Sign of the Cross after the divine assistance is from p. 182 of the same. |
+
+The prayer book (the Hail Mary, Our Father, Salve Regina, Angelus, St Michael and St Joseph are the texts above):
+
+| Prayer | Irish from |
+| --- | --- |
+| Morning offering | *Na Paidreacha Coitianta* (1955), [p. 187](https://archive.org/details/sim_furrow-ie_1955-03_6_3/page/n58) and [p. 188](https://archive.org/details/sim_furrow-ie_1955-03_6_3/page/n59). |
+| Guardian angel | *Na Paidreacha Coitianta* (1955). The same rhymed words are in current parish prayer sheets. |
+| Grace before and after meals | *Na Paidreacha Coitianta* (1955), [p. 187](https://archive.org/details/sim_furrow-ie_1955-03_6_3/page/n58). |
+| Memorare | The bishops’ *Muire* (2024). |
+| Sub tuum praesidium | The 1920 catechism, [p. 42](https://archive.org/details/teagasgcrosdai00ca/page/n45). |
+| Alma Redemptoris Mater | An tAthair Colmcille’s [*Urnaí na hOíche* (1974)](https://archive.org/details/urnainahoiche0000tath), read only in excerpts. |
+| Come, Holy Ghost | The first lines are the Veritas prayer book [*Let us pray* (2004)](https://archive.org/details/letusprayprayerb0000unse), read only in excerpts; the rest is our own wording. |
+| Anima Christi, Spiritual Communion | Our own wording. |
+| Act of contrition | *Na Paidreacha Coitianta* (1955), [p. 183](https://archive.org/details/sim_furrow-ie_1955-03_6_3/page/n54). |
+| Acts of faith, hope and charity | *Na Paidreacha Coitianta* (1955), [pp. 183–184](https://archive.org/details/sim_furrow-ie_1955-03_6_3/page/n54). |
+| Eternal rest | The last line is *Na Paidreacha Coitianta* (1955), [p. 186](https://archive.org/details/sim_furrow-ie_1955-03_6_3/page/n57); the rest is our own wording. |
+| Night prayer | “Into Thy hands” is the 1920 catechism, [p. 42](https://archive.org/details/teagasgcrosdai00ca/page/n45); the Jesus, Mary and Joseph line is *Na Paidreacha Coitianta* (1955), [p. 188](https://archive.org/details/sim_furrow-ie_1955-03_6_3/page/n59); the two lines between are our own wording. |
+
+## Permission
+
+The 1920 catechism is in the public domain: its authors died more than 70 years ago. Permission to reproduce the
+Irish from the later books and sites above has not been recorded here, and Vicipéid’s text is shared under its
+Creative Commons licence, which asks for credit.

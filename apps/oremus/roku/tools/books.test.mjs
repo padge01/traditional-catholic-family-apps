@@ -47,11 +47,11 @@ test('every calendar tile, opening day, meditation and seasonal book follows the
 		checked.add(day.ending);
 		const prayers = book(day.prayerBook);
 		assert.deepEqual(prayers.map(entry => entry.en), prayersForSeason(day.season).map(prayer => prayer.en));
-		assert.equal(prayers.filter(entry => entry.ga).length, isEastertide(day.season) ? 11 : 12);
+		assert.ok(prayers.every(entry => entry.en && entry.ga));
 		const { steps } = buildRosaryPlan(Number(day.date.slice(5, 7)), isEastertide(day.season));
 		const ending = book(day.ending);
 		assert.deepEqual(ending.map(entry => entry.title), steps.filter(step => !step.cueId).map(step => step.label));
-		assert.ok(ending.every(entry => entry.en && entry.la));
+		assert.ok(ending.every(entry => entry.en && entry.la && entry.ga));
 	}
 });
 
@@ -82,7 +82,8 @@ test('the Roku package includes every preview but no audio, and only connected b
 	for (const { id } of config.sets) {
 		const entries = book(id);
 		assert.equal(entries.filter(entry => entry.intro).length, 5);
-		assert.ok(entries.filter(entry => entry.intro).every(entry => entry.ga.includes('English included.')));
+		assert.ok(entries.every(entry => entry.en && entry.la && entry.ga));
+		assert.ok(entries.filter(entry => entry.intro).every(entry => /^An (Chéad|Dara|Tríú|Ceathrú|Cúigiú) Rúndiamhair/.test(entry.ga)));
 		assert.equal(entries[0].en.match(/^V\. /gm).length, 1);
 		assert.equal(entries.length, 68);
 		assert.deepEqual(entries.map(entry => entry.at), steps.map(step => config.base ? cues[id].steps[step.cueId][0] : undefined));
@@ -128,7 +129,7 @@ test('BrightScript opens the local books and matches all Christmas forms and eig
 		{ encoding: 'utf8', maxBuffer: 4_000_000 }).trim().split('\n');
 	assert.equal(output.shift(), 'No verified Mass is linked to this date.');
 	assert.match(output.shift(), /connected edition/);
-	assert.match(output.shift(), /^I n-Ainim an Athar/);
+	assert.match(output.shift(), /^In ainm an Athar agus an Mhic/);
 	assert.equal(output.shift(), 'Divine assistance');
 	assert.deepEqual(output.splice(0, 2), ['1', '2']);
 	const text = () => output.shift().replaceAll('\x1e', '\n');

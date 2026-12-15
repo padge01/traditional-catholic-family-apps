@@ -4,6 +4,7 @@
  * Each bead step carries its canonical `cueId` so recordings with timestamp cues auto-advance and seek cleanly.
  */
 import { rosaryParts, type AfterPrayer, type RosaryPart } from '@oremus/content/rosary';
+import { paginateLitany } from './pagination.ts';
 
 export type RosaryStep =
 	| { kind: 'opening-creed'; partId: 'opening'; partIndex: number; label: string; cueId: 'o:sign' }
@@ -91,7 +92,7 @@ export function buildRosaryPlan(month: number, eastertide: boolean): RosaryPlan 
 		}
 
 		if ('prayer' in part) {
-			const totalPages = part.prayer.litany ? 3 : Math.max(1, part.prayer.pages.length);
+			const totalPages = part.prayer.litany ? paginateLitany(part.prayer.litany).length : Math.max(1, part.prayer.pages.length);
 			for (let pageIndex = 0; pageIndex < totalPages; pageIndex++) {
 				steps.push({
 					kind: 'after-page',

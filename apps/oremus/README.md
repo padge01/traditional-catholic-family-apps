@@ -13,8 +13,8 @@ Traditional Catholic family prayer for each day of the 1962 calendar, from 2026 
 
 The installable website (`web/`) and the native app targeting Android TV, Fire OS and Apple TV ([TV guide](tv/README.md))
 read the same content (`content/`). Mass and Office are in Latin and English, with a side-by-side option on the web.
-Prayers and Rosary also offer [selected Irish texts](content/data/irish-sources.md). Unavailable Irish texts remain
-in English. The prayer book has 12 of 20 entries in Irish (11 in Eastertide, when the Regina Caeli replaces the Angelus).
+Prayers and Rosary also offer [Irish](content/data/irish-sources.md): all 20 prayer-book entries in every season (the
+Regina Caeli too, in Eastertide), and the whole Rosary with every prayer after it. Meditations and notes stay in English.
 
 All 5,479 days have stories, pictures and all eight hours of the Roman Office. Each hour shows its own title, which
 can differ from the US calendar. Every day's Mass includes a Gospel or Passion. On 55 days the missal engine gives

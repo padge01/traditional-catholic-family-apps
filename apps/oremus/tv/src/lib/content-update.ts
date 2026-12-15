@@ -21,7 +21,10 @@ const text = v.pipe(v.string(), v.nonEmpty());
 const keys = [...FAMILY_PRAYERS, REGINA_CAELI].map(prayerTextKey);
 const PrayerBook = v.record(v.picklist(keys), v.strictObject({
 	en: text, la: text,
-	ga: v.optional(v.strictObject({ text, citation: text, scan: v.pipe(text, v.url(), v.startsWith('https://')) }))
+	ga: v.optional(v.strictObject({
+		text,
+		credit: v.strictObject({ text, name: v.optional(text), url: v.optional(v.pipe(text, v.url(), v.startsWith('https://'))) })
+	}))
 }));
 
 export interface Edition {

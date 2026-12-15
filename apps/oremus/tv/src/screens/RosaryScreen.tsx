@@ -3,10 +3,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
 import {
+	IRISH_ROSARY_NOTE,
 	LAMB_OF_GOD,
+	LET_US_PRAY,
 	LITANY_OPENING,
-	irishAfterPages,
 	rosaryPrayer,
+	setName,
 	type RosaryPrayerLine,
 	type RosaryLanguage,
 	ROSARY_SETS,
@@ -15,7 +17,6 @@ import {
 	meditationFor,
 	type Bi,
 	type Block,
-	type Lang,
 	type Litany,
 	type RosarySetId
 } from '@oremus/content/rosary';
@@ -45,11 +46,12 @@ import { ToggleGroup } from '../components/ui/toggle-group';
 import { rosaryMediaUri } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
-import { paginateLitany } from '../pagination';
+import { LITANY_TYPE, closingType, litanyColumns, paginateLitany } from '../pagination';
 import { buildRosaryPlan, nextStepLabel, type RosaryStep } from '../rosary-steps';
 import type { Day } from '@oremus/content/schema';
 import type { Mode } from '../theme';
 
+type Lang = keyof Bi;
 const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth'] as const;
 const MARK = { V: '℣.', R: '℟.', all: '' } as const;
 
@@ -140,28 +142,29 @@ function LitanyPageView({ litany, pageIndex, lang }: { litany: Litany; pageIndex
 	const page = pages[Math.min(pageIndex, pages.length - 1)];
 
 	if (page.kind === 'closing') {
+		const type = closingType(litany, lang).text;
 		return (
 			<View className="gap-3.5">
 				<View className="gap-1.5">
 					{LAMB_OF_GOD.resps.map((resp, i) => (
-						<Text key={i} className="text-[20px] leading-[28px] text-foreground">
+						<Text key={i} className={cn('text-foreground', type)}>
 							{LAMB_OF_GOD.call[lang]} <Text className="text-rubric">{resp[lang]}</Text>
 						</Text>
 					))}
 				</View>
 				<Separator />
 				<View className="gap-1.5">
-					<Text className="text-[20px] leading-[28px] text-foreground">
+					<Text className={cn('text-foreground', type)}>
 						<Text className="text-rubric">℣. </Text>
 						{litany.versicle.v[lang]}
 					</Text>
-					<Text className="text-[20px] leading-[28px] text-foreground">
+					<Text className={cn('text-foreground', type)}>
 						<Text className="text-rubric">℟. </Text>
 						{litany.versicle.r[lang]}
 					</Text>
 				</View>
-				<Text className="text-[20px] leading-[29px] text-foreground">
-					<Text className="text-rubric">{lang === 'la' ? 'Orémus. ' : 'Let us pray. '}</Text>
+				<Text className={cn('text-foreground', type)}>
+					<Text className="text-rubric">{LET_US_PRAY[lang]} </Text>
 					{litany.collect[lang]}
 				</Text>
 			</View>
@@ -169,8 +172,7 @@ function LitanyPageView({ litany, pageIndex, lang }: { litany: Litany; pageIndex
 	}
 
 	const rows: { call: Bi; resp?: Bi }[] = page.includeOpening ? [...LITANY_OPENING, ...page.items] : page.items;
-	const perCol = Math.ceil(rows.length / page.columns);
-	const cols = Array.from({ length: page.columns }, (_, c) => rows.slice(c * perCol, (c + 1) * perCol));
+	const cols = litanyColumns(rows, page.columns, lang);
 
 	return (
 		<View className="flex-row gap-4">
@@ -181,7 +183,7 @@ function LitanyPageView({ litany, pageIndex, lang }: { litany: Litany; pageIndex
 							key={ri}
 							className={cn(
 								'text-foreground',
-								page.columns === 3 ? 'text-[16px] leading-[21px]' : 'text-[17px] leading-[22px]'
+								LITANY_TYPE[page.columns].text
 							)}
 						>
 							{r.call[lang]}
@@ -324,7 +326,6 @@ export function RosaryScreen({
 	const [userSetId, setUserSetId] = useState<RosarySetId | null>(null);
 	const setId = userSetId ?? initialSet;
 	const [language, setLang] = useState<RosaryLanguage>('en');
-	const lang = language === 'ga' ? 'en' : language;
 	const [stepIndex, setStepIndex] = useState(0);
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [audioCatalog, setAudioCatalog] = useState<RosaryAudioCatalog | null>(null);
@@ -379,7 +380,6 @@ export function RosaryScreen({
 	const plan = useMemo(() => buildRosaryPlan(month, eastertide), [month, eastertide]);
 	const clampedStepIndex = Math.min(stepIndex, plan.steps.length - 1);
 	const step = plan.steps[clampedStepIndex];
-	const irishPage = step.kind === 'after-page' && language === 'ga' && irishAfterPages(step.prayer.id)?.[step.pageIndex];
 	const part = plan.parts[step.partIndex];
 	const set = ROSARY_SETS[setId];
 	const script = useMemo(() => buildScript(set), [set]);
@@ -512,7 +512,7 @@ export function RosaryScreen({
 							<SpatialNavigationView direction="horizontal">
 								<View className="h-[42px] flex-row items-center justify-between gap-4">
 									<Text numberOfLines={1} className="shrink font-heading text-[26px] leading-[30px] text-rubric">
-										{set.name}
+										{setName(set, language)}
 									</Text>
 									<Button
 										variant="outline"
@@ -520,7 +520,7 @@ export function RosaryScreen({
 										onPress={() => setMenuOpen(true)}
 										accessibilityLabel="Order and Options"
 									>
-										<Text className="text-[17px] text-foreground">Order & Options · {language === 'ga' ? 'GA / EN' : language.toUpperCase()}</Text>
+										<Text className="text-[17px] text-foreground">Order & Options · {language.toUpperCase()}</Text>
 									</Button>
 								</View>
 							</SpatialNavigationView>
@@ -574,9 +574,7 @@ export function RosaryScreen({
 								const m = set.mysteries[i];
 								const announce = script.find((s) => s.id === `m${i + 1}:of`)!.lines[0];
 								const heading =
-									lang === 'la'
-										? announce.la
-										: `The ${ORDINALS[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}`;
+									language === 'en' ? `The ${ORDINALS[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}` : announce[language];
 
 								return (
 									<View className="gap-3.5">
@@ -651,18 +649,16 @@ export function RosaryScreen({
 								<View className="gap-3">
 									<View className="gap-0.5">
 										<Text className="font-heading text-[34px] text-foreground">
-											{step.prayer.litany ? step.prayer.litany.title[lang] : step.prayer.title}
+											{step.prayer.litany ? step.prayer.litany.title[language] : step.prayer.title}
 										</Text>
 										{step.note ? <Text className="text-[17px] text-rubric">{step.note}</Text> : null}
 									</View>
 
-									{irishPage ? (
-										<PrayerParagraphs lines={irishPage} sizeClass="text-[20px] leading-[28px]" />
-									) : step.prayer.litany ? (
-										<LitanyPageView litany={step.prayer.litany} pageIndex={step.pageIndex} lang={lang} />
+									{step.prayer.litany ? (
+										<LitanyPageView litany={step.prayer.litany} pageIndex={step.pageIndex} lang={language} />
 									) : (
 										<View className="gap-3">
-											<AfterPageView blocks={step.prayer.pages[step.pageIndex] ?? []} lang={lang} />
+											<AfterPageView blocks={step.prayer.pages[step.pageIndex] ?? []} lang={language} />
 										</View>
 									)}
 								</View>
@@ -751,7 +747,7 @@ export function RosaryScreen({
 								</View>
 							</SpatialNavigationView>
 
-							{language === 'ga' && <Text className="text-[17px] text-muted-foreground">Irish from An Teagasg Críosdaidhe (1920). Other prayers and meditations remain in English.</Text>}
+							{language === 'ga' && <Text className="text-[17px] leading-[25px] text-muted-foreground">{IRISH_ROSARY_NOTE}</Text>}
 							{audioCatalog && audioCatalog.voices.length > 0 && (
 								<SpatialNavigationView direction="horizontal">
 									<View className="w-full flex-row items-center gap-3 border-t border-border pt-3">

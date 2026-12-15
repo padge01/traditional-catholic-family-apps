@@ -1,44 +1,60 @@
 import { expect, test } from 'vitest';
-import { IRISH_PRAYERS } from '../irish-prayers.ts';
-import { irishAfterPages, rosaryPrayer } from './irish.ts';
-import { PRAYER_LINES, type PrayerId } from './script.ts';
+import { afterRosary } from './after.ts';
+import { LAMB_OF_GOD, LITANIES, LITANY_OPENING } from './after-texts.ts';
+import { rosaryPrayer, setName } from './irish.ts';
+import { ROSARY_SETS } from './mysteries.ts';
+import { PRAYER_LINES, buildScript, type PrayerId } from './script.ts';
 
-test('Irish responses preserve the catechism text and prayer roles', () => {
-	for (const id of ['ourFather', 'hailMary', 'salveRegina'] as const) {
-		expect(rosaryPrayer(id, 'ga').map(line => line.text).join(' ')).toBe(IRISH_PRAYERS[id].text.replace(/\s+/g, ' '));
+test('every Rosary prayer has its Irish, said by the same voices as the English', () => {
+	for (const id of Object.keys(PRAYER_LINES) as PrayerId[]) {
+		const irish = rosaryPrayer(id, 'ga');
+		expect(irish.map((line) => line.role), id).toEqual(rosaryPrayer(id, 'en').map((line) => line.role));
+		expect(irish.every((line) => line.language === 'ga' && line.text.length > 0), id).toBe(true);
 	}
-	for (const id of ['ourFather', 'hailMary', 'creed', 'gloryBe'] as const) {
-		expect(rosaryPrayer(id, 'ga').map(line => line.role)).toEqual(['V', 'R']);
-	}
-	expect(rosaryPrayer('sign', 'ga')[0]).toMatchObject({ language: 'ga', text: expect.stringContaining('I n-Ainim an Athar') });
-	expect(rosaryPrayer('creed', 'ga')[0].text).toContain('d’aiseírig an treas lá');
-	expect(rosaryPrayer('creed', 'ga')[1].text).toContain('i n-aiseirghe na colna');
-});
-
-test('the Irish Angelus fits the two TV steps and the last step ends with a single Sign of the Cross', () => {
-	const pages = irishAfterPages('angelus')!;
-	expect(pages).toHaveLength(2);
-	expect(pages[0].map(line => line.role)).toEqual(['V', 'R', 'all', 'V', 'R', 'all', 'V', 'R', 'all']);
-	expect(pages.flat().map(line => line.text).join(' ')).toBe(IRISH_PRAYERS.angelus.text.replace(/^[VR]\. /gm, '').replace(/\s+/g, ' '));
-	expect(irishAfterPages('regina-caeli')).toBeUndefined();
-	const last = irishAfterPages('divine-assistance')!.flat();
-	expect(last.map(line => line.role)).toEqual(['V', 'R', 'all']);
-	expect(last.slice(2)).toEqual(rosaryPrayer('sign', 'ga'));
-});
-
-test('the closing uses the Salve responses, then only the English collect', () => {
-	expect(rosaryPrayer('closing', 'ga')).toEqual([
-		{ role: 'V', language: 'ga', text: 'Guidh orrainn, a Naomh Mháthair Dé.' },
-		{ role: 'R', language: 'ga', text: 'Ionas go mb’fhiú sinn toradh geallamhna Chríost d’fhághail.' },
-		...rosaryPrayer('closing', 'en').slice(2)
+	expect(rosaryPrayer('hailMary', 'ga').map((line) => line.text)).toEqual([
+		'’Sé do bheatha, a Mhuire, atá lán de ghrásta. Tá an Tiarna leat.',
+		'Is beannaithe thú idir mhná, agus is beannaithe toradh do bhroinne, Íosa.',
+		'A Naomh-Mhuire, a Mháthair Dé,',
+		'guigh orainn, na peacaigh, anois agus ar uair ár mbáis. Amen.'
 	]);
 });
 
-test('unavailable Irish prayers remain English and the recording scripts stay intact', () => {
-	expect(rosaryPrayer('fatima', 'ga')).toEqual(rosaryPrayer('fatima', 'en'));
+test('the English and Latin recording scripts are untouched by the Irish', () => {
 	for (const id of Object.keys(PRAYER_LINES) as PrayerId[]) {
 		for (const language of ['en', 'la'] as const) {
-			expect(rosaryPrayer(id, language).map(line => line.text)).toEqual(PRAYER_LINES[id].map(line => line[language]));
+			expect(rosaryPrayer(id, language).map((line) => line.text)).toEqual(PRAYER_LINES[id].filter((l) => l.role !== 'title').map((line) => line[language]));
 		}
 	}
+});
+
+test('each mystery is announced in Irish, and each set is named', () => {
+	expect(Object.values(ROSARY_SETS).map((set) => setName(set, 'ga'))).toEqual(['Na Rúndiamhra Sólásacha', 'Na Rúndiamhra Dólásacha', 'Na Rúndiamhra Glórmhara']);
+	expect(setName(ROSARY_SETS.joyful, 'la')).toBe('The Joyful Mysteries');
+	const announced = buildScript(ROSARY_SETS.sorrowful).flatMap((step) => step.lines.filter((line) => line.role === 'title').map((line) => line.ga));
+	expect(announced).toEqual([
+		'An Chéad Rúndiamhair Dhólásach: An tAllas Fola sa Ghairdín',
+		'An Dara Rúndiamhair Dhólásach: An Sciúrsáil ag an bPiléar',
+		'An Tríú Rúndiamhair Dhólásach: An Corónú le Deilgne',
+		'An Ceathrú Rúndiamhair Dhólásach: Iompar na Croise',
+		'An Cúigiú Rúndiamhair Dhólásach: An Céasadh'
+	]);
+});
+
+test('every line said after the Rosary has its Irish, the litanies whole', () => {
+	for (const eastertide of [false, true]) {
+		for (const prayer of afterRosary(6, eastertide)) {
+			for (const block of prayer.pages.flat()) {
+				for (const bi of block.kind === 'prose' ? [block.text, ...(block.lead ? [block.lead] : [])] : block.lines.map((l) => l.text)) {
+					expect(bi.ga.length, prayer.id).toBeGreaterThan(5);
+				}
+			}
+		}
+	}
+	for (const litany of LITANIES) {
+		for (const bi of [litany.title, litany.resp, ...litany.calls, litany.versicle.v, litany.versicle.r, litany.collect]) expect(bi.ga, litany.id).not.toBe('');
+		expect(litany.calls.every((call) => call.ga.endsWith(',')), litany.id).toBe(true);
+	}
+	expect(LITANIES.map((litany) => litany.resp.ga)).toEqual(['guigh orainn.', 'guigh orainn.', 'déan trócaire orainn.', 'slánaigh sinn.']);
+	expect(LITANY_OPENING[0]).toMatchObject({ call: { ga: 'A Thiarna, déan trócaire orainn.' }, resp: { ga: 'A Chríost, déan trócaire orainn.' } });
+	expect(LAMB_OF_GOD.resps.map((resp) => resp.ga)).toEqual(['ná daor sinn, a Thiarna.', 'deonaigh éisteacht linn, a Thiarna.', 'déan trócaire orainn, a Thiarna.']);
 });
