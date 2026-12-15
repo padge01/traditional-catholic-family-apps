@@ -251,8 +251,8 @@ export const IRISH_TEXTS = [
 			['Spiritual vessel,', 'A Shoitheach spioradálta,', 'book'],
 			['Vessel of honour,', 'A Shoitheach onóra,', 'book'],
 			['Singular vessel of devotion,', 'A Shoitheach cráifeachta faoi leith,', 'book'],
-			['Mystical rose,', 'A Rós diamhair,', 'book'],
-			['Tower of David,', 'A Thúr Dháiví,', 'book'],
+			['Mystical rose,', 'A Róis dhiamhair,', 'book'],
+			['Tower of David,', 'A Thúir Dháiví,', 'book'],
 			['Tower of ivory,', 'A Thúr eabhair,', 'book'],
 			['House of gold,', 'A Theach óir,', 'book'],
 			['Ark of the covenant,', 'A Áirc na Conartha,', 'book'],
@@ -377,8 +377,8 @@ export const IRISH_TEXTS = [
 		title: 'Naomh Mícheál Ardaingeal',
 		source: { name: 'the bishops’ prayers after Low Mass (1957)', url: 'https://archive.org/details/sim_furrow-ie_1957-11_8_11/page/n54', respelled: true },
 		rows: [
-			['Saint Michael the Archangel,', 'A Mhíchíl naofa Ardaingeal,', 'book'],
-			['Saint Michael the Archangel, defend us in battle. Be our protection against the wickedness and snares of the devil. May God rebuke him, we humbly pray, and do thou, O Prince of the heavenly host, by the power of God, thrust into hell Satan and all the evil spirits who prowl about the world seeking the ruin of souls. Amen.', 'A Mhíchíl naofa Ardaingeal, cosain sinn sa chath, bí id gharda orainn in aghaidh urchóid agus cealg an diabhail. Impímid go humhal ar Dhia é a smachtú! Agus tusa, a phrionsa slua na bhflaitheas, teilg síos go hifreann le cumhacht Dé Sátan agus na hanspioraidí eile atá ag gluaiseacht ar fud an domhain chun anamacha a léirscrios. Amen.', 'book'],
+			['Saint Michael the Archangel,', 'A Mhíchíl naofa, a Ardaingil,', 'book'],
+			['Saint Michael the Archangel, defend us in battle. Be our protection against the wickedness and snares of the devil. May God rebuke him, we humbly pray, and do thou, O Prince of the heavenly host, by the power of God, thrust into hell Satan and all the evil spirits who prowl about the world seeking the ruin of souls. Amen.', 'A Mhíchíl naofa, a Ardaingil, cosain sinn sa chath, bí id gharda orainn in aghaidh urchóide agus cealg an diabhail. Impímid go humhal ar Dhia é a smachtú! Agus tusa, a phrionsa slua na bhflaitheas, teilg síos go hifreann le cumhacht Dé Sátan agus na hanspioraidí eile atá ag gluaiseacht ar fud an domhain chun anamacha a léirscrios. Amen.', 'book'],
 		]
 	},
 	{
@@ -624,7 +624,7 @@ export const IRISH_TEXTS = [
 		key: 'spiritual-communion-family-prayers-page',
 		title: 'Comaoineach Spioradálta',
 		rows: [
-			['My Jesus, I believe that Thou art present in the Most Holy Sacrament.', 'A Íosa liom, creidim go bhfuil tú i láthair sa tSacraimint Rónaofa.', 'mine'],
+			['My Jesus, I believe that Thou art present in the Most Holy Sacrament.', 'A Íosa, creidim go bhfuil tú i láthair sa tSacraimint Rónaofa.', 'mine'],
 			['I love Thee above all things, and I desire to receive Thee into my soul.', 'Gráim thú thar gach ní, agus is mian liom thú a ghlacadh isteach i m’anam.', 'mine'],
 			['Since I cannot now receive Thee sacramentally,', 'Ós rud é nach féidir liom thú a ghlacadh go sacraimintiúil anois,', 'mine'],
 			['come at least spiritually into my heart.', 'tar isteach i mo chroí, go spioradálta ar a laghad.', 'mine'],

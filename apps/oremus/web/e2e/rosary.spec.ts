@@ -56,7 +56,7 @@ test('Irish carries through the decades and every prayer after them, and English
 	await expect(page.locator('#salve')).toContainText('Guímis. A Dhia, ar shaothraigh d’aon Mhac');
 	await expect(page.locator('#salve')).not.toContainText('Let us pray');
 	for (const [step, words] of [
-		['st-michael', 'A Mhíchíl naofa Ardaingeal'],
+		['st-michael', 'A Mhíchíl naofa, a Ardaingil'],
 		['st-joseph', 'Is chugatsa, a Iósaef Bheannaithe'],
 		['priests', 'A Thiarna, tabhair dúinn sagairt naofa.'],
 		['angelus', 'Tháinig Aingeal an Tiarna le scéala chun Muire.']

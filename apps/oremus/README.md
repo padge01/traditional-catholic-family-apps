@@ -121,7 +121,7 @@ Its connected edition loads Mass and Office texts on demand, requests larger pic
   United States, from [ordo.fsspx.org](https://ordo.fsspx.org).
 - **The Masses and Office** are produced by the [Divinum Officium](https://github.com/DivinumOfficium/divinum-officium) project's
   engine (MIT licence), following the 1960 rubrics.
-- **The prayers and the Rosary** include Irish forms from [An Teagasg Críosdaidhe (1920)](content/data/irish-sources.md) alongside English and Latin. The Jesse Tree's verses
+- **The prayers and the Rosary** include Irish from printed prayer books and catechisms, respelled into modern spelling, and our own wording where nothing was printed ([sources](content/data/irish-sources.md)). The Jesse Tree's verses
   are from the Douay-Rheims Bible (Challoner).
 - **The Rosary's meditations** (read as each mystery begins) are the points of meditation from *The Rosary of the Blessed Virgin Mary; with
   prayers and points of meditation*, for the members of the Living Rosary (1870), public domain, scanned at

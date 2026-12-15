@@ -174,5 +174,5 @@ sources. A date that fails the comparison loses its Mass, and the build lists th
    `203`, `209`, `215` and `220` omit the engraver or second illuminator the BnF names; `4`, `12`, `318`, `319` and `333` name
    no artist; `22` names no holder; `210` may show the anointing at Bethany. A file and matching dimensions do not establish
    attribution or rights.
-6. **Irish.** Have an Irish reader compare the prayers and Rosary responses against the [scans](content/data/irish-sources.md),
-   including accents, dotted consonants, abbreviations and response breaks. Missing Irish texts remain in English.
+6. **Irish.** Printed texts are respelled into modern spelling; lines in our own wording are marked in the
+   [sources](content/data/irish-sources.md). An Irish reader can compare them with the scans, including response breaks.
