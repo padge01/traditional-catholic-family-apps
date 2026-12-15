@@ -41,22 +41,8 @@ test('published stories match the source and every day reads its own feast entry
 	expect(missing.map((day) => `${day.date} ${day.feast}`)).toEqual([]);
 });
 
-test('only the recorded Ordo / Divinum Officium disagreements in CONTENT-REVIEW.md lack a Mass', () => {
-	const omitted: Record<string, string[]> = {};
-	for (const day of days) {
-		if (day.mass === undefined) (omitted[day.feast] ??= []).push(day.date);
-	}
-	expect(omitted).toEqual({
-		'St. Philip of Jesus': [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2035, 2036, 2037, 2038, 2039].map((year) => `${year}-02-05`),
-		'Our Lady of the Seven Sorrows': [
-			'2026-03-27', '2027-03-20', '2028-04-07', '2029-03-23', '2030-04-12', '2031-04-04', '2032-03-20', '2033-04-08',
-			'2034-03-31', '2035-03-16', '2036-04-04', '2037-03-27', '2038-04-16', '2039-04-01', '2040-03-23'
-		],
-		'St. Turibius of Mogrovejo': [2026, 2027, 2028, 2029, 2032, 2033, 2034, 2035, 2037, 2039, 2040].map((year) => `${year}-04-27`),
-		'St. Francis Solanus': [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2034, 2035, 2036, 2037, 2038, 2040].map((year) => `${year}-07-24`),
-		'St. Pius X': ['2028-09-03', '2034-09-03'],
-		'Seven Sorrows of the Blessed Virgin Mary': ['2030-09-15']
-	});
+test('every day links a Mass: the 55 the engine gives another feast link the Mass put together for them (CONTENT-REVIEW.md)', () => {
+	expect(days.filter((day) => day.mass === undefined).map((day) => `${day.date} ${day.feast}`)).toEqual([]);
 });
 
 test('the US martyrs have their own Mass only when the Ordo names them as the principal celebration', () => {

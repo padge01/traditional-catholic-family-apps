@@ -17,8 +17,9 @@ Prayers and Rosary also offer [selected Irish texts](content/data/irish-sources.
 in English. The prayer book has 12 of 20 entries in Irish (11 in Eastertide, when the Regina Caeli replaces the Angelus).
 
 All 5,479 days have stories, pictures and all eight hours of the Roman Office. Each hour shows its own title, which
-can differ from the US calendar. On 5,424 days the Mass includes a Gospel or Passion. On the other 55 the sources
-disagree, so Oremus omits the Mass and its readings rather than substitute another feast. See [content review](CONTENT-REVIEW.md).
+can differ from the US calendar. Every day's Mass includes a Gospel or Passion. On 55 days the missal engine gives
+another feast's Mass, so Oremus puts the Ordo's feast together from the engine's and the Ordo's own texts, marking any
+part the Ordo gives in Latin only. See [content review](CONTENT-REVIEW.md).
 
 ## Running it
 
@@ -135,7 +136,7 @@ Its connected edition loads Mass and Office texts on demand, requests larger pic
   [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Angelusl%C3%A4uten_Beispiel.ogg) under
   [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); converted to MP3, otherwise unchanged.
 - **The fonts** are Jacquard 24 by Sarah Cadigan-Fried under the [SIL Open Font License](web/public/licenses/Jacquard24.txt)
-  and [Alagard by Hewett Tsoi](https://www.dafont.com/alagard.font), adapted for Oremus. The site also includes
+  and Alagard by Pix3M (Hewett Tsoi) under [CC BY 3.0](web/public/licenses/Alagard.txt), adapted for Oremus. The site also includes
   the [Divinum Officium](web/public/licenses/Divinum-Officium.txt) and [Oremus](web/public/licenses/Oremus.txt) licences.
 - **The children's stories**, the "Look closely" notes and the captions were written for Oremus, under the repository's
   MIT licence. They are never presented as the Church's own text.

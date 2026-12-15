@@ -40,8 +40,6 @@ test('a first visit saves both days and the prayer book without a reload', async
 	await expect(page.getByText('Angel of God, my guardian dear')).toBeVisible();
 	await page.goto('/mass?date=2033-12-25');
 	await expect(page.locator('main')).toContainText('Please reconnect');
-	await page.goto('/mass?date=2026-03-27');
-	await expect(page.locator('main')).toContainText('another feast’s Mass');
 	await page.goto('/about');
 	await expect(page.getByText('Ready for offline prayer')).toBeVisible();
 	await page.getByRole('link', { name: 'Oremus licence' }).click();

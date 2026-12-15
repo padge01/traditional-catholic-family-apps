@@ -5,30 +5,34 @@ import { gunzipSync, gzipSync } from 'node:zlib';
 import * as v from 'valibot';
 import { parseCell, parseMass, type Part } from './divinum.ts';
 import { FullMassIndex, FullMassPage, PAGE_SIZE } from './full-mass.ts';
-import { engine, inParallel, martyrsDates, martyrsTitle, printCommunion, printMass, to1962 } from './missal.ts';
+import { LOCAL_DATES, RUBRICS_1960, RUBRICS_USA, answersFor, inOrder, localMass, type Run } from './local-masses.ts';
+import { engine, inParallel, martyrsDates, martyrsTitle, printCommunion, printMass, printer, printingName, to1962 } from './missal.ts';
 import { Year, type Line, type Mass } from './schema.ts';
 
 const root = join(import.meta.dirname, '../../web/public/content');
 const calendar = join(root, 'calendar');
 const out = join(root, 'full-mass');
+// The Masses with a rule of their own come last, so the pages of parts before them stay as they were.
+const later = (date: string) => (LOCAL_DATES.has(date) ? 2 : Number(martyrsDates.has(date)));
 const dates = readdirSync(calendar).filter((file) => /^\d{4}\.json$/.test(file)).sort().flatMap((file) => {
 	const year = v.parse(Year, JSON.parse(readFileSync(join(calendar, file), 'utf8')));
 	return year.days.filter((day) => day.mass).map((day) => day.date);
-}).sort((left, right) => Number(martyrsDates.has(left)) - Number(martyrsDates.has(right)));
+}).sort((left, right) => later(left) - later(right));
 
 const cache = join(import.meta.dirname, '../.cache');
-const { dir, commit } = engine(cache);
+const checkout = engine(cache);
+const { dir, commit } = checkout;
 const printed = join(cache, 'full-mass', commit);
 mkdirSync(printed, { recursive: true });
 type Printed = Awaited<ReturnType<typeof printMass>>;
+const print = printer(checkout, cache);
 
-async function formsOf(date: string): Promise<Printed[]> {
-	const usa = martyrsDates.has(date);
-	const file = join(printed, `${date}${usa ? '-usa' : ''}.json.gz`);
+async function formsOf({ date, version }: Run): Promise<Printed[]> {
+	const file = join(printed, `${printingName(date, version)}.json.gz`);
 	if (existsSync(file)) return JSON.parse(gunzipSync(readFileSync(file)).toString());
-	const first = await printMass(dir, date, 1, 'full', usa);
+	const first = await printMass(dir, date, 1, 'full', version);
 	const forms = [first];
-	for (let number = 2; number <= first.choices.length; number++) forms.push(await printMass(dir, date, number, 'full', usa));
+	for (let number = 2; number <= first.choices.length; number++) forms.push(await printMass(dir, date, number, 'full', version));
 	writeFileSync(file, gzipSync(JSON.stringify(forms), { level: 1 }));
 	return forms;
 }
@@ -69,10 +73,17 @@ function sections(part: Part): Part[] {
 }
 
 async function fullDay(date: string): Promise<Mass> {
-	const forms = await formsOf(date);
+	// A Mass put together in local-masses.ts stands in the full order the engine prints for the Mass its order is from.
+	const local = LOCAL_DATES.has(date) ? await localMass(date, print, answersFor(date)) : undefined;
+	const forms = await formsOf(local?.order ?? { date, version: martyrsDates.has(date) ? RUBRICS_USA : RUBRICS_1960 });
 	const printedForms = forms.map(({ stdout }) => parseMass(stdout, fullCell));
 	if (martyrsDates.has(date) && (printedForms.length !== 1 || printedForms[0].title !== martyrsTitle)) {
 		throw new Error(`Review full US martyrs' Mass for ${date}`);
+	}
+	if (local) {
+		const [ownOrder, ...others] = await Promise.all([print(local.order), ...printedForms.slice(1)]);
+		if (others.length || printedForms[0].title !== ownOrder.title) throw new Error(`Review the full order of Mass for ${date}`);
+		printedForms[0] = { title: local.title, parts: inOrder(printedForms[0].parts, local.orderParts, local.parts) };
 	}
 	const masses = printedForms.map((form, index) => {
 		const parts = form.parts.flatMap(sections);

@@ -17,12 +17,12 @@ function assertPublic(root, built) {
 		if (!entry.isFile()) throw new Error(`Unexpected public entry: ${path}`);
 		if (icons.includes(path) || path === 'chant.json' || isPublicSound(path)) continue;
 		if (/^media\/((day|jesse-tree|prayers|rosary)\/)?[\w-]+\.jpg$/.test(path)) continue;
-		if (/^(initials\/[A-Z]\.png|content\/(pictures|stories|calendar\/\d{4}|(missal|office|full-mass)\/[\w-]+)\.json|licenses\/(Divinum-Officium|Jacquard24|Oremus)\.txt)$/.test(path)) continue;
+		if (/^(initials\/[A-Z]\.png|content\/(pictures|stories|calendar\/\d{4}|(missal|office|full-mass)\/[\w-]+)\.json|licenses\/(Alagard|Divinum-Officium|Jacquard24|Oremus)\.txt)$/.test(path)) continue;
 		if (built && /^(assets\/[\w.-]+\.(js|css|png|ttf)|sw\.js|workbox-[\w-]+\.js|manifest\.webmanifest|__spa-fallback\.html|((prayers|rosary|about)\/)?index\.html)$/.test(path)) continue;
 		throw new Error(`Unexpected public file: ${path}`);
 	}
 	checkChant(root);
-	for (const name of ['Divinum-Officium', 'Jacquard24', 'Oremus']) readFileSync(join(root, `licenses/${name}.txt`));
+	for (const name of ['Alagard', 'Divinum-Officium', 'Jacquard24', 'Oremus']) readFileSync(join(root, `licenses/${name}.txt`));
 	for (let year = 2026; year <= 2040; year++) readFileSync(join(root, `content/calendar/${year}.json`));
 	checkBooks(root);
 }

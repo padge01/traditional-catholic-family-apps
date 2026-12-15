@@ -44,7 +44,7 @@ test('every linked date has its own bilingual order and the same forms, Gospel a
 		}
 	}
 	expect(failures).toEqual([]);
-	expect(forms).toBe(5555);
+	expect(forms).toBe(5610);
 	const files = readdirSync(new URL('content/full-mass/', root)).map((file) => `content/full-mass/${file}`);
 	expect(reads.sort()).toEqual(files.sort());
 	for (const file of files.filter((path) => !path.endsWith('/index.json'))) {
@@ -72,7 +72,7 @@ test('the full order retains the Ordinary, inline rubrics, Communion and Last Go
 	expect(english).not.toContain('mpopup.pl');
 });
 
-test('a failed dictionary page is retried, and an unlinked feast never falls back to another Mass', async () => {
+test('a failed dictionary page is retried, and a date the index lacks never falls back to another Mass', async () => {
 	let failed = false;
 	const reader = async (path: string) => {
 		if (!failed && !path.endsWith('/index.json')) {
@@ -81,7 +81,6 @@ test('a failed dictionary page is retried, and an unlinked feast never falls bac
 		}
 		return read(path);
 	};
-	expect(await loadFullMass('2026-02-05', reader)).toBeUndefined();
 	expect(await loadFullMass('2041-01-01', reader)).toBeUndefined();
 	await expect(loadFullMass('2026-12-25', reader)).rejects.toThrow('offline');
 	expect((await loadFullMass('2026-12-25', reader))?.masses).toHaveLength(3);

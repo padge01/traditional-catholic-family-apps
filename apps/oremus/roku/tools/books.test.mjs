@@ -23,8 +23,8 @@ test('every calendar tile, opening day, meditation and seasonal book follows the
 	const days = readdirSync(`${root}/content/calendar`).sort().flatMap(file => Object.values(read(`${root}/content/calendar/${file}`)));
 	assert.deepEqual(days.map(day => day.date), config.dates);
 	assert.equal(config.months.length, 180);
-	assert.equal(days.filter(day => day.gospel != null).length, 5424);
-	assert.equal(days.filter(day => day.collect != null).length, 5409);
+	assert.equal(days.filter(day => day.gospel != null).length, 5479);
+	assert.equal(days.filter(day => day.collect != null).length, 5464);
 	const texts = book('readings');
 	const checked = new Set();
 	for (const [index, day] of days.entries()) {

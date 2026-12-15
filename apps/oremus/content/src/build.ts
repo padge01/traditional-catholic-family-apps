@@ -10,6 +10,7 @@
  * record gives (the build stops if not). The site serves media/ itself, as /media (web/scripts/link-pictures.mjs).
  *
  * The SSPX answers are cached in data/ordo/ so a rebuild needs no network: delete a year's file to fetch it again.
+ * data/ordo/texts/ holds the Ordo's own Mass texts for the dates whose Mass is put together in src/local-masses.ts.
  *   YEARS=2026-2040 pnpm content
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -17,6 +18,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { imageSize } from 'image-size';
 import * as v from 'valibot';
+import { LOCAL_DATES, LOCAL_FEASTS, answersFile, ordoKeeps } from './local-masses.ts';
 import { martyrsDates, missal } from './missal.ts';
 import { JESSE_TREE } from './jesse-tree.ts';
 import { FAMILY_PRAYERS, REGINA_CAELI } from './prayers.ts';
@@ -41,17 +43,21 @@ type Raw = {
 	observances: { fast: boolean; abstinence: boolean; ofPrecept: boolean; fsspx: { fast: boolean; abstinence: boolean } };
 };
 
+/** One answer of the Ordo, kept as it came. */
+async function kept(file: string, path: string, lang: 'en' | 'la') {
+	if (existsSync(file)) return;
+	const res = await fetch(`${API}/calendar/${path}?lang=${lang}&source=civitates-foederatae`, {
+		headers: { 'user-agent': 'Oremus/1.0 (family prayer app)', accept: 'application/json' }
+	});
+	if (!res.ok) throw new Error(`SSPX Ordo ${path}: ${res.status}`);
+	mkdirSync(dirname(file), { recursive: true });
+	writeFileSync(file, await res.text());
+}
+
 /** A year of the Ordo, in English, or in Latin to set beside Divinum Officium's Latin titles. */
 async function ordo(year: number, lang: 'en' | 'la' = 'en'): Promise<Raw[]> {
 	const file = join(cache, lang === 'en' ? `${year}.json` : `${year}-${lang}.json`);
-	if (!existsSync(file)) {
-		const res = await fetch(`${API}/calendar/${year}?lang=${lang}&source=civitates-foederatae`, {
-			headers: { 'user-agent': 'Oremus/1.0 (family prayer app)', accept: 'application/json' }
-		});
-		if (!res.ok) throw new Error(`SSPX Ordo ${year}: ${res.status}`);
-		mkdirSync(cache, { recursive: true });
-		writeFileSync(file, await res.text());
-	}
+	await kept(file, `${year}`, lang);
 	return JSON.parse(readFileSync(file, 'utf8')).days;
 }
 
@@ -68,15 +74,22 @@ const { pictures } = pictureData;
 const stories = v.parse(Stories, JSON.parse(readFileSync(join(root, 'data/day-stories.json'), 'utf8')));
 const years: [number, Raw[]][] = [];
 for (let year = from; year <= to; year++) years.push([year, await ordo(year)]);
+const dates = years.flatMap(([, days]) => days.map((d) => d.date));
+// The Ordo's own Mass texts for the dates whose Mass is put together from them and from the engine (local-masses.ts).
+for (const date of dates.filter((date) => LOCAL_DATES.has(date))) {
+	for (const lang of ['en', 'la'] as const) await kept(answersFile(date, lang), `${date.replaceAll('-', '/')}/texts`, lang);
+}
 const masses = await missal(
-	years.flatMap(([, days]) => days.map((d) => d.date)),
+	dates,
 	join(root, '.cache'),
 	join(out, 'missal')
 );
 
 // Divinum Officium keeps the general calendar. On a feast of the US or of the Society its Mass may be another day's
 // (St Agatha's on St Philip of Jesus's day): when its title does not name the Ordo's feast, the day gets no Mass and is
-// listed here to be looked at, not worked around.
+// listed here to be looked at, not worked around. The feasts known to fall so have a rule each in local-masses.ts, which
+// holds only on its listed dates and while the Ordo names that celebration and that commemoration on them: those dates,
+// and no others, must carry the Mass put together there, and its title must still name the Ordo's feast.
 const COMMON_WORDS = new Set(['sancti', 'sanctae', 'sanctorum', 'beatae', 'mariae', 'virginis', 'papae', 'confessoris', 'martyris', 'martyrum', 'episcopi', 'ecclesiae', 'doctoris', 'abbatis', 'dominica', 'feria', 'infra', 'hebdomadam', 'post', 'octavam']);
 const words = (s: string) =>
 	new Set(
@@ -98,8 +111,12 @@ for (const [year, raw] of years) {
 			celebration.id === 5156 && celebration.source === 'civitates-foederatae' && celebration.rank === '2' &&
 			commemorations.length === 1 && commemorations[0].id === 387
 		)) throw new Error(`Review Ordo for the US martyrs on ${d.date}`);
+		if (LOCAL_DATES.has(d.date) && ![d, latinDay].every((day) => ordoKeeps(d.date, day))) {
+			throw new Error(`Review Ordo for ${LOCAL_DATES.get(d.date)!.name} on ${d.date}`);
+		}
 		const ordoName = latinDay.celebration.name;
 		const mass = masses.get(d.date)!;
+		if (LOCAL_DATES.has(d.date) !== Boolean(mass.record)) throw new Error(`Review the Mass of ${d.date} against local-masses.ts`);
 		if (d.celebration.source === 'ecclesia' || [...words(ordoName)].some((w) => words(mass.mass.title).has(w))) continue;
 		masses.delete(d.date);
 		unlike.push(`${d.date}  ${split(d.celebration.name).feast}  (Divinum Officium: ${mass.mass.title})`);
@@ -114,6 +131,16 @@ const noGospel = [...masses]
 	.map(([date]) => date);
 if (noGospel.length) throw new Error(`no Gospel found in the Mass of ${noGospel.join(', ')}`);
 if (unlike.length) console.log(`No Mass from Divinum Officium on ${unlike.length} days, for its feast is another:\n  ${unlike.join('\n  ')}`);
+// How each Mass of local-masses.ts was put together, for CONTENT-REVIEW.md.
+for (const feast of LOCAL_FEASTS) {
+	const made = Object.keys(feast.dates).flatMap((date) => masses.get(date)?.record ?? []);
+	if (!made.length) continue;
+	const said = (list: string[], what: string) => (list.length ? `; ${what}: ${list.join(', ')}` : '');
+	const kinds = new Set(made.map(({ borrowed, latinOnly, differs }) =>
+		said(borrowed, "English from the engine's same Latin") + said(latinOnly, 'Latin only') + said(differs, "the engine's Latin differs from the Ordo's in")
+	));
+	console.log(`${feast.name}: ${made.length} dates${[...kinds].join(' | ')}`);
+}
 
 mkdirSync(join(out, 'calendar'), { recursive: true });
 const storied = new Set<string>();

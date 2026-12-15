@@ -21,7 +21,7 @@ test('an Office link keeps the hour and date, with a new title at first Vespers'
 	await expect(main.getByRole('button', { name: 'Side by side' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('all eight hours open on a phone, including on a date without a linked Mass', async ({ page }) => {
+test('all eight hours open on a phone, from an unknown hour and section in the address', async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/office?date=2026-03-27&hour=invalid&section=9999');
 	await expect(page.locator('#part-title')).toHaveText('Start');

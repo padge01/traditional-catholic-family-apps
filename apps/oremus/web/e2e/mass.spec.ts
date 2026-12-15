@@ -79,10 +79,35 @@ test('Christmas has three Masses: the Mass during the Day first, the others a pr
 });
 
 test('a day with no Mass in Oremus says so, with the way back to the day', async ({ page }) => {
+	// Every day of 2026–2040 links a Mass, so the calendar is served here with one day's link taken out.
+	await page.route('**/content/calendar/2026.json', async (route) => {
+		const year = await (await route.fetch()).json();
+		delete year.days.find((day: { date: string }) => day.date === '2026-02-05').mass;
+		await route.fulfill({ json: year });
+	});
 	await page.goto('/mass?date=2026-02-05');
 	await expect(page.getByRole('heading', { name: 'Not in Oremus yet' })).toBeVisible();
 	await page.getByRole('main').getByRole('link', { name: 'Back to the day' }).click();
 	await expect(page).toHaveURL(/\/\?date=2026-02-05$/);
+	// The day page fetches the calendar again; let that request finish unmodified rather than mid-test.
+	await page.unrouteAll({ behavior: 'wait' });
+});
+
+test("a US feast the missal gives another saint's Mass reads its own, from the Ordo's propers", async ({ page }) => {
+	await page.goto('/?date=2026-02-05');
+	await page.getByRole('tab', { name: 'Gospel' }).click();
+	const gospel = page.getByRole('tabpanel', { name: 'Gospel' });
+	await expect(gospel).toContainText('If anyone wishes to come after Me');
+	await expect(gospel).toContainText('when the first martyrs of Japan were put to death');
+	await page.getByRole('link', { name: 'Read the Mass propers' }).click();
+	await expect(page.locator('#part-title')).toHaveText('Introit');
+	await expect(page.locator('#main')).toContainText('In the name of Jesus let every knee bow');
+	await page.getByRole('button', { name: 'Full Mass' }).click();
+	// Both orders list a Collect; wait for the full order before choosing it.
+	await expect(page.getByRole('button', { name: 'Canon', exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Collect', exact: true }).click();
+	await expect(page.locator('#part-title')).toHaveText('Collect');
+	await expect(page.locator('#main')).toContainText('Commemoration of St. Agatha');
 });
 
 test("Today's Gospel leads on to the Mass propers", async ({ page }) => {

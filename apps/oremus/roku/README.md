@@ -13,12 +13,12 @@ Leave `OREMUS_CONTENT_URL` unset for the offline build. For streaming, first cre
 ## What works offline
 
 - Today opens on the Roku's local date, clamped to the 5,479 days of the 2026–2040 US SSPX Ordo. Browse by day or month. The stories, named colours, picture notes and small paintings are packaged.
-- Gospel and Collect uses the same English selections as Today on the web: 5,424 days with a Gospel and 5,409 with a Collect. No substitute text is supplied for a missing day.
+- Gospel and Collect uses the same English selections as Today on the web: a Gospel on all 5,479 days and a Collect on all but the 15 Good Fridays, which have none.
 - The three Rosary sets follow the TV step order, with a dated meditation at each decade, family notes and the month's closing prayers. The 20 family prayers change with the season. Both readers offer English, Latin and selected Irish texts with English fallback notices. The Jesse Tree has 25 readings.
 
 ## Connected edition
 
-- Mass opens to the propers. Choose the full order or another form where available. [55 dates remain unlinked](../CONTENT-REVIEW.md). The Divine Office opens to Lauds and offers all eight hours, keeping the Roman title and rank. Both readers offer English and Latin.
+- Mass opens to the propers. Choose the full order or another form where available. Every date has a Mass; [55 are put together from two sources](../CONTENT-REVIEW.md). The Divine Office opens to Lauds and offers all eight hours, keeping the Roman title and rank. Both readers offer English and Latin.
 - Opening a book requests the Mass file, full-order dictionary pages or the Office month and shared dictionary over HTTPS. A background task checks each response against the active edition's SHA-256 inventory before decoding it. A failed download offers OK to retry; Back leaves the reader. There is no persistent book cache.
 - Larger pictures load over local previews. The fifteen chants, three sung Latin Rosaries and bells stream on demand; no MP3s are bundled. The sung arrangements follow beads, not individual words. Continue manually after the closing prayer. See Sections → Recording credits for sources and licences.
 - At launch the app checks for [compatible content updates](../tv/UPDATES.md) in the background. A verified change is used on a subsequent launch if still cached. Roku's cache is temporary: after a reboot or eviction the app can revert to its packaged books and check again. A host or code change requires a new package. A placeholder hostname only tests packaging, not delivery.

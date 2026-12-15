@@ -10,10 +10,9 @@ import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { parseMass, type Part } from './divinum.ts';
+import { LOCAL_DATES, RUBRICS_1960 as VERSION, RUBRICS_USA as USA_VERSION, answersFor, localMass, type MassRecord, type Print } from './local-masses.ts';
 import type { Line, Mass } from './schema.ts';
 
-const VERSION = 'Rubrics 1960 - 1960';
-const USA_VERSION = 'Rubrics 1960 - 2020 USA';
 export const martyrsDates = new Set([2028, 2029, 2030, 2033, 2034, 2035, 2039, 2040].map((year) => `${year}-09-26`));
 export const martyrsTitle = 'Ss. Isaaci Jogues, Joannis de Brébeuf et Sociorum Martyrum';
 const REPO = 'https://github.com/DivinumOfficium/divinum-officium.git';
@@ -45,9 +44,9 @@ export function engine(cache: string) {
 const run = promisify(execFile);
 
 /** One Mass from the engine, and the names of all the day's Masses when it has more than one (Holy Thursday, Christmas, All Souls). */
-export async function printMass(dir: string, date: string, number: number, mode: 'propers' | 'full', usa = false) {
+export async function printMass(dir: string, date: string, number: number, mode: 'propers' | 'full', version = VERSION) {
 	const [y, m, d] = date.split('-');
-	const args = ['missa.pl', `date=${m}-${d}-${y}`, `version=${usa ? USA_VERSION : VERSION}`, 'lang2=English', 'command=praySanctaMissa', mode === 'full' ? 'rubrics=1' : 'Propers=1', `missanumber=${number}`];
+	const args = ['missa.pl', `date=${m}-${d}-${y}`, `version=${version}`, 'lang2=English', 'command=praySanctaMissa', mode === 'full' ? 'rubrics=1' : 'Propers=1', `missanumber=${number}`];
 	const { stdout } = await run('perl', args, { cwd: dir, maxBuffer: 32 * 1024 * 1024 });
 	const choices = [...stdout.matchAll(/name='missanumber' value='\d+'>([^<]*)/g)].map((c) => c[1].trim()).map((c) => (/^\d+$/.test(c) ? `Missa ${c}` : c));
 	return { stdout, choices };
@@ -58,6 +57,34 @@ async function missa(dir: string, date: string, number = 1) {
 	const mass = parseMass(stdout);
 	if (!mass.parts.length) throw new Error(`Divinum Officium gave no Mass for ${date}`);
 	return { ...mass, choices };
+}
+
+/** A printing's file name: its date and its rubrics, the usual ones unnamed. */
+export const printingName = (date: string, version: string) =>
+	`${date}${version === VERSION ? '' : version === USA_VERSION ? '-usa' : `-${version.replace(/\W+/g, '-').toLowerCase()}`}`;
+
+/**
+ * Prints a date's one Mass (propers) under any of the engine's rubrics, for the Masses put together in local-masses.ts.
+ * Each printing is kept in .cache/missal/printed against the engine's commit.
+ */
+export function printer({ dir, commit }: { dir: string; commit: string }, cache: string): Print {
+	const kept = join(cache, 'missal', 'printed', commit);
+	const made = new Map<string, ReturnType<Print>>();
+	const print: Print = async ({ date, version }) => {
+		const file = join(kept, `${printingName(date, version)}.json`);
+		if (existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+		const { stdout, choices } = await printMass(dir, date, 1, 'propers', version);
+		const { title, parts } = parseMass(stdout);
+		if (!parts.length || choices.length > 1) throw new Error(`Divinum Officium gave not one Mass for ${date} (${version})`);
+		mkdirSync(kept, { recursive: true });
+		writeFileSync(file, JSON.stringify({ title, parts }));
+		return { title, parts };
+	};
+	return (run) => {
+		const name = printingName(run.date, run.version);
+		if (!made.has(name)) made.set(name, print(run));
+		return made.get(name)!;
+	};
 }
 
 export async function printCommunion(dir: string) {
@@ -115,9 +142,13 @@ export function to1962(days: Mass[], mode: 'propers' | 'full' = 'propers') {
 	}
 }
 
-/** Builds each year's Masses into `out` (one file per distinct Mass) and returns each date's Mass with its file's id. */
-export async function missal(dates: string[], cache: string, out: string): Promise<Map<string, { id: string; mass: Mass }>> {
-	const { dir, commit } = engine(cache);
+/**
+ * Builds each year's Masses into `out` (one file per distinct Mass) and returns each date's Mass with its file's id, and
+ * for a Mass put together in local-masses.ts the record of how.
+ */
+export async function missal(dates: string[], cache: string, out: string): Promise<Map<string, { id: string; mass: Mass; record?: MassRecord }>> {
+	const checkout = engine(cache);
+	const { dir, commit } = checkout;
 	const years = Map.groupBy(dates, (d) => d.slice(0, 4));
 	const byDate = new Map<string, Mass>();
 	for (const [year, days] of years) {
@@ -133,21 +164,28 @@ export async function missal(dates: string[], cache: string, out: string): Promi
 	}
 	for (const date of martyrsDates) {
 		if (!byDate.has(date)) continue;
-		const { stdout, choices } = await printMass(dir, date, 1, 'propers', true);
+		const { stdout, choices } = await printMass(dir, date, 1, 'propers', USA_VERSION);
 		const { title, parts } = parseMass(stdout);
 		if (title !== martyrsTitle || choices.length > 1) throw new Error(`Review US martyrs' Mass for ${date}`);
 		byDate.set(date, { title, masses: [{ name: 'Missa', parts }] });
 	}
+	const records = new Map<string, MassRecord>();
+	const print = printer(checkout, cache);
+	await inParallel([...LOCAL_DATES.keys()].filter((date) => byDate.has(date)), async (date) => {
+		const { title, parts, record } = await localMass(date, print, answersFor(date));
+		byDate.set(date, { title, masses: [{ name: 'Missa', parts }] });
+		records.set(date, record);
+	});
 	to1962([...byDate.values()]);
 
 	rmSync(out, { recursive: true, force: true });
 	mkdirSync(out, { recursive: true });
-	const ids = new Map<string, { id: string; mass: Mass }>();
+	const ids = new Map<string, { id: string; mass: Mass; record?: MassRecord }>();
 	for (const [date, mass] of byDate) {
 		const json = JSON.stringify(mass);
 		const id = createHash('sha256').update(json).digest('base64url').slice(0, 12);
 		writeFileSync(join(out, `${id}.json`), json);
-		ids.set(date, { id, mass });
+		ids.set(date, { id, mass, ...(records.has(date) ? { record: records.get(date) } : {}) });
 	}
 	return ids;
 }

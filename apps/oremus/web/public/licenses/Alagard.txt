@@ -1,0 +1,29 @@
+Alagard, by Pix3M (Hewett Tsoi), 2013
+
+Licence: Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+
+Oremus uses an adapted copy, AlagardLectern.ttf. The font's own version
+string records the change: "Alagard by Pix3M, CC-BY 3.0. Accents, quotes
+and dashes added for Lectern, 2026."
+
+
+The author's statements, quoted exactly
+---------------------------------------
+
+The author's page for the font, "[Bitmap font] - Alagard" by Pix3M,
+published 27 June 2013:
+https://www.deviantart.com/pix3m/art/Bitmap-font-Alagard-381110713
+
+  "Creative Commons Attribution 3.0 License"
+
+The font's page on DaFont, "Alagard by Hewett Tsoi", marked "100% Free":
+https://www.dafont.com/alagard.font
+
+  Note of the author
+  "Give credit if used. That's it."
+
+The alagard.ttf downloaded from DaFont is byte for byte the file Pix3M
+published (SHA-256
+12f1e58f79d18d2ef49d923d801baade892769289bfcb9444769b6a4f7847007),
+and its copyright field reads "Pix3M".

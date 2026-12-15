@@ -47,7 +47,7 @@ export default function About() {
 			<section>
 				<h3>The calendar and the Mass</h3>
 				<p>Oremus follows the US calendar of the <a href="https://ordo.fsspx.org/">SSPX Ordo</a> for the 1962 Missal, from 2026 to 2040. Holy days of obligation are marked for the US. Fasting and abstinence follow the SSPX column of the Ordo. Ask your parish about local observance.</p>
-				<p className="mt-3">Choose the full Mass or just the propers, the texts that change with the day. Where the Ordo and <a href="https://github.com/DivinumOfficium/divinum-officium">Divinum Officium</a> disagree, we leave out the Mass and readings rather than show another feast’s Mass.</p>
+				<p className="mt-3">Choose the full Mass or just the propers, the texts that change with the day. The texts come from <a href="https://github.com/DivinumOfficium/divinum-officium">Divinum Officium</a>. On the few days it gives another feast’s Mass, we put the Ordo’s feast together from Divinum Officium’s and the Ordo’s own texts, and mark any part the Ordo gives only in Latin.</p>
 				<p className="mt-3">The Divine Office follows the Roman Breviary under the 1960 rubrics. Its calendar can differ from the US Ordo. Check the title above the hour, especially at first Vespers.</p>
 			</section>
 			<section>
@@ -68,9 +68,9 @@ export default function About() {
 				<p>The six shorter Gregorian chants are from <a href="https://commons.wikimedia.org/wiki/Vesperae_de_Confessore_non_Pontifice">Vespers in honour of St Vincent Pallotti</a>, sung by Schola Gregoriana of the Pallottine Seminary in Ołtarzew, Poland, directed by Fr Dariusz Smolarek. Converted from Ogg to MP3 under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
 				<p>The Mass and Divine Office come from <a href="/licenses/Divinum-Officium.txt">Divinum Officium</a>. The Jesse Tree uses the Douay-Rheims Bible. The Rosary introductions draw on the <a href="https://archive.org/details/RosaryOfTheBlessedVirginMary">Living Rosary book of 1870</a>.</p>
 				<p>Selected Irish prayers come from <a href="https://archive.org/details/teagasgcrosdai00ca/page/n6">An Teagasg Críosdaidhe (1920)</a>. They retain the book’s spelling, using h for the dot of lenition.</p>
-				<p>The children’s stories and picture notes were written for Oremus. They are not liturgical texts. See the picture captions for artists and collections.</p>
+				<p>The children’s stories and picture notes were written for Oremus. They are not liturgical texts. See the picture captions for artists and collections. Pictures from the Bibliothèque nationale de France: Source gallica.bnf.fr / Bibliothèque nationale de France.</p>
 				<p>The <a href="https://commons.wikimedia.org/wiki/File:Angelusl%C3%A4uten_Beispiel.ogg">Angelus bells</a> of St. Mary in Lyskirchen, Cologne, were recorded by Andreasdz. and converted to MP3 under <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.</p>
-				<p>Jacquard 24 by Sarah Cadigan-Fried (<a href="/licenses/Jacquard24.txt">SIL Open Font License</a>). Alagard by <a href="https://www.dafont.com/alagard.font">Hewett Tsoi</a>, adapted for Oremus. <a href="/licenses/Oremus.txt">Oremus licence</a>.</p>
+				<p>Jacquard 24 by Sarah Cadigan-Fried (<a href="/licenses/Jacquard24.txt">SIL Open Font License</a>). Alagard by Pix3M (Hewett Tsoi), adapted for Oremus (<a href="/licenses/Alagard.txt">CC BY 3.0</a>). <a href="/licenses/Oremus.txt">Oremus licence</a>.</p>
 			</section>
 		</main>
 	);

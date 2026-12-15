@@ -20,7 +20,8 @@ end sub
 sub main()
     days = packaged("calendar/2026")
     m.cache = {}
-    request = { section: "Mass", day: days["2026-02-05"], base: "fixture", full: false, form: 0 }
+    ' Every Ordo date now links a Mass, so a made-up day checks the guard for one that does not.
+    request = { section: "Mass", day: { date: "2026-02-05" }, base: "fixture", full: false, form: 0 }
     print openBook(request).message
     request.day = days["2026-12-25"]
     request.base = ""

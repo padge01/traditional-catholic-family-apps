@@ -343,8 +343,8 @@
 		"118": {
 			"file": "day/118.jpg",
 			"title": "The Virgin Nursing the Child",
-			"by": "Simon Bening",
-			"kept": "",
+			"by": "Simon Bening, 1540-1545",
+			"kept": "Beatty Rosarium. Dublin, Chester Beatty Library",
 			"caption": "Crowned with jewels and wearing a red mantle over a blue gown, the Virgin nurses the Child she holds close, against a blue ground flecked with gold.",
 			"note": "Mary's crown is covered in tiny pearls and red jewels. Can you see Baby Jesus' little toes?",
 			"w": 797,
@@ -443,8 +443,8 @@
 		"140": {
 			"file": "day/140.jpg",
 			"title": "The Visitation",
-			"by": "Jean Bourdichon",
-			"kept": "",
+			"by": "Jean Bourdichon, 1503-1508",
+			"kept": "Great Hours of Anne of Brittany. Paris, Bibliothèque nationale de France",
 			"caption": "Before a landscape of rocks and a white castle, the Virgin, her hand on her breast, and Saint Elizabeth in a wimple hold each other by the hand; along the frame runs Elizabeth’s greeting, “Benedicta tu in mulieribus et benedictus fructus ventris tui”.",
 			"note": "Mary and St Elizabeth hold hands. Find the white castle with round towers on the hill.",
 			"w": 702,
@@ -2124,8 +2124,8 @@
 			"file": "saint-agnes.jpg",
 			"title": "Saint Agnes",
 			"by": "Andrea del Sarto",
-			"kept": "",
-			"caption": "",
+			"kept": "Pisa, Cathedral of Santa Maria Assunta",
+			"caption": "Seated before a window that opens on a hill town, Saint Agnes raises her eyes to heaven, the palm of martyrdom in one hand and the other resting on a white lamb; she wears a golden mantle over a rose-coloured gown.",
 			"note": "Agnes cuddles a fluffy white lamb. Can you find the palm leaf in her hand, and the castle on the hill?",
 			"w": 478,
 			"h": 650
@@ -2133,9 +2133,9 @@
 		"saint-andrew.jpg": {
 			"file": "saint-andrew.jpg",
 			"title": "Saint Andrew the Apostle",
-			"by": "Bartolomé Esteban Murillo",
-			"kept": "",
-			"caption": "",
+			"by": "Bartolomé Esteban Murillo, 1675-1682",
+			"kept": "Madrid, Museo Nacional del Prado",
+			"caption": "Bound to an X-shaped cross as men raise it, Saint Andrew lifts his eyes to angels coming down in a burst of light; a horseman on a white horse rides beneath a red banner, and a mother and child watch from the foreground.",
 			"note": "Little angels fly down from the bright sky. Find the white horse, the red flag and the white dog.",
 			"w": 1080,
 			"h": 825
@@ -2143,9 +2143,9 @@
 		"saint-immaculate.jpg": {
 			"file": "saint-immaculate.jpg",
 			"title": "The Immaculate Conception",
-			"by": "Bartolomé Esteban Murillo",
-			"kept": "",
-			"caption": "",
+			"by": "Bartolomé Esteban Murillo, 1660-1665",
+			"kept": "Madrid, Museo Nacional del Prado",
+			"caption": "Dressed in white with a blue mantle, the Virgin stands on a crescent moon, her hands crossed on her breast and her eyes raised to the golden light above, borne up by a host of child angels.",
 			"note": "Lots of baby angels float around Mary. Can you find the thin silver moon under her feet?",
 			"w": 736,
 			"h": 1080
@@ -2153,9 +2153,9 @@
 		"saint-nicholas.jpg": {
 			"file": "saint-nicholas.jpg",
 			"title": "Saint Nicholas of Bari",
-			"by": "Fra Angelico",
-			"kept": "",
-			"caption": "",
+			"by": "Fra Angelico, 1425-1430",
+			"kept": "Panel from the high altarpiece of the Dominican church at Fiesole. Remagen, Arp Museum Bahnhof Rolandseck, Rau Collection for UNICEF",
+			"caption": "Standing on a patterned carpet against a gold ground, Saint Nicholas wears a bishop’s mitre and a red cope over a blue robe, and holds a green book and his crozier.",
 			"note": "St Nicholas wears a tall pointed bishop's hat. Find his green book and the curly top of his staff.",
 			"w": 421,
 			"h": 1080
@@ -2163,9 +2163,9 @@
 		"saint-lucy.jpg": {
 			"file": "saint-lucy.jpg",
 			"title": "Saint Lucy",
-			"by": "Francesco del Cossa",
-			"kept": "",
-			"caption": "",
+			"by": "Francesco del Cossa, about 1473-1474",
+			"kept": "Washington, National Gallery of Art",
+			"caption": "Against a gold ground scored with rays, Saint Lucy, in a white coif and a dark gown over red sleeves, holds the palm of martyrdom in one hand and, in the other, a stem bearing her eyes.",
 			"note": "Lucy holds a long dark palm leaf. See the golden rays shining all around her head.",
 			"w": 750,
 			"h": 1080
