@@ -9,5 +9,6 @@ export * from './after-texts.ts';
 export * from './irish.ts';
 export * from './mysteries.ts';
 export * from './parts.ts';
+export * from './lines.ts';
 export * from './points.ts';
 export * from './script.ts';

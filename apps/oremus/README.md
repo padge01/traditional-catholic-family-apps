@@ -5,7 +5,7 @@ Traditional Catholic family prayer for each day of the 1962 calendar, from 2026 
 - **Today:** the feast, its colour and rank, a children's story, a picture and available readings.
 - **Mass:** the day's propers or the full Order of Mass, with a choice of forms when there is more than one.
 - **Divine Office:** Matins, Lauds, Prime, Terce, Sext, None, Vespers and Compline. The reader opens at Lauds.
-- **Rosary:** the mysteries of the day, one rotating meditation per decade, a bead counter and optional synchronised recordings.
+- **Rosary:** the mysteries of the day, a meditation and a line for the children at each decade that change each time it is prayed, a bead counter and optional synchronised recordings.
 - **Jesse Tree:** a story and painting for each day of Advent.
 - **Prayers:** daily, Marian and Eucharistic prayers and devotions.
 - **Calendar:** each month, with US holy days of obligation and the SSPX's fasting and abstinence marks.
@@ -125,9 +125,10 @@ Its connected edition loads Mass and Office texts on demand, requests larger pic
   engine (MIT licence), following the 1960 rubrics.
 - **The prayers and the Rosary** include Irish from printed prayer books and catechisms, respelled into modern spelling, and our own wording where nothing was printed ([sources](content/data/irish-sources.md)). The Jesse Tree's verses
   are from the Douay-Rheims Bible (Challoner).
-- **The Rosary's meditations** (read as each mystery begins) are the points of meditation from *The Rosary of the Blessed Virgin Mary; with
-  prayers and points of meditation*, for the members of the Living Rosary (1870), public domain, scanned at
-  [archive.org](https://archive.org/details/RosaryOfTheBlessedVirginMary).
+- **The Rosary's meditations** (read as each mystery begins) are verses of the Douay-Rheims Bible and points of meditation
+  from *The Rosary of the Blessed Virgin Mary; with prayers and points of meditation*, for the members of the Living
+  Rosary (1870), public domain, scanned at [archive.org](https://archive.org/details/RosaryOfTheBlessedVirginMary), each
+  word for word. The lines for the children are our own.
 - **The pictures** are reproductions of public-domain works, mostly illuminated manuscripts. Each one's title, artist
   and the institution that holds it are shown beneath it, and listed in `content/data/day-pictures.json`. The Rosary,
   Jesse Tree and Prayers paintings are credited in `content/src`. Some holders, such as the BnF (Gallica), ask for

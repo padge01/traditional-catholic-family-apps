@@ -14,7 +14,7 @@ Leave `OREMUS_CONTENT_URL` unset for the offline build. For streaming, first cre
 
 - Today opens on the Roku's local date, clamped to the 5,479 days of the 2026–2040 US SSPX Ordo. Browse by day or month. The stories, named colours, picture notes and small paintings are packaged.
 - Gospel and Collect uses the same English selections as Today on the web: a Gospel on all 5,479 days and a Collect on all but the 15 Good Fridays, which have none.
-- The three Rosary sets follow the TV step order, with a dated meditation at each decade, family notes and the month's closing prayers. The 20 family prayers change with the season. Both readers offer English, Latin and selected Irish texts with English fallback notices. The Jesse Tree has 25 readings.
+- The three Rosary sets follow the TV step order, with a dated meditation at each decade, family notes with a dated line for the children, and the month's closing prayers. The 20 family prayers change with the season. Both readers offer English, Latin and selected Irish texts with English fallback notices. The Jesse Tree has 25 readings.
 
 ## Connected edition
 
@@ -32,6 +32,6 @@ Leave `OREMUS_CONTENT_URL` unset for the offline build. For streaming, first cre
 
 ## Verification
 
-Run the build and tests for each edition; each build replaces `out/channel` and `out/oremus.zip`. Tests compare all dates and meditations to the shared sources, exercise BrightScript with simulated remote events and audio positions, and decode Christmas propers, full orders and all eight hours from local fixtures. These checks do not render SceneGraph or exercise live networking.
+Run the build and tests for each edition; each build replaces `out/channel` and `out/oremus.zip`. Tests compare all dates, meditations and children's lines to the shared sources, exercise BrightScript with simulated remote events and audio positions, and decode Christmas propers, full orders and all eight hours from local fixtures. These checks do not render SceneGraph or exercise live networking.
 
 With permission, check launch, overscan, long readings, Irish glyphs, navigation, focus, both themes, midnight and year changes on a Roku. Test offline launch and network interruption, a failed book followed by retry, image fallback, HTTPS audio, seeking and bead timing. Complete the [submission checklist](../store/README.md) before release.

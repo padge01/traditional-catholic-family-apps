@@ -9,6 +9,7 @@ import {
 	type RosaryLanguage,
 	ROSARY_SETS,
 	buildScript,
+	childLineFor,
 	meditationFor,
 	paintingForPart,
 	resolvePart,
@@ -703,6 +704,7 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 						const i = activePart.mysteryIndex;
 						const m = set.mysteries[i];
 						const announce = script.find((s) => s.id === `m${i + 1}:of`)!.lines[0];
+						const meditation = meditationFor(setId, i, date);
 						return (
 							<section key={`${setId}-${activePart.id}`} id={activePart.id} aria-labelledby="part-title" className="flex flex-col gap-5">
 								<h3 id="part-title" lang={language === 'en' ? undefined : language} className="font-heading text-[1.75rem] leading-tight text-balance">
@@ -718,11 +720,12 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 								<Painting mystery={m} className="[--frame-h:52dvh] wide:hidden" />
 								<p>
 									<span className="text-rubric">Meditation: </span>
-									{meditationFor(setId, i, date)}
+									{meditation.text}
+									{meditation.ref && <span className="text-muted-foreground"> ({meditation.ref})</span>}
 								</p>
 								<p className="text-[1.0625rem]">
 									<span className="text-rubric">For the children: </span>
-									{m.toddlerLine} {m.lookFor}
+									{childLineFor(setId, i, date)} {m.lookFor}
 								</p>
 								<FoldedPrayer name="Our Father" lines={rosaryPrayer('ourFather', language)} current={following === 'of'} />
 								<FoldedPrayer name="Ten Hail Marys" lines={rosaryPrayer('hailMary', language)} current={following === 'hm'}>

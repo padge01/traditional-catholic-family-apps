@@ -100,7 +100,12 @@ sub renderBook()
         point = m.day.points[m.setIndex][current.mystery]
         text = "Meditation: " + m.config.meditations[point] + gap + text
     end if
-    if m.family then text = current.family
+    if m.family
+        text = current.family
+        if current.intro = true and m.day.children <> invalid
+            text = m.config.meditations[m.day.children[m.setIndex][current.mystery]] + gap + text
+        end if
+    end if
     if current.credit <> invalid then text += gap + current.credit
     m.labels.body.text = text
     if m.entry > 0 then m.labels.previous.text = "< Previous"

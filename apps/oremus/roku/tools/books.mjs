@@ -8,7 +8,7 @@ import { HOURS } from '../../content/src/office.ts';
 import { prayerReading, prayersForSeason, isEastertide, PRAYER_LANGUAGES } from '../../content/src/prayers.ts';
 import { collectOf, gospelOf } from '../../content/src/readings.ts';
 import {
-	ROSARY_SETS, buildScript, rosaryPrayer, meditationFor, paintingForPart,
+	ROSARY_SETS, buildScript, rosaryPrayer, meditationFor, meditationText, childLineFor, paintingForPart,
 	LAMB_OF_GOD, LITANY_OPENING, litanyClose
 } from '../../content/src/rosary/index.ts';
 import { buildRosaryPlan } from '../../tv/src/rosary-steps.ts';
@@ -76,7 +76,7 @@ function rosary(set, cues) {
 		return {
 			title: step.label, jump: part.label, group: part.id, at, intro, mystery: step.mysteryIndex,
 			art: `rosary/${mystery.art}`, credit: mystery.artCredit, caption: mystery.title,
-			family: intro ? [mystery.toddlerLine, mystery.lookFor, `Fruit: ${mystery.fruit}`, mystery.verse].join('\n\n') : undefined,
+			family: intro ? [mystery.lookFor, `Fruit: ${mystery.fruit}`, mystery.verse].join('\n\n') : undefined,
 			...languages(lang => [announcement?.[lang], ...prayers.map(id => prayerText(rosaryPrayer(id, lang)))].filter(Boolean).join('\n\n'))
 		};
 	});
@@ -164,12 +164,14 @@ export function library(pub, dir, connected) {
 				collect: collect && store({ title: 'Collect', en: textOf(collect) })
 			});
 		}
-		const points = sets.map(({ id }) => ROSARY_SETS[id].mysteries.map((_, index) => {
-			const point = meditationFor(id, index, date);
-			if (!meditations.includes(point)) meditations.push(point);
-			return meditations.indexOf(point);
-		}));
-		return { ...readings.get(mass), prayerBook, ending, points, rosary: mysteriesFor(date, season).id, jesse: jesseDayForDate(date) };
+		// The day's meditation and children's line for each mystery, as places in one shared list of texts.
+		const line = text => {
+			if (!meditations.includes(text)) meditations.push(text);
+			return meditations.indexOf(text);
+		};
+		const points = sets.map(({ id }) => ROSARY_SETS[id].mysteries.map((_, index) => line(meditationText(meditationFor(id, index, date)))));
+		const children = sets.map(({ id }) => ROSARY_SETS[id].mysteries.map((_, index) => line(childLineFor(id, index, date))));
+		return { ...readings.get(mass), prayerBook, ending, points, children, rosary: mysteriesFor(date, season).id, jesse: jesseDayForDate(date) };
 	}
 	function finish() {
 		save('readings', [...texts.keys()].map(text => JSON.parse(text)));

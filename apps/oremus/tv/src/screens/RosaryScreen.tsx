@@ -14,6 +14,7 @@ import {
 	ROSARY_SETS,
 	buildScript,
 	paintingForPart,
+	childLineFor,
 	meditationFor,
 	type Bi,
 	type Block,
@@ -572,6 +573,7 @@ export function RosaryScreen({
 							{'mysteryIndex' in step && (() => {
 								const i = step.mysteryIndex;
 								const m = set.mysteries[i];
+								const meditation = meditationFor(setId, i, date);
 								const announce = script.find((s) => s.id === `m${i + 1}:of`)!.lines[0];
 								const heading =
 									language === 'en' ? `The ${ORDINALS[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}` : announce[language];
@@ -593,7 +595,8 @@ export function RosaryScreen({
 											<View className="gap-3">
 												<Text className="text-[17px] leading-[25px] text-foreground">
 													<Text className="text-rubric">Meditation: </Text>
-													{meditationFor(setId, i, date)}
+													{meditation.text}
+													{meditation.ref && <Text className="text-muted-foreground"> ({meditation.ref})</Text>}
 												</Text>
 												<PrayerParagraphs lines={rosaryPrayer('ourFather', language)} sizeClass="text-[20px] leading-[28px]" />
 											</View>
@@ -605,7 +608,7 @@ export function RosaryScreen({
 												<Separator />
 												<Text className="text-[18px] leading-[26px] text-muted-foreground">
 													<Text className="text-rubric">For the children: </Text>
-													{m.toddlerLine} {m.lookFor}
+													{childLineFor(setId, i, date)} {m.lookFor}
 												</Text>
 											</View>
 										)}

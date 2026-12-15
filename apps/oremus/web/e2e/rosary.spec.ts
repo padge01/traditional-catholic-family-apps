@@ -94,18 +94,21 @@ test('the +1 and Undo buttons count the Hail Marys and survive a reload', async 
 	await expect(page.getByRole('group', { name: 'The first decade' })).toContainText('3 of 10');
 });
 
-test('a mystery opens with one Living Rosary point that changes by date, not by bead', async ({ page }) => {
+test('a mystery opens with one meditation and one children’s line that change by date, not by bead', async ({ page }) => {
 	await page.goto(`${TUESDAY}&step=mystery-1`);
 	const decade = page.locator('#mystery-1');
 	const meditation = decade.locator('p').filter({ hasText: /^Meditation:/ });
-	const first = 'Meditation: Jesus warns His disciples to watch and pray.';
+	const children = decade.locator('p').filter({ hasText: /^For the children:/ });
+	const first = 'Meditation: My soul is sorrowful even unto death: stay you here, and watch with me. (Matthew 26:38)';
 	await expect(meditation).toHaveText([first]);
-	await expect(decade).toContainText('For the children: In the quiet olive garden at night');
+	await expect(children).toContainText('For the children: Jesus is very sad, but He tells His Father, “Not my will, but thine be done.”');
 	await decade.getByRole('button', { name: /Add one Hail Mary/ }).click();
 	await expect(meditation).toHaveText([first]);
 
-	await page.goto('/rosary?date=2026-12-15&step=mystery-1');
-	await expect(meditation).toHaveText(['Meditation: Jesus goes into the Garden of Olives.']);
+	// The Friday after: the next of the 1870 points, and another line for the children.
+	await page.goto('/rosary?date=2026-12-11&step=mystery-1');
+	await expect(meditation).toHaveText(['Meditation: Jesus prays, lying prostrate on the ground.']);
+	await expect(children).toContainText('For the children: Judas comes with soldiers carrying torches');
 });
 
 test('the prayers after follow the month and the season', async ({ page }) => {

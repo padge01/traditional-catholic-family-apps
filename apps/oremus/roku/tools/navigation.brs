@@ -76,7 +76,8 @@ sub main()
         if item.action = "notes" then print item.label
     end for
     pick("notes", invalid)
-    print (m.labels.body.text.instr(m.book.entries[6].family) = 0).toStr()
+    child = m.config.meditations[m.day.children[0][m.book.entries[6].mystery]]
+    print (m.labels.body.text.instr(child) = 0 and m.labels.body.text.instr(m.book.entries[6].family) > 0).toStr()
     onKeyEvent("back", true)
     print m.family.toStr()
     onKeyEvent("OK", true)

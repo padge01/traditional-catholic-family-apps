@@ -8,7 +8,7 @@ import { loadFullMass, PAGE_SIZE } from '../../content/src/full-mass.ts';
 import { massParts } from '../../content/src/mass.ts';
 import { loadOffice, HOURS } from '../../content/src/office.ts';
 import { isEastertide, prayersForSeason } from '../../content/src/prayers.ts';
-import { meditationFor } from '../../content/src/rosary/index.ts';
+import { childLineFor, meditationFor, meditationText } from '../../content/src/rosary/index.ts';
 import { buildRosaryPlan } from '../../tv/src/rosary-steps.ts';
 import cues from '../../content/src/sung-rosary.json' with { type: 'json' };
 import gregorianCues from '../../content/src/gregorian-rosary.json' with { type: 'json' };
@@ -42,7 +42,8 @@ test('every calendar tile, opening day, meditation and seasonal book follows the
 		if (day.collect != null) assert.ok(texts[day.collect].en);
 		for (const [setIndex, set] of config.sets.entries()) {
 			for (const [mystery, point] of day.points[setIndex].entries()) {
-				assert.equal(config.meditations[point], meditationFor(set.id, mystery, day.date));
+				assert.equal(config.meditations[point], meditationText(meditationFor(set.id, mystery, day.date)));
+				assert.equal(config.meditations[day.children[setIndex][mystery]], childLineFor(set.id, mystery, day.date));
 			}
 		}
 		if (checked.has(day.ending)) continue;

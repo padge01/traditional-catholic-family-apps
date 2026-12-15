@@ -197,34 +197,3 @@ export const POINTS: Record<RosarySetId, string[][]> = {
 		]
 	]
 };
-
-const standalonePointNumbers: Record<RosarySetId, number[][]> = {
-	joyful: [
-		[1, 2, 4, 6, 10],
-		[3, 4, 5, 6, 7],
-		[2, 3, 4, 6, 9, 10],
-		[1, 4, 6, 9, 10],
-		[4, 5, 7, 9, 10]
-	],
-	sorrowful: [
-		[1, 2, 3, 4, 6, 7],
-		[1, 2, 5, 6, 9],
-		[4, 7, 8, 9, 10],
-		[2, 4, 5, 9, 10],
-		[4, 5, 6, 9, 10]
-	],
-	glorious: [
-		[1, 2, 3, 5, 6, 7, 9, 10],
-		[2, 6, 7, 8, 10],
-		[1, 4, 7, 8, 9],
-		[1, 2, 3, 4, 5, 7, 8, 9],
-		[1, 2, 3, 4, 5, 7, 8, 9]
-	]
-};
-
-export function meditationFor(set: RosarySetId, mystery: number, date: string): string {
-	const choices = standalonePointNumbers[set][mystery];
-	const day = Date.parse(`${date}T00:00:00Z`) / 86_400_000;
-	const pointNumber = choices[(day + mystery) % choices.length];
-	return POINTS[set][mystery][pointNumber - 1];
-}
