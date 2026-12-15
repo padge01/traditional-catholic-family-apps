@@ -70,7 +70,7 @@ test('the Roku package includes every preview but no audio, and only connected b
 	assert.equal(existsSync(`${root}/content/credits.json`), !!config.base);
 	if (config.base) {
 		const credits = book('credits');
-		assert.deepEqual(credits.map(section => section.title), ['Sung Rosary', 'Gregorian chant', 'Angelus bells']);
+		assert.deepEqual(credits.map(section => section.title), ['Sung Rosary', 'Chant sets', 'Gregorian chant', 'Angelus bells']);
 		for (const section of credits) assert.match(section.en, /https:\/\//);
 		const manifest = read(`${source}/manifest.json`);
 		const hashes = book('hashes');

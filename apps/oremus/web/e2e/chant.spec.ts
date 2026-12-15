@@ -26,7 +26,7 @@ test('Sacred Chant & Polyphony opens from the header, plays across routes, and s
 	await expect(dialog).toBeVisible();
 	await expect(dialog.getByText('Sacred Chant & Polyphony')).toBeVisible();
 	// December 6 is in Advent, so Victoria's Alma Redemptoris carries the "In season" badge.
-	if (manifest.tracks.some((item) => item.id === 'victoria-alma')) await expect(dialog.getByText('In season')).toBeVisible();
+	if (manifest.tracks.some((item) => item.id === 'victoria-alma')) await expect(dialog.getByText('In season').first()).toBeVisible();
 
 	await dialog.getByText(track.label, { exact: true }).click();
 	const audio = page.locator('audio[data-chant-player]');

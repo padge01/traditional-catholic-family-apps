@@ -55,7 +55,7 @@ The mounted folder is optional (see below).
 
 ### Recordings
 
-The public site and TV app include the Angelus bells, six Gregorian chants and three sung Latin Rosaries with
+The public site and TV app include the Angelus bells, nine sets of Gregorian chant, six shorter chants and three sung Latin Rosaries with
 synchronised prayer and bead cues. See [recording sources and licences](content/data/recordings.md).
 
 To replace the chant selection locally, put MP3s in an `audio/` folder with the file names listed in

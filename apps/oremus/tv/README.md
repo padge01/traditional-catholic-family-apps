@@ -1,8 +1,8 @@
 # Oremus TV
 
 The native app targets Android TV, Fire OS and Apple TV. It bundles the calendar, available Mass texts, all eight
-hours of the Divine Office, prayers, pictures, initials and Angelus bells. By default it also includes six Gregorian
-chants and three sung Latin Rosaries and needs no server. The smaller connected edition streams those recordings.
+hours of the Divine Office, prayers, pictures, initials and Angelus bells. By default it also includes nine sets of
+Gregorian chant, six shorter chants and three sung Latin Rosaries and needs no server. The smaller connected edition streams those recordings.
 The [recording licences](../content/data/recordings.md) are separate from the code licence.
 The US SSPX Ordo supplies holy days of obligation (`ofPrecept`); fast and abstinence marks follow the SSPX's
 own discipline (`fsspx.fast`, `fsspx.abstinence`). See [sources and credits](../README.md#sources-and-credits).
@@ -45,7 +45,7 @@ and seeking on each device. The local builds do not test a live host. Set `OREMU
 URL ending in `/<version>` with no trailing slash. A placeholder host is for unsigned tests only.
 
 The connected build keeps the same texts and bells offline. Larger pictures load over bundled previews without
-changing frame size. Audio starts on request. **Chant → Save all audio** downloads all nine recordings to the
+changing frame size. Audio starts on request. **Chant → Save all audio** downloads all eighteen recordings to the
 TV's cache, checking size and SHA-256 before moving each file into place. Cancel or retry without downloading
 completed tracks again. The OS can evict files; clearing the app cache also removes them. Missing tracks stream
 on the next play. Verify cancellation, cache eviction, offline playback and failure/retry on actual hardware.
@@ -71,7 +71,7 @@ pnpm check-assets:public
 - **Apple TV** (macOS, Xcode and CocoaPods): run `EXPO_TV=1 pnpm exec expo prebuild --platform ios`, open the
   generated workspace and verify the tvOS target, artwork and signing before archiving.
 - Inspect `oremus/` assets: 2026–2040 calendars, 180 Office months, their shared dictionary, full Mass index and
-  dictionary pages, notices, no `audio/` directory and six tracks in `chant.json`. Expect ten MP3s offline or only
-  the bells and a nine-track `delivery.json` when streaming. The [Roku reader](../roku/README.md) builds separately.
+  dictionary pages, notices, no `audio/` directory and fifteen tracks in `chant.json`. Expect nineteen MP3s offline or
+  only the bells and an eighteen-track `delivery.json` when streaming. The [Roku reader](../roku/README.md) builds separately.
 - After approval to install, cold-start the release offline without Metro. Check remote focus and Back, date
   rollover, readings, Rosary progress and bells. Get maintainer review and approval before publishing.

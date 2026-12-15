@@ -81,7 +81,7 @@ it('pins the streamed build to a verified immutable release without losing offli
 		expect(revisedPrayer(prayer, edition).en).toBe(prayer.en);
 	}
 	expect(delivery.base).toBe(base);
-	expect(Object.keys(delivery.tracks)).toHaveLength(9);
+	expect(Object.keys(delivery.tracks)).toHaveLength(18);
 	expect(existsSync(join(stage, 'media/sounds/rosary-joyful.mp3'))).toBe(false);
 	expect(existsSync(join(stage, 'media/sounds/angelus-bells.mp3'))).toBe(true);
 	expect((await sharp(join(stage, 'media/art.jpg')).metadata()).width).toBe(400);

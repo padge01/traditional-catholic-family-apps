@@ -100,12 +100,12 @@ test('public navigation and correction details do not expose the host or private
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Oremus · Mass · Tuesday, December 8, 2026 · Build \d+$/);
 });
 
-test('all six public chants play and stop', async ({ page }) => {
+test('every public chant plays and stops', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('button', { name: /Sacred chant/ }).click();
 	const dialog = page.getByRole('dialog');
 	const audio = page.locator('audio[data-chant-player]');
-	expect(PUBLIC_CHANT.tracks).toHaveLength(6);
+	expect(PUBLIC_CHANT.tracks).toHaveLength(15);
 	for (const track of PUBLIC_CHANT.tracks) {
 		await dialog.getByText(track.label, { exact: true }).click();
 		await expect.poll(() => audio.evaluate((player: HTMLAudioElement, file) =>

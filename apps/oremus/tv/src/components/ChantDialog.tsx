@@ -1,6 +1,7 @@
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { DefaultFocus, SpatialNavigationFocusableView, SpatialNavigationView } from 'react-tv-space-navigation';
-import { isSeasonalChant, type ChantTrack } from '@oremus/content/chant';
+import { CHANT_CREDITS, inSeasonFirst, isSeasonalChant, type ChantTrack } from '@oremus/content/chant';
 import { cn } from '../lib/utils';
 import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
@@ -113,8 +114,11 @@ function ChantCard({
 	return <DefaultFocus enable={active}>{card}</DefaultFocus>;
 }
 
+/** Recordings on one page of the chooser: a calm 2×3 grid that needs no scrolling. */
+const PER_PAGE = 6;
+
 /**
- * Full-stage Sacred Chant & Polyphony chooser for TV: fits Silence and all 6 recordings in one calm 2×3 grid
+ * Full-stage Sacred Chant & Polyphony chooser for TV: Silence and six recordings to a page, the season's own first,
  * with zero scrolling, clear non-colour indicators (Playing / Paused / In season), and instant D-pad selection.
  */
 export function ChantDialog({ season }: { season: string }) {
@@ -122,10 +126,24 @@ export function ChantDialog({ season }: { season: string }) {
 	const action = failed ? 'Retry' : playing ? 'Pause' : 'Resume';
 	const saveAudioButton = useSaveAudio(dialogOpen);
 
+	const ordered = useMemo(() => inSeasonFirst(tracks, season), [tracks, season]);
+	const pages = Math.max(1, Math.ceil(ordered.length / PER_PAGE));
+	const [page, setPage] = useState(0);
+	const shown = Math.min(page, pages - 1);
+	// Open on the page that holds what is playing.
+	useEffect(() => {
+		if (!dialogOpen) return;
+		const at = ordered.findIndex((track) => track.id === trackId);
+		setPage(at < 0 ? 0 : Math.floor(at / PER_PAGE));
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [dialogOpen]);
+
+	const visible = ordered.slice(shown * PER_PAGE, (shown + 1) * PER_PAGE);
 	const rows: ChantTrack[][] = [];
-	for (let i = 0; i < tracks.length; i += 2) {
-		rows.push(tracks.slice(i, i + 2));
+	for (let i = 0; i < visible.length; i += 2) {
+		rows.push(visible.slice(i, i + 2));
 	}
+	const credits = [...new Set(visible.map((track) => track.source).filter((source) => source !== undefined))].map((source) => CHANT_CREDITS[source]);
 
 	return (
 		<TVDialog
@@ -136,6 +154,33 @@ export function ChantDialog({ season }: { season: string }) {
 			title="Sacred Chant & Polyphony"
 			headerRight={
 				<View className="flex-row items-center gap-2.5">
+					{pages > 1 && (
+						<>
+							<Text className="mr-1 text-[16px] text-muted-foreground">
+								Page {shown + 1} of {pages}
+							</Text>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={shown === 0}
+								onPress={() => setPage(shown - 1)}
+								accessibilityLabel="Previous page of recordings"
+							>
+								<PixelIcon name="left" className="bg-foreground" scale={1} />
+								<Text className="text-[16px] text-foreground">Prev</Text>
+							</Button>
+							<Button
+								variant="outline"
+								size="sm"
+								disabled={shown >= pages - 1}
+								onPress={() => setPage(shown + 1)}
+								accessibilityLabel="Next page of recordings"
+							>
+								<Text className="text-[16px] text-foreground">Next</Text>
+								<PixelIcon name="right" className="bg-foreground" scale={1} />
+							</Button>
+						</>
+					)}
 					{saveAudioButton}
 					{activeTrack && (
 						<Button
@@ -163,7 +208,7 @@ export function ChantDialog({ season }: { season: string }) {
 				<SilenceRow active={!trackId} onSelect={stop} />
 
 				{rows.map((row, rowIndex) => (
-					<SpatialNavigationView key={rowIndex} direction="horizontal">
+					<SpatialNavigationView key={`${shown}-${rowIndex}`} direction="horizontal">
 						<View className="w-full flex-row gap-3.5">
 							{row.map((track) => (
 								<View key={track.id} className="flex-1">
@@ -181,11 +226,11 @@ export function ChantDialog({ season }: { season: string }) {
 						</View>
 					</SpatialNavigationView>
 				))}
-				{tracks[0]?.file.startsWith('media/') && (
-					<Text className="text-center text-[16px] leading-[20px] text-muted-foreground">
-						Pallottine Seminary · Fr Dariusz Smolarek · Wikimedia Commons · MP3 conversion · CC BY-SA 3.0 · creativecommons.org/licenses/by-sa/3.0/
+				{credits.map((credit) => (
+					<Text key={credit} numberOfLines={1} className="text-center text-[15px] leading-[19px] text-muted-foreground">
+						{credit}
 					</Text>
-				)}
+				))}
 			</View>
 		</TVDialog>
 	);

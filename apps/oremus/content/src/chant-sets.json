@@ -1,0 +1,267 @@
+{
+  "chant-set-our-lady": {
+    "duration": 946.6,
+    "pieces": [
+      {
+        "title": "Salve Regina",
+        "start": 0
+      },
+      {
+        "title": "Ave Maria",
+        "start": 253.1
+      },
+      {
+        "title": "Sub tuum præsidium",
+        "start": 313.1
+      },
+      {
+        "title": "Ave maris stella",
+        "start": 420.2
+      },
+      {
+        "title": "Inviolata",
+        "start": 603.2
+      },
+      {
+        "title": "O gloriosa Virginum",
+        "start": 696.2
+      },
+      {
+        "title": "Memorare",
+        "start": 818.3
+      }
+    ]
+  },
+  "chant-set-blessed-sacrament": {
+    "duration": 1047.6,
+    "pieces": [
+      {
+        "title": "Adoro te devote",
+        "start": 0
+      },
+      {
+        "title": "O salutaris Hostia",
+        "start": 267
+      },
+      {
+        "title": "Tantum ergo",
+        "start": 336.1
+      },
+      {
+        "title": "Panis angelicus",
+        "start": 476.5
+      },
+      {
+        "title": "O sacrum convivium",
+        "start": 566.6
+      },
+      {
+        "title": "Ubi caritas",
+        "start": 687.6
+      },
+      {
+        "title": "Ecce panis Angelorum",
+        "start": 842.6
+      },
+      {
+        "title": "Adoremus in æternum",
+        "start": 946.6
+      }
+    ]
+  },
+  "chant-set-advent": {
+    "duration": 1020.3,
+    "pieces": [
+      {
+        "title": "Rorate cæli",
+        "start": 0
+      },
+      {
+        "title": "Creator alme siderum",
+        "start": 291
+      },
+      {
+        "title": "Veni veni Emmanuel",
+        "start": 419.1
+      },
+      {
+        "title": "En clara vox",
+        "start": 694.2
+      },
+      {
+        "title": "Alma Redemptoris Mater",
+        "start": 810.2
+      }
+    ]
+  },
+  "chant-set-o-antiphons": {
+    "duration": 1720.4,
+    "pieces": [
+      {
+        "title": "O Sapientia and Magnificat",
+        "start": 0
+      },
+      {
+        "title": "O Adonai and Magnificat",
+        "start": 241.1
+      },
+      {
+        "title": "O Radix Jesse and Magnificat",
+        "start": 485.1
+      },
+      {
+        "title": "O Clavis David and Magnificat",
+        "start": 734.2
+      },
+      {
+        "title": "O Oriens and Magnificat",
+        "start": 1008.2
+      },
+      {
+        "title": "O Rex gentium and Magnificat",
+        "start": 1248.3
+      },
+      {
+        "title": "O Emmanuel and Magnificat",
+        "start": 1488.3
+      }
+    ]
+  },
+  "chant-set-christmas": {
+    "duration": 1401.4,
+    "pieces": [
+      {
+        "title": "Puer natus in Bethlehem",
+        "start": 0
+      },
+      {
+        "title": "Adeste fideles",
+        "start": 447
+      },
+      {
+        "title": "Jesu Redemptor omnium",
+        "start": 765.1
+      },
+      {
+        "title": "Ecce nomen Domini",
+        "start": 971.2
+      },
+      {
+        "title": "Sancta et immaculata",
+        "start": 1038.6
+      },
+      {
+        "title": "Alma Redemptoris Mater",
+        "start": 1223.7
+      }
+    ]
+  },
+  "chant-set-lent": {
+    "duration": 1280.3,
+    "pieces": [
+      {
+        "title": "Attende Domine",
+        "start": 0
+      },
+      {
+        "title": "Parce Domine",
+        "start": 215.1
+      },
+      {
+        "title": "Audi benigne Conditor",
+        "start": 461.1
+      },
+      {
+        "title": "Stabat Mater",
+        "start": 599.2
+      },
+      {
+        "title": "Vexilla Regis prodeunt",
+        "start": 934.2
+      },
+      {
+        "title": "Ave Regina cælorum",
+        "start": 1142.3
+      }
+    ]
+  },
+  "chant-set-easter": {
+    "duration": 1229.3,
+    "pieces": [
+      {
+        "title": "Regina cæli",
+        "start": 0
+      },
+      {
+        "title": "Victimæ paschali laudes",
+        "start": 147
+      },
+      {
+        "title": "O filii et filiæ",
+        "start": 264.1
+      },
+      {
+        "title": "Concordi lætitia",
+        "start": 657.1
+      },
+      {
+        "title": "Ad regias Agni dapes",
+        "start": 780.2
+      },
+      {
+        "title": "Exsultemus et lætemur",
+        "start": 1003.2
+      }
+    ]
+  },
+  "chant-set-holy-ghost": {
+    "duration": 570.2,
+    "pieces": [
+      {
+        "title": "Veni Creator Spiritus",
+        "start": 0
+      },
+      {
+        "title": "Veni Sancte Spiritus",
+        "start": 251.1
+      },
+      {
+        "title": "Confirma hoc Deus",
+        "start": 411.1
+      },
+      {
+        "title": "Veni Sancte Spiritus reple",
+        "start": 482.1
+      }
+    ]
+  },
+  "chant-set-praise": {
+    "duration": 1059.3,
+    "pieces": [
+      {
+        "title": "Te Deum",
+        "start": 0
+      },
+      {
+        "title": "Christus vincit",
+        "start": 454.1
+      },
+      {
+        "title": "Laudes Divinæ",
+        "start": 585.1
+      },
+      {
+        "title": "Jesu dulcis memoria",
+        "start": 715.2
+      },
+      {
+        "title": "Da pacem Domine",
+        "start": 834.2
+      },
+      {
+        "title": "Anima Christi",
+        "start": 969.2
+      }
+    ]
+  }
+}

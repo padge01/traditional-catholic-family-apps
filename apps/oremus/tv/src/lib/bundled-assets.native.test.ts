@@ -7,7 +7,7 @@ import { fullPicture, readDelivery } from './delivery';
 import { bundledAssetUri, initializeDelivery, missingAudioBytes, pictureUpgrade, saveAudio } from './bundled-assets.native';
 
 const memory = vi.hoisted(() => ({
-	readText: vi.fn(), download: vi.fn(), files: new Map<string, string>(), space: 1000
+	readText: vi.fn(), download: vi.fn(), files: new Map<string, string>(), space: 10000
 }));
 
 vi.mock('expo', () => ({ requireOptionalNativeModule: () => ({ readText: memory.readText }) }));
@@ -41,7 +41,7 @@ vi.mock('expo-file-system', () => {
 
 const base = 'https://media.example.invalid/oremus/0123456789abcdef';
 const paths = [...PUBLIC_CHANT.tracks.map(track => track.file), ...Object.values(SUNG_ROSARY.files)];
-const tracks = Object.fromEntries(paths.map((path, index) => [path, { bytes: 64, sha256: String(index).repeat(64) }]));
+const tracks = Object.fromEntries(paths.map((path, index) => [path, { bytes: 64, sha256: index.toString(16).padStart(2, '0').repeat(32) }]));
 const first = paths[0];
 const save = (controller = new AbortController()) => saveAudio(controller.signal, vi.fn());
 const installed = { base, tracks, updates: 1 as const };
@@ -66,7 +66,7 @@ afterEach(() => { vi.unstubAllGlobals(); });
 
 beforeEach(async () => {
 	memory.files.clear();
-	memory.space = 1000;
+	memory.space = 10000;
 	memory.readText.mockResolvedValue(JSON.stringify({ base, tracks }));
 	memory.download.mockReset().mockImplementation(async (url: string, file: { name: string }) => {
 		memory.files.set(file.name, tracks[url.slice(base.length + 1)].sha256);
@@ -159,9 +159,9 @@ it('resumes verified downloads and streams evicted tracks', async () => {
 	const controller = new AbortController();
 	await saveAudio(controller.signal, done => { if (done === 1) controller.abort(); });
 	expect(memory.files.size).toBe(1);
-	expect(missingAudioBytes()).toBe(8 * 64);
+	expect(missingAudioBytes()).toBe((paths.length - 1) * 64);
 	await save();
-	expect(memory.download).toHaveBeenCalledTimes(9);
+	expect(memory.download).toHaveBeenCalledTimes(paths.length);
 	expect(missingAudioBytes()).toBe(0);
 	expect(bundledAssetUri(first)).toBe(`file:///cache/${tracks[first].sha256}.mp3`);
 	memory.files.delete(`${tracks[first].sha256}.mp3`);

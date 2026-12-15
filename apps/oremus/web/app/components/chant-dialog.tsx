@@ -1,4 +1,4 @@
-import { isSeasonalChant } from '@oremus/content/chant';
+import { CHANT_CREDITS, inSeasonFirst, isSeasonalChant } from '@oremus/content/chant';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/components/ui/dialog';
@@ -52,6 +52,7 @@ export function ChantButton({ labelled = false, onOpen }: { labelled?: boolean; 
 export function ChantDialog({ season }: { season?: string }) {
 	const { tracks, trackId, activeTrack, playing, volume, open, setOpen, selectTrack, togglePlayPause, stop, setVolume } = useChant();
 	if (tracks.length === 0) return null;
+	const credits = [...new Set(tracks.map((track) => track.source).filter((source) => source !== undefined))].map((source) => CHANT_CREDITS[source]);
 
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
@@ -61,7 +62,7 @@ export function ChantDialog({ season }: { season?: string }) {
 						Sacred Chant &amp; Polyphony
 					</DialogTitle>
 					<DialogDescription className="text-base text-muted-foreground">
-						{tracks[0]?.file.startsWith('media/') ? 'Gregorian Vespers in honour of St Vincent Pallotti.' : 'Gentle Gregorian chant and sacred polyphony while you pray.'}
+						Gregorian chant to pray by. The season’s own comes first.
 					</DialogDescription>
 				</DialogHeader>
 
@@ -87,7 +88,7 @@ export function ChantDialog({ season }: { season?: string }) {
 						)}
 					</button>
 
-					{tracks.map((track) => {
+					{inSeasonFirst(tracks, season).map((track) => {
 						const active = trackId === track.id;
 						const seasonal = isSeasonalChant(track, season);
 						const statusLabel = active ? (playing ? 'Playing' : 'Paused') : null;
@@ -149,6 +150,9 @@ export function ChantDialog({ season }: { season?: string }) {
 						</label>
 					</div>
 				)}
+				{credits.map((credit) => (
+					<p key={credit} className="text-xs leading-snug text-muted-foreground">{credit}</p>
+				))}
 			</DialogContent>
 		</Dialog>
 	);
