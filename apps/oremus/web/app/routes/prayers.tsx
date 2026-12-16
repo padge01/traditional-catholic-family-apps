@@ -6,7 +6,6 @@ import {
 	prayersForSeason,
 	prayersInCategory,
 	type FamilyPrayer,
-	type IrishCredit,
 	type PrayerCategory,
 	type PrayerLanguage
 } from '@oremus/content/prayers';
@@ -196,24 +195,6 @@ function PrayerWords({ text, lang }: { text: string; lang: PrayerLanguage }) {
 	);
 }
 
-/** Where a prayer's Irish comes from, with the printed book linked where it can be opened. */
-function IrishSource({ credit }: { credit: IrishCredit }) {
-	const [before, after] = credit.name && credit.url ? credit.text.split(credit.name) : [credit.text];
-	return (
-		<p className="text-sm text-muted-foreground">
-			{before}
-			{after !== undefined && (
-				<>
-					<a href={credit.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-						{credit.name}
-					</a>
-					{after}
-				</>
-			)}
-		</p>
-	);
-}
-
 export default function Prayers({ loaderData }: Route.ComponentProps) {
 	const { date, season, category, activeId } = loaderData;
 	const [, setParams] = useSearchParams();
@@ -373,7 +354,6 @@ export default function Prayers({ loaderData }: Route.ComponentProps) {
 					{active.sound && <PrayerSoundButton key={active.id} sound={active.sound} />}
 					{reading.notice && <p className="text-base text-rubric">{reading.notice}</p>}
 					<PrayerWords key={reading.language} text={reading.text} lang={reading.language} />
-					{reading.irish && <IrishSource credit={reading.irish.credit} />}
 					<p className="-mt-1 hidden text-base text-muted-foreground wide:block">{active.artCredit}</p>
 					{active.sound && <p className="-mt-3 text-sm text-muted-foreground">{active.sound.credit}</p>}
 				</section>

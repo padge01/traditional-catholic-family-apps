@@ -1,5 +1,4 @@
 import {
-	IRISH_ROSARY_NOTE,
 	LAMB_OF_GOD,
 	LET_US_PRAY,
 	LITANY_OPENING,
@@ -658,7 +657,6 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 							))}
 						</ToggleGroup>
 					</div>
-					{language === 'ga' && <p className="text-base text-muted-foreground">{IRISH_ROSARY_NOTE}</p>}
 					<StepSheet parts={parts} activeIndex={activeIndex} activePart={activePart} said={said} onSelect={goToPart} />
 				</header>
 				{recordings.length > 0 && !('prayer' in activePart) && (

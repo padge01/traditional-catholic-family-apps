@@ -43,8 +43,7 @@ test('Irish carries through the decades and every prayer after them, and English
 	const main = page.locator('#main');
 	await expect(main.getByRole('heading', { level: 2 })).toHaveText('Na Rúndiamhra Dólásacha');
 	await expect(page.locator('#creed')).toContainText('Creidim i nDia, an tAthair uilechumhachtach');
-	await expect(main).toContainText('our own translation');
-	await expect(main).toContainText('Meditations and notes stay in English');
+	await expect(main).not.toContainText('our own translation');
 	await page.goto(`${TUESDAY}&step=mystery-1`);
 	await expect(main.locator('#part-title')).toHaveText('An Chéad Rúndiamhair Dhólásach: An tAllas Fola sa Ghairdín');
 	await expect(main.locator('#part-title')).toHaveAttribute('lang', 'ga');

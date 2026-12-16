@@ -18,7 +18,3 @@ export function rosaryPrayer(id: PrayerId, language: RosaryLanguage): RosaryPray
 export function setName(set: RosarySet, language: RosaryLanguage): string {
 	return language === 'ga' ? irishLine('the-mysteries-set-names-and-announcements', set.name) : set.name;
 }
-
-/** Said once wherever the Rosary is shown in Irish: where its Irish comes from, and what stays in English. */
-export const IRISH_ROSARY_NOTE =
-	'The prayers in Irish come from printed prayer books, in modern spelling. Where none was found the Irish is our own translation: the mysteries’ names, the litanies of St Joseph, the Sacred Heart and the Precious Blood, the end of the Litany of Our Lady, and “O Lord, grant us priests”. Meditations and notes stay in English.';

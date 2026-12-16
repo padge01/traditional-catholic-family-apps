@@ -69,7 +69,6 @@ export default function About() {
 			<section className="space-y-3">
 				<h3>Where the texts come from</h3>
 				<p>The Mass and the Divine Office come from <a href={`${import.meta.env.BASE_URL}licenses/Divinum-Officium.txt`}>Divinum Officium</a>. The Jesse Tree readings and the Rosary’s Scripture verses are from the Douay-Rheims Bible. The Rosary’s other meditations are the points from a <a href="https://archive.org/details/RosaryOfTheBlessedVirginMary">Living Rosary book of 1870</a>.</p>
-				<p>The Irish prayers are taken from Irish prayer books, mainly the Irish bishops’ <a href="https://www.catholicbishops.ie/wp-content/uploads/2024/09/Muire-Teaglaim-Teacsanna-Gaeilge-don-Urna%EF%BF%BD-agus-don-Mhachnamh-8-9-2024.pdf">Muire (2024)</a> and <a href="https://archive.org/details/sim_furrow-ie_1955-03_6_3">Na Paidreacha Coitianta (1955)</a>, with the older spelling brought up to date. Where we couldn’t find the Irish in print, we translated the prayer ourselves. Each prayer says where its Irish comes from.</p>
 				<p>The children’s stories, the children’s lines in the Rosary and the notes on the pictures were written for Oremus. They are not liturgical texts.</p>
 			</section>
 			<section className="space-y-3">

@@ -3,7 +3,6 @@ import { IRISH_TEXTS, irishCredit, irishLine, type IrishKey } from './irish-pray
 import { FAMILY_PRAYERS, REGINA_CAELI, prayerReading, prayerStanzas, prayersForSeason, type FamilyPrayer } from './prayers.ts';
 import {
 	AFTER_ROSARY,
-	IRISH_ROSARY_NOTE,
 	LAMB_OF_GOD,
 	LET_US_PRAY,
 	LITANIES,
@@ -125,7 +124,7 @@ describe('the reviewed Irish', () => {
 		});
 	});
 
-	it('names in the Rosary’s note every part said in our own translation', () => {
+	it('knows which parts of the Rosary are our own translation', () => {
 		const rosaryKeys = Object.keys(SHOWN).filter((key) => !key.endsWith('-family-prayers-page')) as IrishKey[];
 		const ours = rosaryKeys.filter((key) => irishCredit(key).text.includes('our own translation'));
 		expect(ours).toEqual([
@@ -136,9 +135,6 @@ describe('the reviewed Irish', () => {
 			'litany-of-the-most-precious-blood',
 			'o-lord-grant-us-priests'
 		]);
-		for (const words of ['mysteries’ names', 'St Joseph', 'Sacred Heart', 'Precious Blood', 'end of the Litany of Our Lady', 'O Lord, grant us priests']) {
-			expect(IRISH_ROSARY_NOTE).toContain(words);
-		}
 	});
 
 	it('reads Irish rubrics as rubrics', () => {

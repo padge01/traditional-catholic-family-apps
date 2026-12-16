@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
 import {
-	IRISH_ROSARY_NOTE,
 	LAMB_OF_GOD,
 	LET_US_PRAY,
 	LITANY_OPENING,
@@ -750,7 +749,6 @@ export function RosaryScreen({
 								</View>
 							</SpatialNavigationView>
 
-							{language === 'ga' && <Text className="text-[17px] leading-[25px] text-muted-foreground">{IRISH_ROSARY_NOTE}</Text>}
 							{audioCatalog && audioCatalog.voices.length > 0 && (
 								<SpatialNavigationView direction="horizontal">
 									<View className="w-full flex-row items-center gap-3 border-t border-border pt-3">
