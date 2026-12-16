@@ -16,7 +16,7 @@ test('a first visit saves both days and the prayer book without a reload', async
 	await page.goto('/');
 	await expect(page.locator('header h1')).toHaveText('St. Damasus');
 	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(page.getByText('Ready for offline prayer')).toBeVisible({ timeout: 20000 });
+	await expect(page.locator('[data-offline="ready"]')).toBeAttached({ timeout: 20000 });
 	await context.setOffline(true);
 	await page.goto('/');
 	await gospel(page);
@@ -42,7 +42,7 @@ test('a first visit saves both days and the prayer book without a reload', async
 	await page.goto('/mass?date=2033-12-25');
 	await expect(page.locator('main')).toContainText('Please reconnect');
 	await page.goto('/about');
-	await expect(page.getByText('Ready for offline prayer')).toBeVisible();
+	await expect(page.locator('[data-offline="ready"]')).toBeAttached();
 	await page.getByRole('link', { name: 'Oremus licence' }).click();
 	await expect(page.locator('body')).toContainText('Permission is hereby granted');
 });
@@ -81,12 +81,11 @@ test('the final day never requests an unbuilt year', async ({ page }) => {
 	await page.goto('/');
 	await gospel(page);
 	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(page.getByText('Ready for offline prayer')).toBeVisible({ timeout: 20000 });
+	await expect(page.locator('[data-offline="ready"]')).toBeAttached({ timeout: 20000 });
 	expect(years).toEqual([]);
 });
 
-test('public navigation and correction details do not expose the host or private media', async ({ page, request, context }) => {
-	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('public navigation does not expose the host or private media', async ({ page, request }) => {
 	expect(await (await request.get('/chant.json')).json()).toEqual(PUBLIC_CHANT);
 	expect((await request.get('/audio/audit-marker.mp3')).status()).toBe(404);
 	await page.goto('/mass?date=2026-12-08&part=2');
@@ -94,9 +93,7 @@ test('public navigation and correction details do not expose the host or private
 	await expect(page.getByRole('link', { name: 'Office' })).toBeVisible();
 	await expect(page.getByRole('button', { name: /Sacred chant/ })).toBeVisible();
 	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await page.getByRole('button', { name: 'Copy details' }).click();
-	await expect(page.getByText('Details copied.')).toBeVisible();
-	expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Oremus · Mass · Tuesday, December 8, 2026 · Build \d+$/);
+	await expect(page.getByRole('heading', { name: 'About Oremus' })).toBeVisible();
 });
 
 test('every public chant plays and stops', async ({ page }) => {

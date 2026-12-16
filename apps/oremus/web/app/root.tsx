@@ -5,7 +5,7 @@ import { SiteHeader } from '~/components/site-header';
 import { ChantProvider } from '~/lib/chant';
 import { day } from '~/lib/content';
 import { dateFrom } from '~/lib/dates';
-import { useLocalDay, useOffline } from '~/lib/offline';
+import { type OfflineState, useLocalDay, useOffline } from '~/lib/offline';
 import { PAGE_ID, usePageScroll } from '~/lib/page-scroll';
 import { PAPER, THEME_SCRIPT } from '~/lib/theme';
 import './app.css';
@@ -55,9 +55,9 @@ export async function clientLoader({ request }: Route.ClientLoaderArgs) {
  * that scrolls the window is blurred where it passes under the status bar; inside its frame the header sits clear of it.
  * It takes focus whenever nothing else has it, so the keys that scroll a page (Space, Page Down, the arrows) still do.
  */
-function Frame({ children }: { children: React.ReactNode }) {
+function Frame({ children, offline }: { children: React.ReactNode; offline?: OfflineState }) {
 	return (
-		<div id={PAGE_ID} tabIndex={-1} className="h-dvh overflow-y-auto overscroll-y-contain outline-none">
+		<div id={PAGE_ID} tabIndex={-1} data-offline={offline} className="h-dvh overflow-y-auto overscroll-y-contain outline-none">
 			{children}
 		</div>
 	);
@@ -68,9 +68,9 @@ export default function App({ loaderData }: Route.ComponentProps) {
 	const offline = useOffline(loaderData.date);
 	usePageScroll();
 	return (
-		<Frame>
+		<Frame offline={offline}>
 			<SiteHeader date={loaderData.date} day={loaderData.day} />
-			<Outlet context={{ offline, date: loaderData.date }} />
+			<Outlet context={{ date: loaderData.date }} />
 		</Frame>
 	);
 }
