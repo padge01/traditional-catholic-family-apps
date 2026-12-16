@@ -1,12 +1,12 @@
 /**
  * Native Android TV and Apple TV reader for bundled Oremus assets (`oremus/content`, `oremus/media`,
  * `oremus/initials`, and a home's own `oremus/audio` catalogue). A streaming build plays its recordings from the
- * address in `oremus/delivery.json`: the public host, or the family's home server in a home build.
+ * address in `oremus/delivery.json`: the public site, or the family's home server in a home build.
  */
 import { requireOptionalNativeModule } from 'expo';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
-import { fullPicture, isHome, readDelivery, type Delivery, type Track } from './delivery';
+import { fullPicture, hostedUrl, isHome, readDelivery, type Delivery, type Track } from './delivery';
 import { revisedPrayer, type Edition } from './content-update';
 import { cachedEdition, stageUpdate } from './update-cache.native';
 import type { FamilyPrayer } from '@oremus/content/prayers';
@@ -79,7 +79,7 @@ export async function saveAudio(signal: AbortSignal, progress: (done: number, to
 		const target = recording(path, track);
 		const temporary = new File(folder, `${track.sha256}.part`);
 		try {
-			await File.downloadFileAsync(`${delivery.base}/${path}`, temporary, { signal });
+			await File.downloadFileAsync(hostedUrl(delivery, path), temporary, { signal });
 			if (signal.aborted) return;
 			if (temporary.size !== track.bytes || await temporary.digest('SHA-256') !== track.sha256) throw new Error('Incomplete recording');
 			if (signal.aborted) return;
@@ -96,7 +96,7 @@ export function bundledAssetUri(relPath: string): string {
 	const clean = normalizePath(relPath);
 	if (delivery && Object.hasOwn(delivery.tracks, clean)) {
 		const track = delivery.tracks[clean];
-		return cached(clean, track) ? recording(clean, track).uri : `${delivery.base}/${clean}`;
+		return cached(clean, track) ? recording(clean, track).uri : hostedUrl(delivery, clean);
 	}
 	if (Platform.OS === 'android') {
 		return `asset:///oremus/${clean}`;

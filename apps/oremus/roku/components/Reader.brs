@@ -31,7 +31,7 @@ sub requestBook(first as integer)
     renderBook()
     m.bookTask = CreateObject("roSGNode", "BookTask")
     m.bookTask.request = {
-        base: m.config.base, day: m.day, section: m.section, form: m.form, full: m.full
+        base: m.config.base, root: m.config.root, day: m.day, section: m.section, form: m.form, full: m.full
         hour: m.config.hours[m.hour].id, mysteries: m.mysteries.id
     }
     m.bookTask.observeField("result", "bookLoaded")

@@ -1,7 +1,7 @@
 # Hosting and content updates
 
-Nothing here publishes automatically. Get approval for hosting, uploads, device installs and releases.
-Clear the [content, privacy and store checks](../store/README.md) before distributing the files.
+Publishing an Oremus release on GitHub deploys the site. Get approval for releases, device installs and store
+submissions. Clear the [content, privacy and store checks](../store/README.md) before distributing the files.
 
 ## What changes on an installed app
 
@@ -11,83 +11,174 @@ Clear the [content, privacy and store checks](../store/README.md) before distrib
   Two cache generations allow fallback. Cache loss returns the app to its bundle until it can fetch again;
   [Roku cache storage](https://developer.roku.com/dev/docs/file-system) is temporary, including across reboots.
 - **Data only:** eligible changes include calendar, stories, family prayer texts, Mass and Office data and
-  replacement media at existing paths. Roku still loads Mass and Office online. Previews, embedded bells, code,
-  host, interface, compiled prayer sequences, cues, notices and incompatible data changes need new packages.
+  replacement pictures at existing paths. Roku still loads Mass and Office online. Previews, embedded bells, code,
+  recordings, host, interface, compiled prayer sequences, cues, notices and incompatible data changes need new packages.
   Do not treat a successful export as proof that a compiled text changed in an existing app.
 - **Older installs and offline editions:** no update checks. Ship a new package for the first updater or any
   code change. Use each store's release process and preserve its app identity and signing continuity. A GitHub
   push does not deliver app binaries. For manual installs, provide a replacement package.
-- **Website and home-screen app:** deploy a complete new web build. Reopen after closing old tabs to allow
+- **Website and home-screen app:** each deploy replaces the whole website. Reopen after closing old tabs to allow
   the waiting service worker to activate. Previously read books can be used offline; recently viewed paintings
   may show their cached copy while refreshing. Website updates do not depend on TV pointers.
 
-## Prepare locally
+## The site
 
-Use a clean checkout, Node 24 and the repository dependencies. Start at the repository root. The example host
-is deliberately unusable; substitute the approved media origin before any deployment or device trial.
+Everything is served by GitHub Pages from this repository at `https://padge01.github.io/traditional-catholic-family-apps/`.
+`pnpm pages:build` assembles it into `build/pages`; the [Pages workflow](../../../.github/workflows/pages.yml) builds
+and deploys the same thing when an Oremus release is published.
+
+| Path | What it is |
+| --- | --- |
+| `index.html`, `privacy.html`, `404.html`, `site.css` | The suite's front page, privacy policy and plain "not found" page ([pages/site](../../../pages/site)) |
+| `oremus/` | The website, built for this folder (`OREMUS_BASE_PATH`); its `media/` and `content/` are the one copy of every recording, picture and book for the website, TV and Roku |
+| `oremus/<version>/manifest.json` | The inventory of the current edition and of every recorded older one |
+| `oremus/<version>/content/…` | Only the books of an older edition that differ from the website's, taken from git at the commit it was recorded on |
+| `oremus/updates/v1/<baseline>/` | `native.json` and `roku.json`, the update pointers, and the patches they name |
+
+A connected TV or Roku package is built with `OREMUS_CONTENT_URL` set to
+`https://padge01.github.io/traditional-catholic-family-apps/oremus/<version>`. It reads recordings and pictures from
+`oremus/media/`, and books from `oremus/content/` or else `oremus/<version>/content/`, using whichever copy matches its
+edition's SHA-256.
+
+The records live in `apps/oremus/tv/published`: `editions/<version>.json` (the commit and both inventories) and
+`updates/v1/<baseline>/{native,roku}.json` (the pointers). They are committed with each release and never edited.
+The site build makes every patch again from them and stops if one differs, if the website no longer matches the
+current edition, or if an older edition's recording has changed. So:
+
+- **Recordings never change in place.** To change one, give it a new file name in a new edition.
+- **Pictures may be replaced in place.** Every edition then shows the site's copy over its packaged preview.
+- **Books may change freely.** An older edition's copy is kept in its own folder.
+- **Retiring an edition** means deleting its record and its pointers. Do it when a new package ships: installs of
+  the retired edition's packages then need that package.
+
+### Size and traffic
+
+GitHub Pages refuses a site over 1 GB. `pnpm pages:build` prints the size of each part, fails over 1,000,000,000
+bytes and warns over 850,000,000. The site is about 259 MB (247 MiB), nearly all of it Oremus, of which 147 MB
+is recordings. The current edition adds only its 0.2 MB inventory. Each older edition kept adds only its changed
+books: at most about 42 MB if every book changed.
+
+Pages also has a soft limit of about 100 GB of traffic a month. That is roughly 700 complete **Save all audio**
+downloads on TVs.
+
+### What GitHub Pages cannot do
+
+- **No headers of our own.** Every file is cached for 10 minutes (`max-age=600`), so a new pointer or a fix
+  reaches devices up to 10 minutes late. There is no `no-store` for pointers and no immutable caching for content.
+  A device holding a cached pointer can ask for a patch the new deploy has dropped; it gets a 404 and tries again
+  at its next launch. Pages sends `Access-Control-Allow-Origin: *`, serves byte ranges, and sets content types by
+  file extension.
+- **No redirects or rewrites.** A folder asked for without its final slash moves to it (`301`). Any other missing
+  address gets `404.html` with status 404. Every Oremus page is prerendered to its own file, so none needs a rewrite.
+- **Every deploy replaces the whole site.** The previous web build's hashed files are gone. An open tab from that
+  build may fail to load a part until it is reloaded. Installed copies are served by their service worker.
+- **No staging site.** `pnpm pages:serve` serves `build/pages` on loopback as Pages does. Devices can only be
+  rehearsed against the live site.
+- **Not signed.** SHA-256 detects corruption, not a compromised publisher or account.
+
+## Release in order, only after approval
+
+### 1. Build and verify locally
+
+Use a clean checkout of `main` with Node 24, pnpm 10 and the repository dependencies. Start at the repository root:
 
 ```sh
-unset OREMUS_INCLUDE_LOCAL_AUDIO OREMUS_CONTENT_URL
+unset OREMUS_INCLUDE_LOCAL_AUDIO OREMUS_CONTENT_URL OREMUS_BASE_PATH
 pnpm oremus:release
 npm --prefix apps/oremus/roku/tools ci --workspaces=false --ignore-scripts
-cd apps/oremus/tv
-pnpm export-content
+pnpm pages:build
 ```
 
-Set `target` to the 16-character directory name printed by the export. Set `baseline` to the version **inside
-the installed package**, not the last update. For the first release, use the same value for both and revision 1.
+The build prints the edition's 16-character `version`.
+
+### 2. Record the edition
+
+Record the edition and prepare updates from each older recorded edition (`ls apps/oremus/tv/published/editions`).
+Each update's release number must be higher than that baseline's last one, including for a rollback:
 
 ```sh
-target=2f8e5c214a4f2bfb
-baseline=$target
-revision=1
-export OREMUS_CONTENT_URL="https://media.example.invalid/oremus/$target"
-npm --prefix ../roku/tools run build
-npm --prefix ../roku/tools test
-pnpm prepare-update "$baseline" "$target" "$revision"
-pnpm prepare-site
+cd apps/oremus/tv
+pnpm prepare-update "$version" "$version" 1
+pnpm prepare-update "$older" "$version" "$revision"   # for each older edition still installed
+cd ../../..
+git add apps/oremus/tv/published
+git commit -m "Oremus: record edition $version"
+pnpm pages:build --release
+pnpm pages:check
 ```
 
-Archive `dist/content/<version>`, `dist/roku/<version>`, the matching source revision and the current
-`dist/updates/v1/<baseline>` privately outside disposable build directories. The connected Roku build creates
-the compact snapshot. Do not replace a snapshot with a different build under the same version. Restore prior
-snapshots and pointers on a fresh machine. Repeat `prepare-update` for every supported installed baseline.
-Each patch contains all differences from that baseline, so a user can skip releases. The release number must
-increase for changes, including rollback. A rejected change or a patch over 8 MiB native or 2 MiB Roku requires
-a new package. Do not relax the checks to force a release.
+`pnpm pages:check` serves the site on loopback as Pages does. It checks the connected Roku and TV builds, then reads
+every file each edition's packages read and compares SHA-256, byte ranges, patches and pointers. Next it runs the
+browser checks. These cover the front page, every section with and without the final slash, deep links, a real 404
+for unknown pages and missing files, offline reopening from the folder, recordings playing and seeking, and
+screenshots at 390 and 1440 px in light and dark. Look at the screenshots in
+`apps/oremus/web/test-results/github-pages`.
 
-## Publish in order, only after approval
+Each patch holds every difference from its baseline, so a TV can skip releases. A patch over 8 MiB (TV) or
+2 MiB (Roku), or a change the checks refuse, needs new packages. Never loosen the checks to force a release.
 
-Keep source and downloads on GitHub. The proposed split uses Cloudflare Pages at the website root and an R2
-bucket on a dedicated HTTPS domain. The largest recordings exceed the [Pages file limit](https://developers.cloudflare.com/pages/platform/limits/).
-Configure [CORS](https://developers.cloudflare.com/r2/buckets/cors/) for the website origin, GET and HEAD,
-including Range and the response headers needed for seeking. Serve `.m4a` as `audio/mp4` and support byte ranges.
-TV requests must work without login or redirects. Restrict writes: SHA-256 detects corruption, not a compromised
-publisher or host. These are not digitally signed updates.
+### 3. Build the packages
 
-1. Copy only `dist/content/<target>/` to `/oremus/<target>/`, including its manifest and notices. Copy the two
-   `<sha256>.json` payloads referenced by the prepared pointers to `/oremus/updates/v1/<baseline>/`. Cache these
-   files as immutable. Keep older versions and payloads reachable. Never upload the whole `dist`, development
-   public directories, signing files or the private Roku snapshots.
-2. Run `pnpm verify-host "$baseline"` with `OREMUS_CONTENT_URL` set to the approved **target** URL. This fetches
-   the whole export, compares every digest, tests audio range responses and checks both hosted payloads. It does
-   not contact the mutable pointers. Stop on failure.
-3. Replace `native.json` and `roku.json` last in `/oremus/updates/v1/<baseline>/`, with `Cache-Control: no-store`
-   and no CDN override. Check `pnpm verify-host "$baseline" --live` for every baseline. This downloads the export
-   again. Compare the live revision with the release record before the next rollout.
-4. Deploy only the directory printed by `pnpm prepare-site` to Pages. It omits the recordings and supplies exact
-   [audio redirects and page rewrites](https://developers.cloudflare.com/pages/configuration/redirects/).
-   Check direct entry to all sections, a real 404 for missing assets, streaming and seeking through the website,
-   offline reopening and the new build in About. The host verifier does not test browser CORS or Pages routing.
+Build the packages on that commit with the edition's address:
 
-**Rollback:** set `target` and `OREMUS_CONTENT_URL` to the retained good edition. Keep the original installed
-`baseline`. Prepare both patches with a higher revision than any previously offered, verify and switch as above.
-Targeting the installed baseline produces an empty overlay. Never overwrite an immutable object or simply point
-back to a smaller revision. Restore the previous website deployment separately.
+```sh
+export OREMUS_CONTENT_URL="https://padge01.github.io/traditional-catholic-family-apps/oremus/$version"
+```
+
+- **Android TV:** follow [Android releases](ANDROID.md). The sideloaded package becomes `oremus.apk`.
+- **Roku:** run `npm --prefix apps/oremus/roku/tools run build` and `test`. Then rename `out/oremus.zip` to
+  `oremus-roku.zip`.
+
+A data-only release, with no new packages, attaches the previous `oremus.apk` and `oremus-roku.zip` again: their
+installs update themselves from the new pointers.
+
+### 4. Tag and release
+
+Push the commit and an `oremus-v…` tag on it. Publish a GitHub release from that tag with both files attached and
+**Set as the latest release** checked (`gh release create oremus-vX.Y.Z oremus.apk oremus-roku.zip --latest`).
+The front page and Downloader code 6656097 fetch `releases/latest/download/oremus.apk`. A later Storybook release
+must not be marked latest.
+
+### 5. The Pages workflow deploys
+
+Publishing the release starts the [Pages workflow](../../../.github/workflows/pages.yml). It needs no secrets.
+
+1. It refuses to run unless the tag is an Oremus release, that release is the latest, and it carries both files.
+2. It runs the release checks and builds the site. The build refuses an edition that is not recorded.
+3. It runs `pnpm pages:check`, then deploys.
+
+To deploy again, run the workflow by hand from the same tag; it refuses any tag that is not the latest release.
+
+### 6. Check the live site
+
+```sh
+site=https://padge01.github.io/traditional-catholic-family-apps
+curl -sI "$site/oremus/media/sounds/rosary-gregorian.m4a" | grep -i '^content-type'   # audio/mp4
+curl -s -o /dev/null -r 1-16 -w '%{http_code} %header{content-range}\n' "$site/oremus/media/sounds/rosary-gregorian.m4a"   # 206 bytes 1-16/…
+curl -sIL "https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus.apk" | grep -i '^location'   # the new tag's asset
+curl -sI https://aftv.news/6656097 | grep -i '^location'   # Downloader's code leads to releases/latest/download/oremus.apk
+pnpm --filter @oremus/tv verify-host "$version" --live
+```
+
+`verify-host --live` reads every file of every edition from the live site and compares the live pointers with the
+committed ones. Then, on a phone and a computer, open the site and check **About** for the new build. Reopen it
+offline. Play and seek a recording. Open the front page's download links.
+
+**Rollback:** never deploy an older tag or lower a release number. Make a new commit that restores the good
+content. Prepare its updates from every installed baseline with a higher release number, then release it as above.
+If the content is identical to an earlier edition's, the version is the same and the updates point back to it.
+
+## Before the first deploy
+
+- In **Settings → Pages**, set the source to **GitHub Actions**. The first deploy replaces the whole old site,
+  Oremus v1 and Storybook v1 included. The `gh-pages` branch is then no longer served.
+- In **Settings → Environments → github-pages**, allow tags matching `oremus-v*` to deploy. By default only the
+  main branch may deploy.
 
 ## Device rehearsal
 
-After permission, use a staging origin and an actual Google TV, Fire OS device and Roku. Record each result:
+After permission, use the live site and an actual Google TV, Fire OS device and Roku, before announcing the release.
+Record each result:
 
 1. Open offline, then online. Check the request path and confirm startup never waits for a response. Use an
    approved, visibly different correction. Leave the Rosary open while downloading; verify no step or text moves.

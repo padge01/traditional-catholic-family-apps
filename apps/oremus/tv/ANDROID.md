@@ -22,10 +22,11 @@ URL below to check the smaller streaming packages instead. `--unsigned` never si
 
 1. Review `expo.version` and increment `expo.android.versionCode` in `app.json` for a new release. Confirm
    the package `org.traditionalcatholicfamilyapps.oremus.tv` and check the intended store's certificate.
-2. Unset `OREMUS_INCLUDE_LOCAL_AUDIO`. Run `pnpm export-content` and set `OREMUS_CONTENT_URL` to the public
-   HTTPS base for that exact export, ending in `/<16-digit hexadecimal version>` without a trailing slash.
-   Check the approved host serves those files before distribution. The build validates the version locally,
-   not the remote host. Exporting does not publish the files.
+2. Unset `OREMUS_INCLUDE_LOCAL_AUDIO`. Run `pnpm export-content` and set `OREMUS_CONTENT_URL` to
+   `https://padge01.github.io/traditional-catholic-family-apps/oremus/<16-digit hexadecimal version>`, without a
+   trailing slash. The build validates the version locally, not the remote host. Exporting does not publish the
+   files: the [release order](UPDATES.md#release-in-order-only-after-approval) does. The sideloaded package,
+   attached to each Oremus release, is `oremus.apk`.
 3. Supply these variables through a private environment, not a checked-in file or a command-line password:
 
    | Variable | Value |

@@ -33,6 +33,8 @@ pnpm oremus:build      # a static site in web/build/client
 
 The calendar, Masses, Office, pictures and licensed recordings are checked in. The public build stages an allowlist
 and checks the resulting site, including recording hashes. Serve only `apps/oremus/web/build/client/`, never the development tree.
+The site expects to be served at the root of its address. For a folder, build with that folder:
+`OREMUS_BASE_PATH=/traditional-catholic-family-apps/oremus/ pnpm oremus:build`, as the public site on GitHub Pages is.
 
 ### Offline on a phone
 
@@ -91,26 +93,34 @@ pnpm oremus:release
 From the repository root, this checks web and TV types and unit tests, runs browser tests in Chrome, builds the
 public site, then exercises that build on loopback including offline, date changes, deep links and playback of
 the bundled recordings. Inspect `apps/oremus/web/test-results/` for the nine web views at 390,
-1024 and 1440 px in light and dark. The [CI workflow](../../.github/workflows/oremus.yml) uses Chromium in a
-clean checkout, also checks TV staging, and saves the web build and screenshots for 14 days. It never deploys.
+1024 and 1440 px in light and dark.
+
+`pnpm pages:build` then assembles the public GitHub Pages site, with Oremus in its folder and the TV and Roku
+editions beside it, and `pnpm pages:check` checks it as Pages serves it (see
+[hosting and content updates](tv/UPDATES.md)). The [CI workflow](../../.github/workflows/oremus.yml) runs all of this in
+Chromium in a clean checkout, also checks TV staging, and saves the web build and screenshots for 14 days. It never
+deploys.
 
 ### Before sharing
 
-For the split website and media build, follow [hosting and content updates](tv/UPDATES.md). The local checks do
-not upload a site, switch a live edition or update an already installed app.
+The public site is GitHub Pages, deployed when an Oremus release is published. Follow
+[hosting and content updates](tv/UPDATES.md) for the release order. The local checks do not upload a site, switch a
+live edition or update an already installed app.
 
 1. Have the maintainer review both themes and the content exceptions with the chapel's books. Check the reuse
    terms and credits for the texts, adapted fonts, pictures and bells. Resolve any outstanding permissions.
-2. With approval, serve the verified artifact at the root of an HTTPS origin. Serve files and prerendered pages
-   first; use `__spa-fallback.html` for other page routes, not missing assets. Revalidate HTML, JSON, `sw.js`
-   and the manifest; cache hashed assets as immutable. See [nginx settings](web/docker/nginx.conf).
+2. With approval, release as [hosting and content updates](tv/UPDATES.md) sets out. On any other server, serve
+   files and prerendered pages first; use `__spa-fallback.html` for other page routes, not missing assets.
+   Revalidate HTML, JSON, `sw.js` and the manifest; cache hashed assets as immutable. See
+   [nginx settings](web/docker/nginx.conf).
 3. Test a fresh install on iPhone and Android, not just a browser preview. Check Today and tomorrow's readings,
    a decade, a prayer and a calendar link after a cold start in airplane mode. Reconnect, check a new build and
    confirm a Rosary in progress is not interrupted. Verify the date and build in **About → Copy details**.
 4. With permission, invite three to five families for a week. Ask for copied correction details and what went
    wrong. Fix and recheck issues before requesting approval to publish more widely.
-5. Switch complete builds atomically. Retain the previous artifact and its hashed resources for existing clients.
-   To roll back, restore that artifact, revalidate the worker and pages, then check the build in About after reopening.
+5. Each Pages deploy switches the whole site at once and drops the previous build's hashed files. To roll back,
+   release a new commit that restores the good content; never deploy an older tag. Check the build in About after
+   reopening.
 
 TV packaging, signing, remote checks and approval are separate. See the [TV checklist](tv/README.md#public-build-checklist),
 [Play and Fire OS builds](tv/ANDROID.md) and [store submission kit](store/README.md). The [Roku app](roku/README.md)

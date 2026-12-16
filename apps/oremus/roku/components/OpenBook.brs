@@ -1,3 +1,8 @@
+' Where a connected edition's book can be: the site's current copy, then the edition's own folder.
+function bookSources(root as string, base as string, path as string) as object
+    return [root + "/" + path, base + "/" + path]
+end function
+
 function openBook(request as object) as dynamic
     day = request.day
     section = request.section
@@ -30,6 +35,7 @@ function openBook(request as object) as dynamic
     if section = "Mass" and day.mass = invalid then return { message: "No verified Mass is linked to this date." }
     if request.base = "" then return { message: "This book requires the connected edition of Oremus." }
     m.base = request.base
+    m.root = request.root
     m.hashes = packaged("hashes")
     if section = "Divine Office"
         month = download("content/office/" + left(day.date, 7) + ".json")

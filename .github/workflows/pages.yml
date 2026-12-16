@@ -1,0 +1,75 @@
+name: GitHub Pages
+
+# Publishes the suite's site (pnpm pages:build) when an Oremus release is published, or by hand from an Oremus release
+# tag. The release must already carry oremus.apk and oremus-roku.zip and be marked latest: the front page and the
+# Downloader code fetch them from releases/latest. See apps/oremus/tv/UPDATES.md.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'oremus-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Check the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || github.ref_name }}
+          REF_TYPE: ${{ github.event_name == 'release' && 'tag' || github.ref_type }}
+        run: |
+          case "$REF_TYPE:$TAG" in tag:oremus-v*) ;; *) echo "::error::Run this from an Oremus release tag, not $REF_TYPE $TAG"; exit 1 ;; esac
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [ "$latest" != "$TAG" ]; then echo "::error::$TAG is not the latest release ($latest is): never publish an older edition"; exit 1; fi
+          assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+          for name in oremus.apk oremus-roku.zip; do
+            if ! printf '%s\n' "$assets" | grep -qx "$name"; then echo "::error::$TAG has no $name"; exit 1; fi
+          done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm --filter @oremus/web exec playwright install --with-deps chromium
+      - run: pnpm oremus:release
+      - run: npm --prefix apps/oremus/roku/tools ci --workspaces=false --ignore-scripts
+      - run: pnpm pages:build --release
+      - run: npm --prefix apps/oremus/roku/tools test
+      - run: pnpm pages:check
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: build/pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        with:
+          timeout: 1200000

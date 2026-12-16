@@ -39,7 +39,7 @@ sub toggleAudio(kind as string, label as string, file as string, offset as float
         m.seekSent = false
         if offset > 0 then m.seekTarget = offset
         item = CreateObject("roSGNode", "ContentNode")
-        item.url = m.config.base + "/" + file
+        item.url = m.config.root + "/" + file
         item.title = label
         item.streamFormat = "mp4"
         if lcase(right(file, 4)) = ".mp3" then item.streamFormat = "mp3"

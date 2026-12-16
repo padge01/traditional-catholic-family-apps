@@ -20,6 +20,11 @@ pnpm oremus:build      # a static site in apps/oremus/web/build/client, to put o
 
 Each app's own README says more, including how to run it on a home server.
 
+The public site, [padge01.github.io/traditional-catholic-family-apps](https://padge01.github.io/traditional-catholic-family-apps/),
+is GitHub Pages, deployed by a workflow when an Oremus release is published. `pnpm pages:build` assembles it locally
+into `build/pages`, and `pnpm pages:check` checks it as Pages serves it. See
+[hosting and content updates](apps/oremus/tv/UPDATES.md).
+
 ## Contributing
 
 Commits pass a guard ([lefthook](https://lefthook.dev), installed by `pnpm install`) that needs

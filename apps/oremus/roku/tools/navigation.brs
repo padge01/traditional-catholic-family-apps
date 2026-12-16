@@ -82,7 +82,8 @@ sub main()
     print m.family.toStr()
     onKeyEvent("OK", true)
     print m.labels.chapter.text
-    m.config.base = "fixture"
+    m.config.base = "fixture/0123456789abcdef"
+    m.config.root = "fixture"
     m.config.voices = [
         { label: "Verbum Gloriae", detail: "Gregorian · Latin", files: { joyful: "media/sounds/rosary-joyful.m4a" } },
         { label: "Gregorian Chant", detail: "Latin · Monastic Choir", files: { joyful: "media/sounds/rosary-gregorian.m4a" } }

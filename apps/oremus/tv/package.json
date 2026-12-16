@@ -7,7 +7,6 @@
     "stage-assets": "node scripts/stage-native-assets.mjs",
     "export-content": "node scripts/stage-native-assets.mjs --export",
     "prepare-update": "node scripts/prepare-update.mjs",
-    "prepare-site": "node scripts/hosting.mjs prepare",
     "verify-host": "node scripts/hosting.mjs verify",
     "build:play": "node scripts/build-android.mjs play",
     "build:fire": "node scripts/build-android.mjs fire",

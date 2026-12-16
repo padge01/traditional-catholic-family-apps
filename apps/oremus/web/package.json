@@ -5,7 +5,7 @@
   "scripts": {
     "prebuild": "node scripts/public-site.mjs stage",
     "build": "react-router build",
-    "postbuild": "node scripts/public-site.mjs verify",
+    "postbuild": "node scripts/public-site.mjs finish",
     "predev": "node scripts/link-pictures.mjs && node scripts/link-audio.mjs",
     "dev": "react-router dev",
     "typecheck": "react-router typegen && tsc",

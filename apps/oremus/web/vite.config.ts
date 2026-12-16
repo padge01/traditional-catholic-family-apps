@@ -3,10 +3,14 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 import { PAPER } from './app/lib/theme.ts';
+import { basePath, escapeBase } from './base-path.ts';
 
 const BUILT = String(Date.now());
+const BASE = basePath();
+const AT = escapeBase(BASE);
 
 export default defineConfig(({ command }) => ({
+	base: BASE,
 	define: { 'import.meta.env.OREMUS_BUILD': JSON.stringify(command === 'build' ? BUILT : 'development') },
 	publicDir: command === 'build' ? '.release-public' : 'public',
 	optimizeDeps: { entries: ['app/root.tsx', 'app/routes/*.tsx'] },
@@ -29,8 +33,8 @@ export default defineConfig(({ command }) => ({
 				name: 'Oremus',
 				short_name: 'Oremus',
 				description: 'Traditional Catholic family prayer for each day of the 1962 calendar.',
-				start_url: '/',
-				scope: '/',
+				start_url: BASE,
+				scope: BASE,
 				display: 'standalone',
 				orientation: 'any',
 				theme_color: PAPER.day,
@@ -52,27 +56,29 @@ export default defineConfig(({ command }) => ({
 					{ url: 'index.html', revision: BUILT },
 					{ url: '__spa-fallback.html', revision: BUILT }
 				],
-				navigateFallback: '/__spa-fallback.html',
-				navigateFallbackDenylist: [/^\/(media|content|audio|assets|initials|licenses)\//, /\.[\w-]+$/],
+				navigateFallback: `${BASE}__spa-fallback.html`,
+				navigateFallbackDenylist: [new RegExp(`^${AT}(?:media|content|audio|assets|initials|licenses)/`), /\.[\w-]+$/],
+				// Workbox copies these patterns into the worker, so they are expressions rather than functions that would close
+				// over BASE. It tests them against the whole address, and unanchored they match only this site's own.
 				runtimeCaching: [
 					{
-						urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/content\/(office|full-mass)\//.test(url.pathname),
+						urlPattern: new RegExp(`${AT}content/(?:office|full-mass)/`),
 						handler: 'NetworkFirst',
 						options: { cacheName: 'oremus-books', networkTimeoutSeconds: 4, cacheableResponse: { statuses: [200] } }
 					},
 					{
-						urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/content/missal/'),
+						urlPattern: new RegExp(`${AT}content/missal/`),
 						handler: 'NetworkFirst',
 						options: { cacheName: 'oremus-missal', networkTimeoutSeconds: 4, cacheableResponse: { statuses: [200] } }
 					},
 					{
-						urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname === '/chant.json',
+						urlPattern: new RegExp(`${AT}chant\\.json$`),
 						handler: 'NetworkFirst',
 						options: { cacheName: 'oremus-content', networkTimeoutSeconds: 4, expiration: { maxEntries: 400 } }
 					},
 					{
 						// The day's pictures and the paintings (never the recordings).
-						urlPattern: ({ url }) => url.pathname.startsWith('/media/') && /\.(jpe?g|png|webp|avif)$/i.test(url.pathname),
+						urlPattern: new RegExp(`${AT}media/.+\\.(?:jpe?g|png|webp|avif)$`, 'i'),
 						handler: 'StaleWhileRevalidate',
 						options: { cacheName: 'oremus-pictures', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60 } }
 					}

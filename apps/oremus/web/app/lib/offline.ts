@@ -10,7 +10,7 @@ export type OfflineState = 'preparing' | 'ready' | 'unavailable';
 async function savePicture(id: string) {
 	const art = await picture(id);
 	if (!art) return;
-	const path = `/media/${art.file}`;
+	const path = `${import.meta.env.BASE_URL}media/${art.file}`;
 	const cache = await caches.open('oremus-pictures');
 	if (await cache.match(path)) return;
 	const response = await fetch(path);
@@ -18,8 +18,8 @@ async function savePicture(id: string) {
 }
 
 async function prepare(date: string) {
-	const registration = await navigator.serviceWorker.getRegistration('/');
-	if (!registration?.active) await navigator.serviceWorker.register('/sw.js');
+	const registration = await navigator.serviceWorker.getRegistration(import.meta.env.BASE_URL);
+	if (!registration?.active) await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL });
 	else if (navigator.onLine) void registration.update().catch(() => {});
 	await navigator.serviceWorker.ready;
 	const cache = await caches.open('oremus-missal');
@@ -29,7 +29,7 @@ async function prepare(date: string) {
 		let pending = saved.get(path);
 		if (!pending) {
 			pending = readBook(path).then(async data => {
-				await books.put(`/${path}`, Response.json(data));
+				await books.put(`${import.meta.env.BASE_URL}${path}`, Response.json(data));
 				return data;
 			});
 			saved.set(path, pending);
@@ -44,7 +44,7 @@ async function prepare(date: string) {
 		if (!(await loadOffice(target, 'lauds', saveBook))) throw new Error('Missing Office');
 		if (!entry.mass) return;
 		if (!(await loadFullMass(target, saveBook))) throw new Error('Missing full Mass');
-		const path = `/content/missal/${entry.mass}.json`;
+		const path = `${import.meta.env.BASE_URL}content/missal/${entry.mass}.json`;
 		const text = await mass(entry.mass);
 		if (!text) throw new Error('Missing Mass');
 		if (!(await cache.match(path))) await cache.put(path, Response.json(text));

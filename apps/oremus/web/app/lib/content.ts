@@ -82,7 +82,7 @@ export function mass(id: string | undefined): Promise<Mass | undefined> {
 		found.catch(() => {
 			masses.delete(id);
 			if (import.meta.env.PROD && 'caches' in window) {
-				void caches.open('oremus-missal').then((cache) => cache.delete(`/content/missal/${id}.json`)).catch(() => {});
+				void caches.open('oremus-missal').then((cache) => cache.delete(`${import.meta.env.BASE_URL}content/missal/${id}.json`)).catch(() => {});
 			}
 		});
 		masses.set(id, found);

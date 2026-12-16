@@ -28,6 +28,9 @@
     "storybook:build": "pnpm --filter @storybook-app/web build",
     "storybook:test": "pnpm --filter \"./apps/storybook/**\" test",
     "storybook:typecheck": "pnpm --filter \"./apps/storybook/**\" typecheck",
+    "pages:build": "node pages/build.mjs",
+    "pages:serve": "node pages/serve.mjs",
+    "pages:check": "node pages/check.mjs && pnpm --filter @oremus/web exec playwright test --config playwright.pages.config.ts",
     "prepare": "lefthook install"
   },
   "devDependencies": {

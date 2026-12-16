@@ -11,7 +11,11 @@ const track = v.object({
 	bytes: v.pipe(v.number(), v.integer(), v.minValue(1)),
 	sha256: v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
 });
-/** The public edition: a versioned HTTPS export that can also offer content updates. */
+/**
+ * The public edition: the Oremus site's address and the edition's version (`https://…/oremus/<version>`). Its recordings
+ * and pictures are the site's own files, one copy for the website, TV and Roku; the version names the edition the
+ * updates start from. It can also offer content updates.
+ */
 const published = v.object({
 	updates: v.optional(v.literal(1)),
 	base: v.pipe(v.string(), v.regex(/^https:\/\/(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[\w-]+)*\/[a-f0-9]{16}$/)),
@@ -36,7 +40,13 @@ export function readDelivery(value: unknown): Delivery | null {
 /** True for the home edition, which carries its own full pictures and never checks for content updates. */
 export const isHome = (delivery: Delivery | null) => Boolean(delivery && 'home' in delivery);
 
+/** The site a public edition's files are on: its base without the version. */
+export const siteOf = (base: string) => base.slice(0, -17);
+
+/** Where a streamed file is: on the public site, or on the home server. */
+export const hostedUrl = (delivery: Delivery, path: string) => `${isHome(delivery) ? delivery.base : siteOf(delivery.base)}/${path}`;
+
 export function fullPicture(base: string, uri: string) {
 	const path = uri.match(/\/oremus\/(media\/(?:[\w-]+\/)?[\w-]+\.jpg)$/)?.[1];
-	return path ? `${base}/${path}` : null;
+	return path ? `${siteOf(base)}/${path}` : null;
 }

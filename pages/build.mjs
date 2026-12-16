@@ -1,0 +1,87 @@
+/**
+ * Assembles the suite's GitHub Pages site into build/pages, served at https://padge01.github.io/traditional-catholic-family-apps/:
+ *
+ *   index.html, site.css      the suite's front page (pages/site)
+ *   privacy.html              the privacy policy
+ *   404.html                  a plain "not found" page, which Pages sends with status 404 for any address it lacks
+ *                             (every Oremus page is its own file; offline, Oremus's service worker shows its own notice)
+ *   oremus/                   the Oremus website, built for this folder, with its TV and Roku editions beside it
+ *
+ * `--release`, as the Pages workflow builds, also requires the edition to be recorded. Nothing here uploads anything.
+ */
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+
+export const SITE = 'https://padge01.github.io/traditional-catholic-family-apps';
+export const BASE = '/traditional-catholic-family-apps/';
+const repository = resolve(import.meta.dirname, '..');
+const output = join(repository, 'build/pages');
+const report = join(repository, 'build/pages-report.json');
+const oremus = join(repository, 'apps/oremus');
+/** GitHub Pages refuses a site over 1 GB; the site stays well under, to leave room for the next edition. */
+const LIMIT = 1_000_000_000;
+const TARGET = 850_000_000;
+
+/** Runs a step, showing its output; `capture` returns it instead. */
+const run = (command, args, env = {}, capture = false) => {
+	console.log(`> ${command} ${args.join(' ')}`);
+	return execFileSync(command, args, { cwd: repository, env: { ...process.env, ...env }, encoding: 'utf8', stdio: ['ignore', capture ? 'pipe' : 'inherit', 'inherit'] });
+};
+
+/** Bytes in a folder or file, without following links. */
+export function sizeOf(path) {
+	const stat = lstatSync(path);
+	if (!stat.isDirectory()) return stat.size;
+	return readdirSync(path).reduce((total, name) => total + sizeOf(join(path, name)), 0);
+}
+
+function buildOremus() {
+	run('pnpm', ['--filter', '@oremus/web', 'build'], { OREMUS_BASE_PATH: `${BASE}oremus/`, OREMUS_MEDIA: '/nonexistent' });
+	const exported = run('pnpm', ['--filter', '@oremus/tv', 'export-content'], { OREMUS_INCLUDE_LOCAL_AUDIO: '', OREMUS_CONTENT_URL: '' }, true);
+	const version = exported.match(/Verified export: .*\/([a-f0-9]{16})\s*$/m)?.[1];
+	if (!version) throw new Error('The TV content export printed no version');
+	const url = `${SITE}/oremus/${version}`;
+	// The connected Roku build for this site: its snapshot is the Roku side of the edition, and the check reads its books.
+	run('npm', ['--prefix', 'apps/oremus/roku/tools', 'run', 'build'], { OREMUS_CONTENT_URL: url });
+	return version;
+}
+
+/** `release`: the build GitHub deploys, which must record its edition so that later releases keep serving it. */
+export async function buildPages({ release = false } = {}) {
+	const version = buildOremus();
+	const { assembleEditions } = await import('../apps/oremus/tv/scripts/hosting.mjs');
+	const { snapshot } = await import('../apps/oremus/tv/scripts/prepare-update.mjs');
+	const { PUBLISHED, readEditions } = await import('../apps/oremus/tv/scripts/published.mjs');
+	rmSync(output, { recursive: true, force: true });
+	mkdirSync(output, { recursive: true });
+	cpSync(join(import.meta.dirname, 'site'), output, { recursive: true });
+	writeFileSync(join(output, '.nojekyll'), '');
+	cpSync(join(oremus, 'web/build/client'), join(output, 'oremus'), { recursive: true });
+	const editions = assembleEditions(join(output, 'oremus'), snapshot(join(oremus, 'tv/dist'), version));
+	if (release && !readEditions(PUBLISHED).has(version)) {
+		throw new Error(`Edition ${version} is not recorded. On the release commit run \`pnpm --filter @oremus/tv prepare-update ${version} ${version} 1\` ` +
+			'(or the updates from each older edition) and commit apps/oremus/tv/published.');
+	}
+
+	const parts = Object.fromEntries(readdirSync(output).sort().map(name => [name, sizeOf(join(output, name))]));
+	parts['oremus/media/sounds'] = sizeOf(join(output, 'oremus/media/sounds'));
+	parts['oremus/(TV and Roku editions)'] = editions.editions.reduce((total, edition) => total + sizeOf(join(output, 'oremus', edition)), 0) +
+		(existsSync(join(output, 'oremus/updates')) ? sizeOf(join(output, 'oremus/updates')) : 0);
+	const total = sizeOf(output);
+	const result = { version, url: `${SITE}/oremus/${version}`, editions, total, parts };
+	writeFileSync(report, JSON.stringify(result, null, '\t'));
+	const mib = bytes => `${(bytes / 1024 ** 2).toFixed(1).padStart(8)} MiB`;
+	for (const [name, bytes] of Object.entries(parts)) console.log(`${mib(bytes)}  ${name}`);
+	console.log(`${mib(total)}  total (${total.toLocaleString('en')} bytes) in ${output}`);
+	console.log(`Oremus edition ${version}: ${editions.editions.length} edition(s), ${editions.updates} update file(s), ${editions.kept.books} older book(s) kept.`);
+	if (total > LIMIT) throw new Error('The site is over GitHub Pages\'s 1 GB limit.');
+	if (total > TARGET) console.warn('Warning: the site is over 850 MB; retire an old edition before the next release.');
+	return result;
+}
+
+if (import.meta.main) {
+	const { values } = parseArgs({ options: { release: { type: 'boolean' } } });
+	await buildPages({ release: values.release });
+}

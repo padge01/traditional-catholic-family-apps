@@ -45,7 +45,7 @@ export function ChantProvider({ children }: { children: ReactNode }) {
 		if (audioRef.current) audioRef.current.volume = saved;
 
 		let cancelled = false;
-		fetch('/chant.json')
+		fetch(`${import.meta.env.BASE_URL}chant.json`)
 			.then((res) => (res.ok ? res.json() : null))
 			.then((raw) => {
 				if (cancelled || !raw) return;
@@ -92,7 +92,7 @@ export function ChantProvider({ children }: { children: ReactNode }) {
 			}
 
 			setTrackId(id);
-			el.src = `/${track.file.replace(/^\/+/, '')}`;
+			el.src = `${import.meta.env.BASE_URL}${track.file.replace(/^\/+/, '')}`;
 			el.volume = volume;
 			el.loop = true;
 			el.play().catch(() => setPlaying(false));

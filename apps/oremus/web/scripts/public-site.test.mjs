@@ -24,6 +24,7 @@ test('public builds isolate local audio and reject unexpected or linked files', 
 		for (const icon of ['apple-touch-icon.png', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) writeFileSync(join(source, icon), 'icon');
 		cpSync(join(import.meta.dirname, '../public/licenses'), join(source, 'licenses'), { recursive: true });
 		cpSync(join(import.meta.dirname, 'public-site.mjs'), join(web, 'scripts/public-site.mjs'));
+		cpSync(join(import.meta.dirname, '../base-path.ts'), join(web, 'base-path.ts'));
 		const run = () => spawnSync(process.execPath, [join(web, 'scripts/public-site.mjs'), 'stage'], { encoding: 'utf8', env: { ...process.env, OREMUS_MEDIA: root } });
 		const staged = run();
 		expect(staged.status, staged.stderr).toBe(0);

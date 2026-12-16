@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { writeBookFixture } from '../../content/test/book-fixture.mjs';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, expect, it } from 'vitest';
@@ -167,19 +167,31 @@ it('publishes a complete change from the installed baseline and rolls it back at
 		writeFileSync(join(snapshot, 'inventory.json'), JSON.stringify(inventory(snapshot)));
 		return version;
 	};
+	const published = join(root, 'published');
+	const options = { published, commit: () => '0'.repeat(40) };
+	const prepare = (from, to, revision) => prepareUpdate(dist, from, to, revision, options);
 	const baseline = exportVersion('');
 	const target = exportVersion('\n');
-	const directory = prepareUpdate(dist, baseline, target, 5);
+	expect(() => prepare(baseline, target, 5)).toThrow(`Edition ${baseline} is not recorded`);
+	prepare(baseline, baseline, 1);
+	// The baseline's export may be gone: its record is enough.
+	renameSync(join(dist, 'content', baseline), join(root, 'baseline'));
+	const directory = prepare(baseline, target, 5);
 	const patch = platform => {
 		const pointer = JSON.parse(readFileSync(join(directory, `${platform}.json`)));
+		expect(readFileSync(join(published, 'updates/v1', baseline, `${platform}.json`), 'utf8')).toBe(JSON.stringify(pointer));
 		return JSON.parse(readFileSync(join(directory, `${pointer.sha256}.json`)));
 	};
-	expect(prepareUpdate(dist, baseline, target, 5)).toBe(directory);
+	expect(prepare(baseline, target, 5)).toBe(directory);
+	expect(readdirSync(join(published, 'editions')).sort()).toEqual([`${baseline}.json`, `${target}.json`].sort());
 	for (const platform of ['native', 'roku']) expect(Object.keys(patch(platform).files)).toEqual(['content/stories.json']);
-	expect(() => prepareUpdate(dist, baseline, baseline, 5)).toThrow('Increase');
-	prepareUpdate(dist, baseline, baseline, 6);
+	rmSync(join(dist, 'updates'), { recursive: true });
+	expect(() => prepare(baseline, target, 4)).toThrow('Increase');
+	renameSync(join(root, 'baseline'), join(dist, 'content', baseline));
+	expect(() => prepare(baseline, baseline, 5)).toThrow('Increase');
+	prepare(baseline, baseline, 6);
 	for (const platform of ['native', 'roku']) expect(patch(platform)).toMatchObject({ revision: 6, version: baseline, files: {} });
-	expect(() => prepareUpdate(dist, baseline, target, 5)).toThrow('Increase');
+	expect(() => prepare(baseline, target, 5)).toThrow('Increase');
 }, 30000);
 
 it('refuses invalid release numbers and changes requiring a new package', () => {
@@ -188,6 +200,8 @@ it('refuses invalid release numbers and changes requiring a new package', () => 
 	for (const [platform, path] of [['roku', 'layout.json'], ['native', 'app.js'], ['native', 'sung-rosary.json'], ['native', 'media/new.jpg']]) {
 		expect(() => makePatch({ [`${platform}Files`]: {} }, { [`${platform}Files`]: { [path]: { sha256: 'new' } } }, platform, 1)).toThrow('New app package');
 	}
+	const recording = 'media/sounds/rosary-joyful.m4a';
+	expect(() => makePatch({ nativeFiles: { [recording]: { sha256: 'old' } } }, { nativeFiles: { [recording]: { sha256: 'new' } } }, 'native', 1)).toThrow('never change in place');
 });
 
 it('requires opt-in, refuses a conflicting release flag and removes stale home audio on restaging', () => {

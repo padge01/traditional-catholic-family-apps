@@ -82,12 +82,13 @@ export async function stage(root) {
 		if (!/^((day|rosary|prayers|jesse-tree)\/)?[\w-]+\.jpg$/.test(file)) throw new Error(`Unexpected picture: ${file}`);
 		const target = join(dir, 'media', file);
 		mkdirSync(dirname(target), { recursive: true });
-		const { width, height } = await sharp(join(media, file)).resize(260, 260, { fit: 'inside' }).jpeg({ quality: 60 }).toFile(target);
+		const { width, height } = await sharp(join(media, file)).resize(260, 260, { fit: 'inside' }).jpeg({ quality: 60, mozjpeg: true }).toFile(target);
 		if (bookArt.has(file)) sizes[file] = { file, w: width, h: height };
 	}
 	const { meditations, ...sections } = books.finish();
 	const layout = { tracks, months, sizes, ...sections, dates: allDates, themes, swatches, colors: COLORS, ranks: RANKS, seasons: SEASONS };
-	write(join(dir, 'config.json'), { base, ...layout, meditations });
+	// The edition's recordings, pictures and current books are the site's own files: its base without the version.
+	write(join(dir, 'config.json'), { base, root: base ? base.slice(0, -17) : '', ...layout, meditations });
 	if (base) {
 		const snapshot = join(root, '../tv/dist/roku', version);
 		const expected = inventory(join(dir, 'content'));

@@ -38,6 +38,7 @@ vi.mock('expo-file-system', () => {
 });
 
 const base = 'https://media.example.invalid/oremus/0123456789abcdef';
+const site = 'https://media.example.invalid/oremus';
 const paths = STREAMED_PATHS;
 const tracks = Object.fromEntries(paths.map((path, index) => [path, { bytes: 64, sha256: index.toString(16).padStart(2, '0').repeat(32) }]));
 const first = paths[0];
@@ -67,7 +68,7 @@ beforeEach(async () => {
 	memory.space = 10000;
 	memory.readText.mockResolvedValue(JSON.stringify({ base, tracks }));
 	memory.download.mockReset().mockImplementation(async (url: string, file: { name: string }) => {
-		memory.files.set(file.name, tracks[url.slice(base.length + 1)].sha256);
+		memory.files.set(file.name, tracks[url.slice(site.length + 1)].sha256);
 	});
 	await initializeDelivery();
 });
@@ -91,13 +92,14 @@ it('starts offline, stages once, and switches texts and media together only afte
 	expect(fetch).toHaveBeenCalledTimes(1);
 	expect(fetch).toHaveBeenCalledWith(`${base.slice(0, -16)}updates/v1/${baseline}/native.json`, expect.anything());
 	expect(await firstLaunch.readBundledJson('content/stories.json')).toBeNull();
-	expect(firstLaunch.bundledAssetUri(first)).toBe(`${base}/${first}`);
+	expect(firstLaunch.bundledAssetUri(first)).toBe(`${site}/${first}`);
 	vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
 	vi.resetModules();
 	const nextLaunch = await import('./bundled-assets.native');
 	await nextLaunch.initializeDelivery();
 	expect(await nextLaunch.readBundledJson('content/stories.json')).toEqual(stories);
-	expect(nextLaunch.bundledAssetUri(first)).toBe(`${base.slice(0, -16)}${version}/${first}`);
+	// The recordings are the site's own copy, whichever edition is in use.
+	expect(nextLaunch.bundledAssetUri(first)).toBe(`${site}/${first}`);
 });
 
 it('ignores stale releases, retains the last good edition, and accepts an explicit newer rollback', async () => {
@@ -141,11 +143,11 @@ it('never promotes a truncated, modified, incompatible or malformed update', asy
 
 it('only upgrades packaged paintings and advertised recordings', async () => {
 	const picture = 'media/day/2.jpg';
-	expect(pictureUpgrade(bundledAssetUri(picture))).toBe(`${base}/${picture}`);
-	expect(fullPicture(base, `file:///App.app/oremus/${picture}`)).toBe(`${base}/${picture}`);
+	expect(pictureUpgrade(bundledAssetUri(picture))).toBe(`${site}/${picture}`);
+	expect(fullPicture(base, `file:///App.app/oremus/${picture}`)).toBe(`${site}/${picture}`);
 	expect(pictureUpgrade('asset:///oremus/media/../secret.jpg')).toBeNull();
 	expect(bundledAssetUri('/media/sounds/angelus-bells.m4a')).toBe('asset:///oremus/media/sounds/angelus-bells.m4a');
-	expect(bundledAssetUri(first)).toBe(`${base}/${first}`);
+	expect(bundledAssetUri(first)).toBe(`${site}/${first}`);
 	memory.readText.mockResolvedValue(null);
 	await initializeDelivery();
 	expect(missingAudioBytes()).toBeNull();
@@ -165,7 +167,7 @@ it('resumes verified downloads and streams evicted tracks', async () => {
 	expect(bundledAssetUri(first)).toBe(`file:///cache/${tracks[first].sha256}.m4a`);
 	memory.files.delete(`${tracks[first].sha256}.m4a`);
 	expect(missingAudioBytes()).toBe(64);
-	expect(bundledAssetUri(first)).toBe(`${base}/${first}`);
+	expect(bundledAssetUri(first)).toBe(`${site}/${first}`);
 });
 
 it('removes partial files, rejects same-sized corrupt audio and checks free space', async () => {

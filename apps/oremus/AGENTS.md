@@ -33,14 +33,20 @@ apps/oremus/store/     Local submission checklist, draft listings and privacy po
 pnpm install
 pnpm oremus:content    # rebuild web/public/content, which is in git (YEARS=2026-2040; SSPX answers cached in
                        # content/data/ordo); needs git and perl: clones Divinum Officium into content/.cache on
-                       # first run. Pictures stay in content/media; the site links them as /media.
+                       # first run. Pictures stay in content/media; the site links them as media/.
 pnpm oremus:dev        # website on http://localhost:5173
 pnpm oremus:typecheck
 pnpm oremus:test       # unit tests (Vitest) for web/app/lib and content/src
 pnpm oremus:e2e        # browser tests (Playwright, in Chrome; use --workers 2 if CPU is busy)
 pnpm oremus:build
 pnpm oremus:release    # web and TV types and tests, browser checks and verified public web build; no deployment
+pnpm pages:build       # the GitHub Pages site in build/pages; no deployment
+pnpm pages:check       # that site as Pages serves it: TV and Roku files by SHA-256, then browser checks
 ```
+
+The public site serves Oremus from a folder (`OREMUS_BASE_PATH=/traditional-catholic-family-apps/oremus/`); every
+other build serves it at `/`. Links go through React Router and file addresses through `import.meta.env.BASE_URL`,
+never a path starting with `/`. Hosting and releases: `apps/oremus/tv/UPDATES.md`.
 
 ## Visual & layout invariants
 

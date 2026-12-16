@@ -8,7 +8,7 @@ npm --prefix tools run build
 npm --prefix tools test
 ```
 
-Leave `OREMUS_CONTENT_URL` unset for the offline build. For streaming, first create the [TV content export](../tv/README.md#connected-edition), then set the same versioned HTTPS URL before building. The build verifies the corresponding local `../tv/dist/content/<version>` inventory and public recordings. BrighterScript checks and packages `out/oremus.zip`; the build rejects ZIPs at or above 4,000,000 bytes. This is a development archive, not a signed store package. Nothing is uploaded or installed by the build.
+Leave `OREMUS_CONTENT_URL` unset for the offline build. For streaming, first create the [TV content export](../tv/README.md#connected-edition), then set the same versioned HTTPS URL before building: `https://padge01.github.io/traditional-catholic-family-apps/oremus/<version>` for the public site. The app reads recordings and pictures from the website's copy one folder up, and books from there or the edition's own folder. The build verifies the corresponding local `../tv/dist/content/<version>` inventory and public recordings. BrighterScript checks and packages `out/oremus.zip`; the build rejects ZIPs at or above 4,000,000 bytes. This is a development archive, not a signed store package. Nothing is uploaded or installed by the build.
 
 ## What works offline
 

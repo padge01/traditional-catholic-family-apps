@@ -38,13 +38,15 @@ Only for private builds or previews, set `OREMUS_INCLUDE_LOCAL_AUDIO=1` to inclu
 From `apps/oremus/tv`, unset `OREMUS_INCLUDE_LOCAL_AUDIO` and run `pnpm export-content`. This leaves the active
 native stage alone and prints a local `dist/content/<version>` directory. `manifest.json` lists file sizes and
 SHA-256 digests. The version is the first 16 hexadecimal characters of the digest of the ordered file inventory.
-Changing content or notices creates a new directory; keep previous versions available for older clients.
+Changing content or notices creates a new version.
 
-After approval, serve only verified exports and update files, never the repository or development public folders.
-Use HTTPS, immutable caching, no authentication or redirects, JPEG images and `audio/mp4` (`.m4a`) with byte ranges.
-Verify the hosted manifest against the local copy and test a range request (`206`, correct `Content-Range`)
-and seeking on each device. The local builds do not test a live host. Set `OREMUS_CONTENT_URL` to the directory
-URL ending in `/<version>` with no trailing slash. A placeholder host is for unsigned tests only.
+The connected edition streams from the public GitHub Pages site. Set `OREMUS_CONTENT_URL` to
+`https://padge01.github.io/traditional-catholic-family-apps/oremus/<version>`, with no trailing slash. The apps read
+recordings and pictures from the website's own copy, one folder up. `pnpm pages:build` adds each recorded edition's
+inventory and changed books beside the website. `pnpm pages:check` reads every file through a local stand-in for
+Pages, including byte ranges. After a deploy, `pnpm verify-host <version> --live` does the same against the live
+site. Test seeking on each device. A placeholder host is for unsigned tests only. See
+[hosting and content updates](UPDATES.md).
 
 The connected build keeps the same texts and bells offline. Larger pictures load over bundled previews without
 changing frame size. Audio starts on request. **Chant → Save all audio** downloads all twenty-one recordings to the

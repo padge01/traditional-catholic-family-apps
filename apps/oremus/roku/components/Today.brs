@@ -200,7 +200,7 @@ sub showPainting(art as object)
     m.painting.loadingBitmapOpacity = 1
     m.painting.failedBitmapOpacity = 1
     if m.config.base <> ""
-        m.painting.uri = m.config.base + "/media/" + art.file
+        m.painting.uri = m.config.root + "/media/" + art.file
     else
         m.painting.uri = thumbnail
     end if

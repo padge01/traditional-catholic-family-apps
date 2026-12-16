@@ -6,6 +6,7 @@ on:
     paths: &oremus
       - 'apps/oremus/**'
       - '.github/workflows/oremus.yml'
+      - 'pages/**'
       - '.dockerignore'
       - 'package.json'
       - 'pnpm-*.yaml'
@@ -19,7 +20,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -37,25 +38,22 @@ jobs:
       - run: npm --prefix apps/oremus/roku/tools ci --workspaces=false --ignore-scripts
       - run: npm --prefix apps/oremus/roku/tools run build
       - run: npm --prefix apps/oremus/roku/tools test
-      - name: Check connected Roku package against the local export
-        run: |
-          pnpm --filter @oremus/tv export-content | tee "$RUNNER_TEMP/oremus-export.log"
-          version=$(sed -n 's/^Verified export: .*\///p' "$RUNNER_TEMP/oremus-export.log")
-          test -n "$version"
-          export OREMUS_CONTENT_URL="https://media.example.invalid/oremus/$version"
-          npm --prefix apps/oremus/roku/tools run build
-          npm --prefix apps/oremus/roku/tools test
-          pnpm --filter @oremus/tv prepare-update "$version" "$version" 1
-          pnpm --filter @oremus/tv prepare-site
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: oremus-screens-${{ github.sha }}
-          path: apps/oremus/web/test-results/**/*.png
-          if-no-files-found: error
-          retention-days: 14
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: oremus-web-${{ github.sha }}
           path: apps/oremus/web/build/client/
+          if-no-files-found: error
+          retention-days: 14
+      # The GitHub Pages site as the Pages workflow builds it: Oremus again for its folder, and the connected Roku
+      # package for the site.
+      - name: Check the GitHub Pages site
+        run: |
+          pnpm pages:build
+          npm --prefix apps/oremus/roku/tools test
+          pnpm pages:check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: oremus-screens-${{ github.sha }}
+          path: apps/oremus/web/test-results/**/*.png
           if-no-files-found: error
           retention-days: 14

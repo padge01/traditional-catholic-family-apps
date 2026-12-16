@@ -69,6 +69,7 @@ test('the Roku package includes every preview but no audio, and only connected b
 	assert.equal(book('jesse').length, 25);
 	assert.equal(readdirSync(root, { recursive: true }).some(file => /\.(mp3|m4a)$/.test(file)), false);
 	assert.equal(existsSync(`${root}/content/hashes.json`), !!config.base);
+	assert.equal(config.root, config.base.slice(0, -17));
 	assert.equal(existsSync(`${root}/content/orders.json`), !!config.base);
 	assert.equal(existsSync(`${root}/content/credits.json`), !!config.base);
 	if (config.base) {
@@ -137,6 +138,7 @@ test('BrightScript opens the local books and matches all Christmas forms and eig
 	for (const file of files) cpSync(`${source}/content/${file}`, `${fixture}/content/${file}`);
 	const output = execFileSync('brs', ['-r', fixture, '../components/Books.brs', '../components/OpenBook.brs', 'books.brs'],
 		{ encoding: 'utf8', maxBuffer: 4_000_000 }).trim().split('\n');
+	assert.equal(output.shift(), 'site/content/office/2026-12.json site/0123456789abcdef/content/office/2026-12.json');
 	assert.equal(output.shift(), 'No verified Mass is linked to this date.');
 	assert.match(output.shift(), /connected edition/);
 	assert.match(output.shift(), /^In ainm an Athar agus an Mhic/);
