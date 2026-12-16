@@ -34,7 +34,7 @@ pnpm oremus:build      # a static site in web/build/client
 The calendar, Masses, Office, pictures and licensed recordings are checked in. The public build stages an allowlist
 and checks the resulting site, including recording hashes. Serve only `apps/oremus/web/build/client/`, never the development tree.
 The site expects to be served at the root of its address. For a folder, build with that folder:
-`OREMUS_BASE_PATH=/traditional-catholic-family-apps/oremus/ pnpm oremus:build`, as the public site on GitHub Pages is.
+`OREMUS_BASE_PATH=/oremus/ pnpm oremus:build`, as the public site on GitHub Pages is.
 
 ### Offline on a phone
 

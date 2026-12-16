@@ -1,5 +1,5 @@
 /**
- * Assembles the suite's GitHub Pages site into build/pages, served at https://padge01.github.io/traditional-catholic-family-apps/:
+ * Assembles the suite's GitHub Pages site into build/pages, served at https://traditionathome.com/:
  *
  *   index.html, site.css      the suite's front page (pages/site)
  *   privacy.html              the privacy policy
@@ -14,8 +14,8 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, writeFil
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
-export const SITE = 'https://padge01.github.io/traditional-catholic-family-apps';
-export const BASE = '/traditional-catholic-family-apps/';
+export const SITE = 'https://traditionathome.com';
+export const BASE = '/';
 const repository = resolve(import.meta.dirname, '..');
 const output = join(repository, 'build/pages');
 const report = join(repository, 'build/pages-report.json');

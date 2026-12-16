@@ -18,7 +18,7 @@ import { validateOrigin, verifyExport } from './delivery.mjs';
 import { makePatch, snapshot } from './prepare-update.mjs';
 import { bytesFromCommit, isBook, isHosted, isRecording, manifestText, PUBLISHED, readEditions, readPointers, REPOSITORY } from './published.mjs';
 
-export const SITE = 'https://padge01.github.io/traditional-catholic-family-apps/oremus';
+export const SITE = 'https://traditionathome.com/oremus';
 const dist = resolve(import.meta.dirname, '../dist');
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 const recorded = record => ({ release: { version: record.version, files: record.native }, nativeFiles: record.native, rokuFiles: record.roku });

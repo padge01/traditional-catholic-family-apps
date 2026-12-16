@@ -44,7 +44,7 @@ pnpm pages:build       # the GitHub Pages site in build/pages; no deployment
 pnpm pages:check       # that site as Pages serves it: TV and Roku files by SHA-256, then browser checks
 ```
 
-The public site serves Oremus from a folder (`OREMUS_BASE_PATH=/traditional-catholic-family-apps/oremus/`); every
+The public site serves Oremus from a folder (`OREMUS_BASE_PATH=/oremus/`); every
 other build serves it at `/`. Links go through React Router and file addresses through `import.meta.env.BASE_URL`,
 never a path starting with `/`. Hosting and releases: `apps/oremus/tv/UPDATES.md`.
 

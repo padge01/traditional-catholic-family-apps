@@ -2,7 +2,7 @@
   "expo": {
     "name": "Oremus",
     "slug": "oremus-tv",
-    "version": "2.0.0",
+    "version": "2.0.2",
     "orientation": "landscape",
     "userInterfaceStyle": "dark",
     "icon": "./assets/tv-icon.png",
@@ -22,7 +22,7 @@
     ],
     "android": {
       "package": "org.traditionalcatholicfamilyapps.oremus.tv",
-      "versionCode": 2,
+      "versionCode": 3,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",

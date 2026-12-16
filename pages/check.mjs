@@ -39,7 +39,7 @@ if (delivery.base !== url || Object.entries(delivery.tracks).some(([path, track]
 
 const server = pagesServer(join(repository, 'build/pages'));
 await new Promise(done => server.listen(0, '127.0.0.1', done));
-const local = `http://127.0.0.1:${server.address().port}/traditional-catholic-family-apps`;
+const local = `http://127.0.0.1:${server.address().port}`;
 const request = (address, options) => fetch(address.replace(SITE, local), options);
 try {
 	const result = await verifyHost(`${SITE}/oremus`, expected, { live: true, request });

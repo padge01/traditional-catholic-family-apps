@@ -1,14 +1,14 @@
-// The assembled GitHub Pages site (pnpm pages:build), as Pages serves it: Oremus in its folder, no rewrites, the 404 page
-// for any other address. Paths here are relative to the project folder, /traditional-catholic-family-apps/.
+// The assembled GitHub Pages site (pnpm pages:build), as Pages serves it at traditionathome.com: Oremus in its folder, no
+// rewrites, the 404 page for any other address.
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
 
 const GREGORIAN_CUES: typeof import('../../content/src/gregorian-rosary.json') = createRequire(import.meta.url)('../../content/src/gregorian-rosary.json');
-const OREMUS = '/traditional-catholic-family-apps/oremus/';
+const OREMUS = '/oremus/';
 const SECTIONS = ['', 'rosary', 'mass', 'office', 'prayers', 'calendar', 'jesse-tree', 'about'];
 const noon = '2026-12-11T12:00:00-08:00';
 
-/** Errors on the page. A plain-text licence makes the browser ask for the origin's own /favicon.ico, outside the project. */
+/** Errors on the page. A plain-text licence makes the browser ask for the site's /favicon.ico, which it does not have. */
 function watchErrors(page: Page) {
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
@@ -93,7 +93,7 @@ test('installed from its folder, Oremus reopens offline with today\'s readings',
 	await page.goto('oremus/');
 	await expect(page.locator('header h1')).toHaveText('St. Damasus');
 	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(page.getByText('Ready for offline prayer')).toBeVisible({ timeout: 20000 });
+	await expect(page.locator('[data-offline="ready"]')).toBeAttached({ timeout: 20000 });
 	expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.scope)).toBe(`http://127.0.0.1:5393${OREMUS}`);
 	const manifest = await (await page.request.get('oremus/manifest.webmanifest')).json();
 	expect([manifest.start_url, manifest.scope]).toEqual([OREMUS, OREMUS]);

@@ -1,7 +1,7 @@
 title=Oremus
 major_version=2
 minor_version=0
-build_version=00001
+build_version=00002
 ui_resolutions=hd
 mm_icon_focus_hd=pkg:/assets/icon.png
 splash_screen_hd=pkg:/assets/splash.png

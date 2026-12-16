@@ -1,7 +1,6 @@
 /**
- * Serves build/pages on loopback the way GitHub Pages serves the project site, for the checks: under
- * /traditional-catholic-family-apps/, a folder's index.html (and a redirect from a folder's address without its final
- * slash), the 404 page with status 404 for anything else, byte ranges, `Cache-Control: max-age=600` and
+ * Serves build/pages on loopback the way GitHub Pages serves the site at traditionathome.com, for the checks: a folder's
+ * index.html (and a redirect from a folder's address without its final slash), the 404 page with status 404 for anything else, byte ranges, `Cache-Control: max-age=600` and
  * `Access-Control-Allow-Origin: *` on every response, no other rewrites.
  *
  *   node pages/serve.mjs [--port 5393]
@@ -11,7 +10,7 @@ import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const BASE = '/traditional-catholic-family-apps/';
+const BASE = '/';
 const TYPES = {
 	'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
 	'.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.txt': 'text/plain; charset=utf-8',

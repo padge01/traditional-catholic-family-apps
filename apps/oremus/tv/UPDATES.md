@@ -23,7 +23,8 @@ submissions. Clear the [content, privacy and store checks](../store/README.md) b
 
 ## The site
 
-Everything is served by GitHub Pages from this repository at `https://padge01.github.io/traditional-catholic-family-apps/`.
+Everything is served by GitHub Pages from this repository, at the custom domain `https://traditionathome.com/`
+(DNS at Namecheap; the old `padge01.github.io/traditional-catholic-family-apps/` address redirects there).
 `pnpm pages:build` assembles it into `build/pages`; the [Pages workflow](../../../.github/workflows/pages.yml) builds
 and deploys the same thing when an Oremus release is published.
 
@@ -36,7 +37,7 @@ and deploys the same thing when an Oremus release is published.
 | `oremus/updates/v1/<baseline>/` | `native.json` and `roku.json`, the update pointers, and the patches they name |
 
 A connected TV or Roku package is built with `OREMUS_CONTENT_URL` set to
-`https://padge01.github.io/traditional-catholic-family-apps/oremus/<version>`. It reads recordings and pictures from
+`https://traditionathome.com/oremus/<version>`. It reads recordings and pictures from
 `oremus/media/`, and books from `oremus/content/` or else `oremus/<version>/content/`, using whichever copy matches its
 edition's SHA-256.
 
@@ -122,7 +123,7 @@ Each patch holds every difference from its baseline, so a TV can skip releases. 
 Build the packages on that commit with the edition's address:
 
 ```sh
-export OREMUS_CONTENT_URL="https://padge01.github.io/traditional-catholic-family-apps/oremus/$version"
+export OREMUS_CONTENT_URL="https://traditionathome.com/oremus/$version"
 ```
 
 - **Android TV:** follow [Android releases](ANDROID.md). The sideloaded package becomes `oremus.apk`.
@@ -152,7 +153,7 @@ To deploy again, run the workflow by hand from the same tag; it refuses any tag 
 ### 6. Check the live site
 
 ```sh
-site=https://padge01.github.io/traditional-catholic-family-apps
+site=https://traditionathome.com
 curl -sI "$site/oremus/media/sounds/rosary-gregorian.m4a" | grep -i '^content-type'   # audio/mp4
 curl -s -o /dev/null -r 1-16 -w '%{http_code} %header{content-range}\n' "$site/oremus/media/sounds/rosary-gregorian.m4a"   # 206 bytes 1-16/…
 curl -sIL "https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus.apk" | grep -i '^location'   # the new tag's asset

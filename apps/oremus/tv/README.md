@@ -41,7 +41,7 @@ SHA-256 digests. The version is the first 16 hexadecimal characters of the diges
 Changing content or notices creates a new version.
 
 The connected edition streams from the public GitHub Pages site. Set `OREMUS_CONTENT_URL` to
-`https://padge01.github.io/traditional-catholic-family-apps/oremus/<version>`, with no trailing slash. The apps read
+`https://traditionathome.com/oremus/<version>`, with no trailing slash. The apps read
 recordings and pictures from the website's own copy, one folder up. `pnpm pages:build` adds each recorded edition's
 inventory and changed books beside the website. `pnpm pages:check` reads every file through a local stand-in for
 Pages, including byte ranges. After a deploy, `pnpm verify-host <version> --live` does the same against the live
