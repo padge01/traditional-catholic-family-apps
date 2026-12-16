@@ -173,7 +173,8 @@ async function build() {
 	for (const name of signingVariables) delete env[name];
 	const expo = createRequire(import.meta.url).resolve('expo/bin/cli');
 	run(process.execPath, [expo, 'prebuild', '--platform', 'android', '--no-install', '--skip-dependency-update', 'react,react-native'], { env });
-	run('./gradlew', [plan.task, `-PreactNativeArchitectures=${plan.architectures}`], { cwd: android, env });
+	// React Native otherwise writes the build computer's network address into the app as its dev server.
+	run('./gradlew', [plan.task, `-PreactNativeArchitectures=${plan.architectures}`, '-PreactNativeDevServerIp=localhost'], { cwd: android, env });
 	const merged = join(android, 'app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml');
 	const { manifest } = await AndroidConfig.Manifest.readAndroidManifestAsync(merged);
 	verifyManifest(manifest, plan.target, plan.cleartext);
