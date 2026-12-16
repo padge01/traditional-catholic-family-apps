@@ -31,7 +31,7 @@ test('the front page offers Oremus on the web, Android TV and Roku, Storybook as
 	await expect(page.getByRole('link', { name: /storybook/i })).toHaveCount(0);
 	for (const old of ['storybook/media/', 'oremus/breviary/', 'oremus/missal/']) expect((await request.get(old)).status(), old).toBe(404);
 	await page.getByRole('link', { name: 'Privacy' }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oremus — Privacy Policy');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oremus privacy policy');
 	await expect(page.locator('main')).not.toContainText('SSPX');
 	await page.goBack();
 	await page.getByRole('link', { name: 'Open Oremus' }).click();
