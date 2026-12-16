@@ -19,7 +19,7 @@ function watchErrors(page: Page) {
 	return errors;
 }
 
-test('the front page offers Oremus on the web, Android TV and Roku, Storybook as coming later, and the privacy page', async ({ page, request }) => {
+test('the front page offers Oremus on the web, Android TV and Roku, Storybook as coming soon, and the privacy page', async ({ page, request }) => {
 	const errors = watchErrors(page);
 	await page.goto('');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Traditional Catholic Family Apps');
@@ -27,7 +27,7 @@ test('the front page offers Oremus on the web, Android TV and Roku, Storybook as
 	await expect(page.getByText('6656097')).toBeVisible();
 	await expect(page.getByRole('link', { name: /oremus\.apk/ })).toHaveAttribute('href', 'https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus.apk');
 	await expect(page.getByRole('link', { name: /oremus-roku\.zip/ })).toHaveAttribute('href', 'https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus-roku.zip');
-	await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Storybook' }) })).toContainText('Coming later');
+	await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Storybook' }) })).toContainText('Coming soon');
 	await expect(page.getByRole('link', { name: /storybook/i })).toHaveCount(0);
 	for (const old of ['storybook/media/', 'oremus/breviary/', 'oremus/missal/']) expect((await request.get(old)).status(), old).toBe(404);
 	await page.getByRole('link', { name: 'Privacy' }).click();
