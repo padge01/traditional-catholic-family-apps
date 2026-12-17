@@ -74,7 +74,8 @@ test('the demo loads only on request and releases the player on close', async ({
 		await watch.click();
 		const dialog = page.getByRole('dialog', { name: 'Oremus demo' });
 		await expect(dialog).toBeVisible();
-		await expect(dialog.getByRole('link', { name: /Download MP4/ })).toHaveAttribute('href', movie);
+		await expect(dialog.getByRole('link')).toHaveCount(0);
+		await expect(page.locator('a[download]')).toHaveCount(0);
 		const video = page.locator('video');
 		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
 		await video.evaluate((v: HTMLVideoElement) => { v.currentTime = 41; });
