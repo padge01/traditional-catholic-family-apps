@@ -24,6 +24,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Artwork } from '~/components/artwork';
+import { StepButton } from '~/components/step-button';
 import { PixelIcon } from '~/components/pixel-icon';
 import { RosaryAudio, type RosaryPlayer } from '~/components/rosary-audio';
 import { Button, buttonVariants } from '~/components/ui/button';
@@ -190,18 +191,16 @@ function FoldedPrayer({ name, lines, children, current = false, unfold = current
 	const open = manual ?? unfold;
 	return (
 		<Collapsible open={open} onOpenChange={setManual} aria-current={current ? 'step' : undefined} className={cn('flex flex-col gap-2', FOLLOW)}>
-			<p className="flex flex-wrap items-baseline gap-x-3">
-				<CollapsibleTrigger className={cn(NAME, 'group/fold flex cursor-pointer items-center gap-2 hover:underline hover:decoration-dotted hover:underline-offset-4')}>
+			<CollapsibleTrigger className="group/fold flex w-fit cursor-pointer flex-col items-start gap-2 text-left">
+				<span className={cn(NAME, 'flex items-center gap-2 group-hover/fold:underline group-hover/fold:decoration-dotted group-hover/fold:underline-offset-4')}>
 					{name}
 					<PixelIcon name="right" className="transition-transform duration-150 group-data-panel-open/fold:rotate-90 motion-reduce:transition-none" />
 					<span className="sr-only">{open ? ': fold the prayer away' : ': show the whole prayer'}</span>
-				</CollapsibleTrigger>
-			</p>
-			{!open && (
-				<p onClick={() => setManual(true)} className="w-fit cursor-pointer underline decoration-border decoration-dotted underline-offset-4 hover:text-rubric">
-					<span lang={lines[0].language}>{incipit(lines)}</span>
-				</p>
-			)}
+				</span>
+				{!open && (
+					<span lang={lines[0].language} className="underline decoration-border decoration-dotted underline-offset-4 hover:text-rubric">{incipit(lines)}</span>
+				)}
+			</CollapsibleTrigger>
 			<CollapsibleContent>
 				<Lines lines={lines} />
 			</CollapsibleContent>
@@ -338,21 +337,15 @@ function WhereYouAre({
 							const here = p.id === activeId;
 							return (
 								<li key={p.id}>
-									<button
-										type="button"
+									<StepButton
 										onClick={() => onSelect(p.id)}
-										aria-current={here ? 'step' : undefined}
-										className={cn(
-											'flex w-full items-center gap-2 py-0.5 text-left text-base hover:text-rubric hover:underline hover:decoration-dotted hover:underline-offset-4',
-											here ? 'text-foreground' : 'text-muted-foreground'
-										)}
+										current={here}
 									>
-										<span className="flex w-3 shrink-0 justify-center">{here && <PixelIcon name="right" scale={1} />}</span>
 										<span className="flex min-w-0 items-center gap-1.5">
 											<span className="truncate">{p.label}</span>
 											<StepProgress part={p} said={said(p.id)} />
 										</span>
-									</button>
+									</StepButton>
 								</li>
 							);
 						})}
@@ -417,24 +410,18 @@ function StepSheet({
 									const here = p.id === activePart.id;
 									return (
 										<li key={p.id}>
-											<button
-												type="button"
+											<StepButton
 												onClick={() => {
 													onSelect(p.id);
 													setOpen(false);
 												}}
-												aria-current={here ? 'step' : undefined}
-												className={cn(
-													'flex min-h-11 w-full items-center gap-2 border-b text-left text-lg',
-													here ? 'text-foreground' : 'text-muted-foreground'
-												)}
+												current={here} roomy
 											>
-												<span className="flex w-3 shrink-0 justify-center">{here && <PixelIcon name="right" scale={1} />}</span>
 												<span className="flex min-w-0 items-center gap-2">
 													<span>{p.label}</span>
 													<StepProgress part={p} said={said(p.id)} />
 												</span>
-											</button>
+											</StepButton>
 										</li>
 									);
 								})}
@@ -623,9 +610,9 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 							) : (
 								<>
 									The day’s are the{' '}
-									<button type="button" className="text-foreground underline decoration-dotted underline-offset-4 hover:text-rubric" onClick={() => chooseSet(daySet)}>
+									<Button variant="link" className="inline h-auto border-0 p-0 text-[length:inherit] text-foreground underline decoration-dotted underline-offset-4 hover:text-rubric" onClick={() => chooseSet(daySet)}>
 										{ROSARY_SETS[daySet].name.replace(/^The /, '')}
-									</button>
+									</Button>
 									.
 								</>
 							)}
@@ -636,22 +623,21 @@ export default function Rosary({ loaderData }: Route.ComponentProps) {
 							aria-label="Mysteries"
 							value={[setId]}
 							onValueChange={(v) => v[0] && chooseSet(v[0] as RosarySetId)}
-							variant="outline"
+							variant="outline" size="lg"
 							spacing={0}
 						>
 							{SETS.map((s) => (
 								<ToggleGroupItem
 									key={s}
 									value={s}
-									className="h-10 px-3 text-base text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
 								>
 									{s[0].toUpperCase() + s.slice(1)}
 								</ToggleGroupItem>
 							))}
 						</ToggleGroup>
-						<ToggleGroup aria-label="Prayer language" value={[language]} onValueChange={values => values[0] && setLang(values[0] as RosaryLanguage)} variant="outline" spacing={0}>
+						<ToggleGroup aria-label="Prayer language" value={[language]} onValueChange={values => values[0] && setLang(values[0] as RosaryLanguage)} variant="outline" size="lg" spacing={0}>
 							{Object.entries({ en: 'English', la: 'Latin', ga: 'Gaeilge' }).map(([value, label]) => (
-								<ToggleGroupItem key={value} value={value} className="h-10 px-3 text-base text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground">
+								<ToggleGroupItem key={value} value={value}>
 									{label}
 								</ToggleGroupItem>
 							))}

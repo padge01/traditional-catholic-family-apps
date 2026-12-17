@@ -20,6 +20,7 @@ const SetCues = v.object({
 export type TimedPrayer = { id: string; part: string; kind: string; start: number; said: number; label: string };
 export type Recording = Pick<v.InferOutput<typeof Voice>, 'id' | 'label' | 'lang'> & {
 	src: string;
+	duration: number;
 	prayers: TimedPrayer[];
 	extras: [number, string][];
 };
@@ -72,7 +73,7 @@ async function recordings() {
 			if (!timing.success || !/^audio\/[\w .-]+\.(mp3|m4a)$/i.test(file)) return [];
 			const prayers = timedPrayers(buildScript(ROSARY_SETS[set]), timing.output);
 			if (!prayers.length) return [];
-			return [{ set, id, label, lang, src: `${import.meta.env.BASE_URL}${file}`, prayers, extras: timing.output.extras ?? [] }];
+			return [{ set, id, label, lang, duration: timing.output.duration, src: `${import.meta.env.BASE_URL}${file}`, prayers, extras: timing.output.extras ?? [] }];
 		});
 	}));
 	return voices.flat().sort((first, second) => Number(second.id === catalog.default) - Number(first.id === catalog.default));
@@ -88,6 +89,7 @@ export async function rosaryRecordings(set: RosarySetId): Promise<Recording[]> {
 		// The chooser adds the language, so the label keeps the rest of the detail: "Verbum Gloriae · Gregorian".
 		label: [voice.label, ...voice.detail.split(' · ').filter((part) => part !== 'Latin')].join(' · '),
 		lang: voice.lang,
+		duration: voice.cues[set].duration,
 		src: `${import.meta.env.BASE_URL}${voice.files[set]}`,
 		prayers: timedPrayers(buildScript(ROSARY_SETS[set]), v.parse(SetCues, voice.cues[set])),
 		extras: []

@@ -25,11 +25,20 @@ test('a public installation offers only the bundled Rosary without local audio r
 	await page.goto(rosary);
 	await expect(page.locator('#opening')).toBeVisible();
 	const recording = page.getByRole('combobox', { name: 'Recording' });
-	await expect(recording).toHaveValue('verbum-gloriae');
-	await expect(recording.locator('option')).toHaveText(['Verbum Gloriae · Gregorian · Latin', 'Gregorian Chant · Monastic Choir · Latin']);
+	await expect(recording).toHaveText('Verbum Gloriae · Gregorian · Latin');
+	await recording.press('Enter');
+	await expect(page.getByRole('option')).toHaveText(['Verbum Gloriae · Gregorian · Latin', 'Gregorian Chant · Monastic Choir · Latin']);
 	await expect(page.locator('main audio')).toHaveAttribute('src', '/media/sounds/rosary-sorrowful.m4a');
-	await recording.selectOption('gregorian');
-	await expect(page.locator('main audio')).toHaveAttribute('src', '/media/sounds/rosary-gregorian.m4a');
+	await page.keyboard.press('ArrowDown');
+	await page.keyboard.press('Enter');
+	await expect(recording).toBeFocused();
+	await expect(page).toHaveURL(rosary);
+	const audio = page.locator('main audio');
+	await expect(audio).toHaveAttribute('src', '/media/sounds/rosary-gregorian.m4a');
+	await page.getByRole('button', { name: 'play', exact: true }).click();
+	await expect.poll(() => audio.evaluate((player: HTMLAudioElement) => player.currentTime)).toBeGreaterThan(0);
+	await page.getByRole('button', { name: 'pause', exact: true }).press('Space');
+	await expect(audio).toHaveJSProperty('paused', true);
 	expect(audioRequests).toEqual([]);
 });
 
@@ -44,7 +53,7 @@ test('on a phone the next spoken prayer clears the player after the preceding pr
 	await expect(page.getByRole('status')).toHaveText('Hail Mary 4 of 10');
 	await expect(page.getByText('Give us this day', { exact: false })).toHaveCount(0);
 	await expect.poll(() => page.evaluate(() => {
-		const player = document.querySelector('main audio')!.parentElement!.getBoundingClientRect();
+		const player = document.querySelector('[aria-label="Recorded Rosary"]')!.getBoundingClientRect();
 		const prayer = document.querySelector('section [aria-current="step"]')!.getBoundingClientRect();
 		return window.scrollY === 0 && prayer.top >= player.bottom && prayer.bottom <= window.innerHeight;
 	})).toBe(true);
@@ -62,7 +71,7 @@ test('the recording follows prayer and bead jumps, yielding to manual counting a
 	const recording = page.getByRole('combobox', { name: 'Recording' });
 	const order = page.getByRole('navigation', { name: 'The order of the Rosary' });
 	const play = () => audio.evaluate((player: HTMLAudioElement) => player.play());
-	await expect(recording).toHaveValue('first');
+	await expect(recording).toHaveText('First reader · English');
 	await play();
 	await expect(page.getByRole('status')).toHaveText('Our Father');
 	await audio.evaluate((player: HTMLAudioElement) => { player.currentTime = 26; });
@@ -79,7 +88,8 @@ test('the recording follows prayer and bead jumps, yielding to manual counting a
 	await audio.evaluate((player: HTMLAudioElement) => { player.currentTime = 64; });
 	await expect(page.locator('#salve')).toBeVisible();
 	await expect(page).toHaveURL(/step=salve/);
-	await recording.selectOption('second');
+	await recording.click();
+	await page.getByRole('option', { name: 'Second reader · Latin' }).click();
 	await expect(page.getByRole('button', { name: 'Latin', exact: true })).toHaveAttribute('aria-pressed', 'true');
 	await expect(audio).toHaveJSProperty('paused', true);
 	await play();

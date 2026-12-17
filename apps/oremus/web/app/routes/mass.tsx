@@ -1,6 +1,6 @@
 import { loadFullMass } from '@oremus/content/full-mass';
 import { useSearchParams } from 'react-router';
-import { CHOICE, LiturgicalReader } from '~/components/liturgical-reader';
+import { LiturgicalReader } from '~/components/liturgical-reader';
 import { Notice } from '~/components/notice';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { day, mass, picture, readBook } from '~/lib/content';
@@ -92,14 +92,14 @@ export default function MassOfTheDay({ loaderData }: Route.ComponentProps) {
 				)}
 			</div>
 		}>
-			<ToggleGroup aria-label="Mass text" value={[full ? 'full' : 'propers']} onValueChange={values => values[0] && chooseView(values[0])} variant="outline" spacing={0}>
-				<ToggleGroupItem value="propers" className={CHOICE}>Propers</ToggleGroupItem>
-				<ToggleGroupItem value="full" className={CHOICE}>Full Mass</ToggleGroupItem>
+			<ToggleGroup aria-label="Mass text" value={[full ? 'full' : 'propers']} onValueChange={values => values[0] && chooseView(values[0])} variant="outline" size="lg" spacing={0}>
+				<ToggleGroupItem value="propers">Propers</ToggleGroupItem>
+				<ToggleGroupItem value="full">Full Mass</ToggleGroupItem>
 			</ToggleGroup>
 			{m.masses.length > 1 && (
-				<ToggleGroup aria-label="Which Mass" value={[String(massIndex)]} onValueChange={(v) => v[0] && chooseMass(Number(v[0]))} variant="outline" spacing={0}>
+				<ToggleGroup aria-label="Which Mass" value={[String(massIndex)]} onValueChange={(v) => v[0] && chooseMass(Number(v[0]))} variant="outline" size="lg" spacing={0}>
 					{m.masses.map((x, i) => (
-						<ToggleGroupItem key={i} value={String(i)} className={CHOICE}>
+						<ToggleGroupItem key={i} value={String(i)}>
 							{massName(x.name)}
 						</ToggleGroupItem>
 					))}

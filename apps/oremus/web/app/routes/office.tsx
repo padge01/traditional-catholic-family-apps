@@ -1,11 +1,10 @@
 import { HOURS, loadOffice } from '@oremus/content/office';
 import { useSearchParams } from 'react-router';
-import { CHOICE, LiturgicalReader } from '~/components/liturgical-reader';
+import { LiturgicalReader } from '~/components/liturgical-reader';
 import { Notice } from '~/components/notice';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { day, picture, readBook } from '~/lib/content';
 import { dateFrom, today } from '~/lib/dates';
-import { cn } from '~/lib/utils';
 import type { Route } from './+types/office';
 
 export async function clientLoader({ request }: Route.ClientLoaderArgs) {
@@ -53,7 +52,7 @@ export default function DivineOffice({ loaderData }: Route.ComponentProps) {
 		}>
 			<ToggleGroup aria-label="Hour" className="grid w-full grid-cols-4" value={[hour.id]} onValueChange={values => values[0] && chooseHour(values[0])} variant="outline" spacing={1}>
 				{HOURS.map(item => (
-					<ToggleGroupItem key={item.id} value={item.id} className={cn(CHOICE, 'h-11 min-w-0 px-0 text-sm sm:text-base')}>
+					<ToggleGroupItem key={item.id} value={item.id} className="h-11 min-w-0 px-0 text-sm sm:text-base">
 						{item.name}
 					</ToggleGroupItem>
 				))}

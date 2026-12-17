@@ -1,13 +1,11 @@
 import { JESSE_TREE, jesseDayForDate } from '@oremus/content/jesse-tree';
 import { collectOf, gospelOf } from '@oremus/content/readings';
 import type { Day, Picture } from '@oremus/content/schema';
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { Artwork } from '~/components/artwork';
+import { FramedArtwork } from '~/components/framed-artwork';
 import { Initial, MissalText } from '~/components/missal-text';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '~/components/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '~/components/ui/popover';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { day, mass, picture, story } from '~/lib/content';
@@ -39,56 +37,26 @@ export function meta({ loaderData }: Route.MetaArgs) {
 
 /** The day's picture in its gilded frame; pressing it opens the picture as large as the screen allows. */
 function FramedPicture({ art }: { art: Picture }) {
-	const [open, setOpen] = useState(false);
 	const src = `${import.meta.env.BASE_URL}media/${art.file}`;
 	return (
-		<Dialog open={open} onOpenChange={setOpen}>
-			{/* A gilded frame: a double gold rule around a vellum mount. */}
-			<DialogTrigger
-				render={<button type="button" className="block w-full cursor-zoom-in border-[3px] border-double border-gold bg-card p-2 shadow-[3px_3px_0_var(--border)]" />}
-				aria-label={`${art.title}: see it full screen`}
-			>
-				<Artwork src={src} alt={art.caption || art.title} width={art.w} height={art.h} className="block h-auto w-full" />
-			</DialogTrigger>
-			{/* The picture with all the TV app told of it: its name, who made it and where it is kept, what it shows, and what to
-			    look for. Beside the picture on a wide screen; beneath it on a phone, where the whole view scrolls. Tapping the dark
-			    closes it. It always wears the evening colours. */}
-			<DialogContent
-				showCloseButton={false}
-				onClick={(e) => (e.target as HTMLElement).dataset.backdrop !== undefined && setOpen(false)}
-				data-backdrop=""
-				className="dark inset-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-black p-0 text-foreground ring-0 sm:max-w-none"
-			>
-				<div data-backdrop="" className="flex min-h-full flex-col items-center gap-6 px-4 pt-14 pb-10 md:flex-row md:justify-center md:gap-10 md:p-10">
-					<Artwork
-						src={src}
-						alt={art.caption || art.title}
-						width={art.w}
-						height={art.h}
-						className="max-h-[62dvh] w-auto max-w-full object-contain md:max-h-[calc(100dvh-5rem)] md:max-w-[calc(100%-26rem)]"
-					/>
-					<div className="flex w-full max-w-[60ch] flex-col gap-3 md:w-96 md:shrink-0">
-						<DialogTitle className="font-heading text-[1.875rem] leading-[1.05] font-normal text-balance">{art.title}</DialogTitle>
-						{(art.by || art.kept) && (
-							<p className="text-[0.9375rem] leading-snug text-muted-foreground">
-								{art.by}
-								{art.kept && <em className="block">{art.kept}</em>}
-							</p>
-						)}
-						{art.caption && <p className="text-[1.0625rem] leading-relaxed">{art.caption}</p>}
-						{art.note && (
-							<p className="border-y py-3 text-[1.0625rem] leading-relaxed">
-								<span className="text-rubric">Look closely: </span>
-								{art.note}
-							</p>
-						)}
-					</div>
-				</div>
-				<DialogClose render={<Button variant="ghost" className="absolute top-2 right-2 size-11 p-0 hover:bg-white/10" aria-label="Close" />}>
-					<PixelIcon name="close" />
-				</DialogClose>
-			</DialogContent>
-		</Dialog>
+		<FramedArtwork
+			src={src} width={art.w} height={art.h} alt={art.caption || art.title}
+			title={art.title} label={`${art.title}: see it full screen`}
+		>
+			{(art.by || art.kept) && (
+				<p className="text-[0.9375rem] leading-snug text-muted-foreground">
+					{art.by}
+					{art.kept && <em className="block">{art.kept}</em>}
+				</p>
+			)}
+			{art.caption && <p className="text-[1.0625rem] leading-relaxed">{art.caption}</p>}
+			{art.note && (
+				<p className="border-y py-3 text-[1.0625rem] leading-relaxed">
+					<span className="text-rubric">Look closely: </span>
+					{art.note}
+				</p>
+			)}
+		</FramedArtwork>
 	);
 }
 
@@ -137,7 +105,7 @@ export default function Today({ loaderData }: Route.ComponentProps) {
 							{(art.caption || art.kept) && (
 								<Popover>
 									<PopoverTrigger render={<Button variant="outline" size="sm" className="h-9 shrink-0 px-3 text-foreground" />}>About</PopoverTrigger>
-									<PopoverContent align="end" className="w-80 text-[0.9375rem] leading-relaxed">
+									<PopoverContent aria-label={art.title} align="end" className="w-80 text-[0.9375rem] leading-relaxed">
 										<p>{art.caption}</p>
 										{art.kept && <p className="mt-2 text-muted-foreground">{art.kept}</p>}
 									</PopoverContent>

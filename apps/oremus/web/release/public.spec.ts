@@ -118,7 +118,8 @@ test('the sung Latin Rosaries seek to the last decade and closing prayers', asyn
 	];
 	for (const { set, cues, voice, file } of rosaries) {
 		await page.goto(`/rosary?date=2026-12-11&set=${set}`);
-		await page.getByRole('combobox', { name: 'Recording' }).selectOption(voice);
+		await page.getByRole('combobox', { name: 'Recording' }).click();
+		await page.getByRole('option', { name: voice === 'gregorian' ? /Monastic Choir/ : /Verbum Gloriae/ }).click();
 		const audio = page.locator('main audio');
 		await expect(audio).toHaveAttribute('src', `/media/sounds/${file}.m4a`);
 		await audio.evaluate((player: HTMLAudioElement) => player.play());

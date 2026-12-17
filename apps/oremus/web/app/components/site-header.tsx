@@ -1,5 +1,5 @@
 import { parseISO } from 'date-fns';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import type { Day } from '@oremus/content/schema';
 import oremusO from '~/assets/O.png';
@@ -80,19 +80,27 @@ function Wordmark({ className }: { className?: string }) {
 	return (
 		<Link to="/" aria-label="Oremus, today" className={cn('flex min-h-11 items-end font-heading leading-[.9] text-rubric', className)}>
 			<img src={oremusO} alt="" className="size-[1.05em] [image-rendering:pixelated]" />
-			<span className="pb-[.08em] leading-[.8]">remus</span>
+			{/* Keep the full name as text. The image supplies the visible initial. */}
+			<span className="pb-[.08em] leading-[.8] first-letter:text-[0rem]">Oremus</span>
 		</Link>
 	);
 }
 
-/** Day pages or evening pages. On a computer a sun or moon in the corner; in the phone's menu, a labelled row. */
-function ThemeButton({ labelled = false }: { labelled?: boolean }) {
+const ThemeContext = createContext<{ dark: boolean; toggle: () => void } | null>(null);
+
+function PageTheme({ children }: { children: React.ReactNode }) {
 	const [dark, setDark] = useState(false);
-	useEffect(() => setDark(document.documentElement.classList.contains('dark')), []);
-	const toggle = () => {
+	useLayoutEffect(() => setDark(document.documentElement.classList.contains('dark')), []);
+	function toggle() {
 		setEvening(!dark);
 		setDark(!dark);
-	};
+	}
+	return <ThemeContext value={{ dark, toggle }}>{children}</ThemeContext>;
+}
+
+/** Day pages or evening pages. On a computer a sun or moon in the corner; in the phone's menu, a labelled row. */
+function ThemeButton({ labelled = false }: { labelled?: boolean }) {
+	const { dark, toggle } = useContext(ThemeContext)!;
 	const label = dark ? 'Day pages' : 'Evening pages';
 	return labelled ? (
 		<Button variant="ghost" className="h-12 w-full justify-start gap-3 px-0 text-xl text-muted-foreground" onClick={toggle}>
@@ -115,7 +123,7 @@ function MenuButton() {
 			<SheetTrigger render={<Button variant="ghost" className="size-11 p-0 wide:hidden" aria-label="Menu" />}>
 				<PixelIcon name="menu" />
 			</SheetTrigger>
-			<SheetContent side="right" showCloseButton={false} className="w-80 max-w-[86vw] gap-0 border-l-[3px] border-double border-gold bg-card">
+			<SheetContent side="right" showCloseButton={false} className="w-80 max-w-[86vw] gap-0 overflow-y-auto overscroll-contain border-l-[3px] border-double border-gold bg-card">
 				<div className="flex items-center justify-between py-1 pr-1 pl-6">
 					<SheetTitle className="font-heading text-[1.75rem] font-normal text-rubric">Sections</SheetTitle>
 					<Button variant="ghost" className="size-11 p-0" aria-label="Close" onClick={() => setOpen(false)}>
@@ -196,24 +204,19 @@ function useDayNav(date: string) {
 }
 
 /** The date; press it to choose any day from a calendar. */
-function DateChooser({ date, className, children }: { date: string; className?: string; children: React.ReactNode }) {
+function DateChooser({ date, className, children }: { date: string; className?: string; children: string }) {
 	const navigate = useNavigate();
 	const { link } = useDayNav(date);
 	const [open, setOpen] = useState(false);
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger
-				render={
-					<button
-						type="button"
-						className={cn('relative inline-flex items-center whitespace-nowrap after:absolute after:-inset-y-1.5 after:inset-x-0', className)}
-						aria-label={`${long(date)}: choose a day`}
-					/>
-				}
+				className={cn('relative inline-flex items-center whitespace-nowrap after:absolute after:-inset-y-1.5 after:inset-x-0', className)}
+				aria-label={`${children}: choose a day`}
 			>
 				<span className="border-b border-dotted border-current">{children}</span>
 			</PopoverTrigger>
-			<PopoverContent className="w-auto p-0" align="center">
+			<PopoverContent aria-label="Choose a day" className="w-auto p-0" align="center">
 				<Calendar
 					mode="single"
 					selected={parseISO(date)}
@@ -221,6 +224,10 @@ function DateChooser({ date, className, children }: { date: string; className?: 
 					startMonth={FIRST}
 					endMonth={LAST}
 					captionLayout="dropdown"
+					labels={{
+						labelDayButton: (d, modifiers) =>
+							`${modifiers.today ? 'Today, ' : ''}${long(iso(d))}${modifiers.selected ? ', selected' : ''}`
+					}}
 					onSelect={(d) => {
 						if (!d) return;
 						setOpen(false);
@@ -260,7 +267,7 @@ function DayNav({ date, day }: { date: string; day: Day }) {
 	useEffect(() => {
 		const onKey = (e: KeyboardEvent) => {
 			if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-			if ((e.target as HTMLElement).closest('input, textarea, select, [role=dialog], [role=slider], [role=tablist], [role=radiogroup], [role=group], [contenteditable]')) return;
+			if ((e.target as HTMLElement).closest('input, textarea, select, [role=combobox], [role=listbox], [role=dialog], media-controller, [role=slider], [role=tablist], [role=radiogroup], [role=group], [contenteditable]')) return;
 			if (e.key === 'ArrowLeft' && hasBefore) navigate(link(before));
 			if (e.key === 'ArrowRight' && hasAfter) navigate(link(after));
 		};
@@ -367,7 +374,7 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 		return () => watch.disconnect();
 	}, []);
 	return (
-		<>
+		<PageTheme>
 			{/* For the keyboard: the first press of Tab offers a way past the header, straight to the page. */}
 			<a href="#main" className="sr-only z-50 bg-background px-4 py-2 focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:ring-2 focus:ring-ring">
 				Skip to the page
@@ -405,6 +412,6 @@ export function SiteHeader({ date, day, loading = false }: { date?: string; day?
 			</header>
 			<ChantDialog season={day?.season} />
 			{((date && day) || loading) && <Masthead date={date} day={day} />}
-		</>
+		</PageTheme>
 	);
 }

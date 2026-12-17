@@ -2,6 +2,8 @@ import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'reac
 import { useChant } from '~/lib/chant';
 import { prayerAt, startForPart, type Recording, type TimedPrayer } from '~/lib/rosary-audio';
 import { cn } from '~/lib/utils';
+import { AudioPlayer } from './audio-player';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { PixelIcon } from './pixel-icon';
 
 export type RosaryPlayer = { jump: (part: string) => void; detach: () => void };
@@ -20,6 +22,9 @@ type Props = {
 export function RosaryAudio({ ref, recordings, part, said, onPrayer, onLanguage }: Props) {
 	const [voiceId, setVoiceId] = useState(recordings[0].id);
 	const voice = recordings.find((recording) => recording.id === voiceId) ?? recordings[0];
+	const items = recordings.map(({ id, label, lang }) => ({
+		value: id, label: `${label} · ${lang === 'la' ? 'Latin' : 'English'}`
+	}));
 	const audio = useRef<HTMLAudioElement>(null);
 	const positioned = useRef(false);
 	const lastPrayer = useRef<TimedPrayer | undefined>(undefined);
@@ -70,51 +75,55 @@ export function RosaryAudio({ ref, recordings, part, said, onPrayer, onLanguage 
 
 	return (
 		<div role="group" aria-label="Recorded Rosary" className={cn('-my-3 flex min-w-0 flex-col gap-2 bg-paper py-3 text-base', status && 'sticky top-(--header-h) z-10')}>
-			<label className="flex items-center gap-2">
-				<PixelIcon name="volume" className="shrink-0 text-rubric" />
-				Recording
-				<select
-					className="h-10 min-w-0 flex-1 rounded-md border bg-card px-2 text-foreground"
+			<div className="flex items-center gap-2">
+				<PixelIcon name="volume" className="hidden shrink-0 text-rubric min-[24.375rem]:block" />
+				<span className="hidden sm:inline">Recording</span>
+				<Select
+					items={items}
 					value={voice.id}
-					onChange={(event) => {
-						const next = recordings.find((recording) => recording.id === event.target.value)!;
+					onValueChange={(id) => {
+						const next = recordings.find((recording) => recording.id === id);
+						if (!next || next.id === voice.id) return;
 						detach();
 						setVoiceId(next.id);
 						onLanguage(next.lang);
 					}}
 				>
-					{recordings.map((recording) => (
-						<option key={recording.id} value={recording.id}>
-							{recording.label} · {recording.lang === 'la' ? 'Latin' : 'English'}
-						</option>
-					))}
-				</select>
-			</label>
-			<audio
-				key={voice.id}
-				ref={audio}
-				aria-label="Rosary recording"
-				controls
-				preload="none"
-				src={voice.src}
-				className="h-12 w-full min-w-0"
-				onPlay={({ currentTarget: player }) => {
-					if (chant.playing) chant.togglePlayPause();
-					if (!positioned.current) {
-						positioned.current = true;
-						onLanguage(voice.lang);
-						player.currentTime = startForPart(voice.prayers, part, said) ?? 0;
-					}
-					sync(player);
-				}}
-				onTimeUpdate={({ currentTarget: player }) => { if (!player.paused) sync(player); }}
-				onSeeked={({ currentTarget }) => sync(currentTarget)}
-				onEnded={detach}
-				onError={() => {
-					detach();
-					setStatus('Recording unavailable');
-				}}
-			/>
+					<SelectTrigger aria-label="Recording" className="min-w-0 flex-1 bg-card text-sm sm:text-base data-[size=default]:h-11">
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent portalLabel="Rosary recordings" alignItemWithTrigger={false}>
+						{items.map(({ value, label }) => (
+							<SelectItem key={value} value={value} className="min-h-11 text-sm sm:text-base">{label}</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			</div>
+			<AudioPlayer key={voice.id} duration={voice.duration}>
+				<audio
+					ref={audio}
+					aria-label="Rosary recording"
+					slot="media"
+					preload="none"
+					src={voice.src}
+					onPlay={({ currentTarget: player }) => {
+						if (chant.playing) chant.togglePlayPause();
+						if (!positioned.current) {
+							positioned.current = true;
+							onLanguage(voice.lang);
+							player.currentTime = startForPart(voice.prayers, part, said) ?? 0;
+						}
+						sync(player);
+					}}
+					onTimeUpdate={({ currentTarget: player }) => { if (!player.paused) sync(player); }}
+					onSeeked={({ currentTarget }) => sync(currentTarget)}
+					onEnded={detach}
+					onError={() => {
+						detach();
+						setStatus('Recording unavailable');
+					}}
+				/>
+			</AudioPlayer>
 			<p role="status" className="truncate text-sm text-muted-foreground">{status || 'Play to follow the prayers and beads.'}</p>
 		</div>
 	);

@@ -75,6 +75,8 @@ function ToggleGroupItem({
           variant: context.variant || variant,
           size: context.size || size,
         }),
+        context.size === "lg" && "px-3 text-base",
+        context.variant === "outline" && "text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground",
         className
       )}
       {...props}

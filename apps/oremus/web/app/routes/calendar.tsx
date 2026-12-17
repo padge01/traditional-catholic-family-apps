@@ -73,9 +73,11 @@ function MonthNav({ month, keep }: { month: Month; keep?: string }) {
 		);
 		const inner = which === 'Previous' ? [icon, label] : [label, icon];
 		return ok ? (
-			<Link to={calendarHref(to, keep)} aria-label={`${which} month, ${monthName(to)}`} className={cn(buttonVariants({ variant: 'outline' }), look)}>
+			<Link to={calendarHref(to, keep)} className={cn(buttonVariants({ variant: 'outline' }), look)}>
+				<span className="sr-only">{which} month, </span>
 				{inner[0]}
 				{inner[1]}
+				<span className="sr-only"> {to.slice(0, 4)}</span>
 			</Link>
 		) : (
 			<Button variant="outline" className={look} aria-label={`${which} month`} disabled>

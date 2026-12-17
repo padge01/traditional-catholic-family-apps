@@ -1,11 +1,11 @@
 import { JESSE_TREE, jesseDayForDate, type JesseDay } from '@oremus/content/jesse-tree';
 import { useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Artwork } from '~/components/artwork';
+import { FramedArtwork } from '~/components/framed-artwork';
 import { Initial } from '~/components/missal-text';
+import { StepButton } from '~/components/step-button';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '~/components/ui/dialog';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '~/components/ui/sheet';
 import { dateFrom, today } from '~/lib/dates';
 import { cn } from '~/lib/utils';
@@ -42,51 +42,23 @@ const paintingSrc = (d: JesseDay) => `${import.meta.env.BASE_URL}media/jesse-tre
  * shape before it loads. Pressing it opens the painting as large as the screen allows, with what to look for beside it.
  */
 function Painting({ entry, className, lazy = true, caption = true }: { entry: JesseDay; className?: string; lazy?: boolean; caption?: boolean }) {
-	const [open, setOpen] = useState(false);
 	const src = paintingSrc(entry);
 	return (
 		<figure
 			style={{ '--ratio': entry.w / entry.h } as React.CSSProperties}
 			className={cn('mx-auto flex w-[min(100%,calc(var(--frame-h)*var(--ratio)_+_1rem_+_6px))] flex-col gap-2', className)}
 		>
-			<Dialog open={open} onOpenChange={setOpen}>
-				<DialogTrigger
-					render={<button type="button" className="block w-full cursor-zoom-in border-[3px] border-double border-gold bg-card p-2 shadow-[3px_3px_0_var(--border)]" />}
-					aria-label={`${entry.title}: see it full screen`}
-				>
-					<Artwork src={src} alt={entry.title} width={entry.w} height={entry.h} loading={lazy ? 'lazy' : 'eager'} className="block h-auto w-full" />
-				</DialogTrigger>
-				{/* As the day's picture opens on Today: always in the evening colours, beside its notes on a wide screen and above
-				    them on a phone, where the whole view scrolls. Tapping the dark closes it. */}
-				<DialogContent
-					showCloseButton={false}
-					onClick={(e) => (e.target as HTMLElement).dataset.backdrop !== undefined && setOpen(false)}
-					data-backdrop=""
-					className="dark inset-0 block h-dvh w-screen max-w-none translate-x-0 translate-y-0 overflow-y-auto rounded-none bg-black p-0 text-foreground ring-0 sm:max-w-none"
-				>
-					<div data-backdrop="" className="flex min-h-full flex-col items-center gap-6 px-4 pt-14 pb-10 md:flex-row md:justify-center md:gap-10 md:p-10">
-						<Artwork
-							src={src}
-							alt={entry.title}
-							width={entry.w}
-							height={entry.h}
-							className="max-h-[62dvh] w-auto max-w-full object-contain md:max-h-[calc(100dvh-5rem)] md:max-w-[calc(100%-26rem)]"
-						/>
-						<div className="flex w-full max-w-[60ch] flex-col gap-3 md:w-96 md:shrink-0">
-							<p className="text-sm text-rubric">Jesse Tree · Day {entry.day}</p>
-							<DialogTitle className="font-heading text-[1.875rem] leading-[1.05] font-normal text-balance">{entry.title}</DialogTitle>
-							<p className="text-[0.9375rem] leading-snug text-muted-foreground">{entry.artCredit}</p>
-							<p className="border-y py-3 text-[1.0625rem] leading-relaxed">
-								<span className="text-rubric">Look closely: </span>
-								{entry.lookFor}
-							</p>
-						</div>
-					</div>
-					<DialogClose render={<Button variant="ghost" className="absolute top-2 right-2 size-11 p-0 hover:bg-white/10" aria-label="Close" />}>
-						<PixelIcon name="close" />
-					</DialogClose>
-				</DialogContent>
-			</Dialog>
+			<FramedArtwork
+				src={src} width={entry.w} height={entry.h} alt={entry.title} loading={lazy ? 'lazy' : 'eager'}
+				title={entry.title} label={`${entry.title}: see it full screen`}
+				eyebrow={`Jesse Tree · Day ${entry.day}`}
+			>
+				<p className="text-[0.9375rem] leading-snug text-muted-foreground">{entry.artCredit}</p>
+				<p className="border-y py-3 text-[1.0625rem] leading-relaxed">
+					<span className="text-rubric">Look closely: </span>
+					{entry.lookFor}
+				</p>
+			</FramedArtwork>
 			{caption && <figcaption className="text-sm text-muted-foreground">{entry.artCredit}</figcaption>}
 		</figure>
 	);
@@ -101,21 +73,14 @@ function DayRow({ entry, active, onSelect, roomy = false }: { entry: JesseDay; r
 	const here = entry.day === active;
 	return (
 		<li className="break-inside-avoid">
-			<button
-				type="button"
+			<StepButton
 				onClick={() => onSelect(entry.day)}
-				aria-current={here ? 'step' : undefined}
 				title={roomy ? undefined : entry.title}
-				className={cn(
-					'flex w-full items-center gap-2 text-left hover:text-rubric hover:underline hover:decoration-dotted hover:underline-offset-4',
-					roomy ? 'min-h-11 border-b text-lg' : 'py-px text-sm leading-snug',
-					here ? 'text-foreground' : 'text-muted-foreground'
-				)}
+				current={here} roomy={roomy} className={roomy ? undefined : 'py-px text-sm leading-snug'}
 			>
-				<span className="flex w-3 shrink-0 justify-center">{here && <PixelIcon name="right" scale={1} />}</span>
 				<span className="w-5 shrink-0 text-right tabular-nums">{entry.day}</span>
 				<span className={cn('min-w-0', !roomy && 'truncate')}>{entry.title}</span>
-			</button>
+			</StepButton>
 		</li>
 	);
 }

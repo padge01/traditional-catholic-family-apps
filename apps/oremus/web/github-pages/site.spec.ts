@@ -113,7 +113,8 @@ test('installed from its folder, Oremus reopens offline with today\'s readings',
 test('the recordings play and seek from the site\'s one copy', async ({ page }) => {
 	const errors = watchErrors(page);
 	await page.goto('oremus/rosary?date=2026-12-11&set=joyful');
-	await page.getByRole('combobox', { name: 'Recording' }).selectOption('gregorian');
+	await page.getByRole('combobox', { name: 'Recording' }).click();
+	await page.getByRole('option', { name: /Monastic Choir/ }).click();
 	const audio = page.locator('main audio');
 	await expect(audio).toHaveAttribute('src', `${OREMUS}media/sounds/rosary-gregorian.m4a`);
 	await audio.evaluate((player: HTMLAudioElement) => player.play());

@@ -153,3 +153,22 @@ for (const width of [360, 390]) {
 		await expect(bar).toBeInViewport();
 	});
 }
+
+test('in landscape the end of the menu stays reachable and the theme follows a resize', async ({ page }) => {
+	await page.emulateMedia({ colorScheme: 'light' });
+	await page.setViewportSize({ width: 844, height: 390 });
+	await page.goto('/?date=2026-12-16');
+	await page.getByRole('button', { name: /choose a day/i }).press('Enter');
+	await expect(page.getByRole('dialog', { name: 'Choose a day' })).toBeVisible();
+	await page.keyboard.press('Escape');
+	await page.getByRole('button', { name: 'Menu' }).click();
+	const evening = page.getByRole('button', { name: 'Evening pages' });
+	await evening.scrollIntoViewIfNeeded();
+	await expect(evening).toBeInViewport({ ratio: 0.95 });
+	await evening.click();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.getByRole('button', { name: 'Day pages' }).click();
+	await expect(page.getByRole('button', { name: 'Evening pages' })).toBeVisible();
+});

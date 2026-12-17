@@ -3,7 +3,7 @@ import { PixelIcon } from '~/components/pixel-icon';
 import { Button } from '~/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '~/components/ui/dialog';
 import { useChant } from '~/lib/chant';
-import { cn } from '~/lib/utils';
+import { Slider } from '~/components/ui/slider';
 
 export function ChantButton({ labelled = false, onOpen }: { labelled?: boolean; onOpen?: () => void }) {
 	const { tracks, playing, activeTrack, setOpen } = useChant();
@@ -67,14 +67,10 @@ export function ChantDialog({ season }: { season?: string }) {
 				</DialogHeader>
 
 				<div className="flex flex-col gap-2" role="group" aria-label="Chant recordings">
-					<button
-						type="button"
+					<Button
+						variant="recording"
 						onClick={stop}
 						aria-pressed={!trackId}
-						className={cn(
-							'flex w-full items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors hover:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-							!trackId ? 'border-2 border-foreground bg-paper' : 'border-border bg-background/60'
-						)}
 					>
 						<span className="flex min-w-0 items-center gap-3">
 							<PixelIcon name={!trackId ? 'check' : 'mute'} className={!trackId ? 'shrink-0 text-rubric' : 'shrink-0 text-muted-foreground'} />
@@ -86,22 +82,18 @@ export function ChantDialog({ season }: { season?: string }) {
 						{!trackId && (
 							<span className="shrink-0 rounded border border-foreground px-2 py-0.5 text-xs text-foreground">Active</span>
 						)}
-					</button>
+					</Button>
 
 					{inSeasonFirst(tracks, season).map((track) => {
 						const active = trackId === track.id;
 						const seasonal = isSeasonalChant(track, season);
 						const statusLabel = active ? (playing ? 'Playing' : 'Paused') : null;
 						return (
-							<button
+							<Button
 								key={track.id}
-								type="button"
+								variant="recording"
 								onClick={() => selectTrack(track.id)}
 								aria-pressed={active}
-								className={cn(
-									'flex w-full items-center justify-between gap-3 rounded-lg border px-3.5 py-2.5 text-left transition-colors hover:border-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-									active ? 'border-2 border-foreground bg-paper' : 'border-border bg-background/60'
-								)}
 							>
 								<span className="flex min-w-0 items-center gap-3">
 									<PixelIcon
@@ -123,7 +115,7 @@ export function ChantDialog({ season }: { season?: string }) {
 										</span>
 									)}
 								</span>
-							</button>
+							</Button>
 						);
 					})}
 				</div>
@@ -134,20 +126,19 @@ export function ChantDialog({ season }: { season?: string }) {
 							<PixelIcon name={playing ? 'mute' : 'volume'} scale={1} />
 							{playing ? 'Pause' : 'Resume'}
 						</Button>
-						<label className="flex flex-1 items-center gap-3 text-sm text-muted-foreground">
+						<div className="flex min-w-40 flex-1 items-center gap-3 text-sm text-muted-foreground">
 							<span>Volume</span>
-							<input
-								type="range"
-								min={0.08}
-								max={1}
-								step={0.02}
-								value={volume}
-								onChange={(e) => setVolume(Number(e.currentTarget.value))}
+							<Slider
 								aria-label="Chant volume"
-								className="h-2 flex-1 cursor-pointer accent-primary"
+								className="min-w-0 flex-1"
+								min={8}
+								max={100}
+								step={1}
+								value={Math.round(volume * 100)}
+								onValueChange={(next) => setVolume(next / 100)}
 							/>
 							<span className="w-9 text-right tabular-nums">{Math.round(volume * 100)}%</span>
-						</label>
+						</div>
 					</div>
 				)}
 				{credits.map((credit) => (

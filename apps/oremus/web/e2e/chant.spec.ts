@@ -33,6 +33,10 @@ test('Sacred Chant & Polyphony opens from the header, plays across routes, and s
 	await expect.poll(() => audio.evaluate((a: HTMLAudioElement) => !a.paused && a.currentTime > 0.1), { timeout: 15_000 }).toBe(true);
 	await expect(dialog.getByText('Playing', { exact: true })).toBeVisible();
 
+	const volume = dialog.getByRole('slider', { name: 'Chant volume' });
+	await volume.press('ArrowRight');
+	await expect(audio).toHaveJSProperty('volume', 0.46);
+	await expect(dialog.getByText('46%')).toBeVisible();
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(playing).toBeVisible();

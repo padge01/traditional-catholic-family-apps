@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Artwork } from '~/components/artwork';
 import { MissalText } from '~/components/missal-text';
+import { StepButton } from '~/components/step-button';
 import { PixelIcon } from '~/components/pixel-icon';
 import { Button, buttonVariants } from '~/components/ui/button';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '~/components/ui/sheet';
@@ -150,20 +151,13 @@ function IndexRow({ part, i, active, onSelect, roomy = false }: { part: Part; i:
 	const here = i === active;
 	return (
 		<li className="min-w-0">
-			<button
-				type="button"
+			<StepButton
 				title={part.title}
 				onClick={() => onSelect(i)}
-				aria-current={here ? 'step' : undefined}
-				className={cn(
-					'flex w-full items-center gap-2 text-left hover:text-rubric hover:underline hover:decoration-dotted hover:underline-offset-4',
-					roomy ? 'min-h-11 border-b text-lg' : 'py-0.5 text-base',
-					here ? 'text-foreground' : 'text-muted-foreground'
-				)}
+				current={here} roomy={roomy}
 			>
-				<span className="flex w-3 shrink-0 justify-center">{here && <PixelIcon name="right" scale={1} />}</span>
 				<span className={cn('min-w-0', !roomy && 'truncate')}>{part.title}</span>
-			</button>
+			</StepButton>
 		</li>
 	);
 }
@@ -235,9 +229,6 @@ function IndexSheet({ parts, active, onSelect, order }: IndexProps & { order: st
 	);
 }
 
-/** A choice drawn as the Rosary's choice of mysteries: joined buttons, the chosen one filled in. */
-export const CHOICE = 'h-10 px-3 text-base text-muted-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground';
-
 type ReaderProps = {
 	book: 'Mass' | 'Office';
 	day: Day;
@@ -294,9 +285,9 @@ export function LiturgicalReader({ book, day, art, parts, heading, children }: R
 					{heading}
 					<div className="flex flex-wrap items-center gap-x-6 gap-y-3">
 						{children}
-						<ToggleGroup aria-label="Language" value={[lang]} onValueChange={(v) => v[0] && setLang(v[0] as Lang)} variant="outline" spacing={0}>
+						<ToggleGroup aria-label="Language" value={[lang]} onValueChange={(v) => v[0] && setLang(v[0] as Lang)} variant="outline" size="lg" spacing={0}>
 							{LANGS.map((l) => (
-								<ToggleGroupItem key={l.value} value={l.value} aria-label={l.label} className={CHOICE}>
+								<ToggleGroupItem key={l.value} value={l.value} aria-label={l.short ? `${l.short} · ${l.label}` : l.label}>
 									{l.short ? (
 										<>
 											<span className="sm:hidden">{l.short}</span>

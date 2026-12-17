@@ -17,6 +17,8 @@ const buttonVariants = cva(
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+        recording:
+          "w-full justify-between rounded-lg border-border bg-background/60 text-left whitespace-normal hover:border-gold aria-pressed:border-foreground aria-pressed:bg-paper aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-foreground",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -33,6 +35,9 @@ const buttonVariants = cva(
         "icon-lg": "size-10",
       },
     },
+    compoundVariants: [
+      { variant: "recording", className: "h-auto gap-3 px-3.5 py-2.5" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
