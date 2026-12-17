@@ -150,6 +150,11 @@ Publishing the release starts the [Pages workflow](../../../.github/workflows/pa
 
 To deploy again, run the workflow by hand from the same tag; it refuses any tag that is not the latest release.
 
+For an approved website-only update, push to the public repository and run **GitHub Pages → Run workflow** on
+`main`. The commit must be the current tip, include the latest Oremus release and keep its published TV inventories
+and update pointers unchanged. The workflow checks both existing downloads and runs the same release and site tests.
+Installed TV apps keep their current binaries.
+
 ### 6. Check the live site
 
 ```sh

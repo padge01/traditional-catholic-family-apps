@@ -1,8 +1,7 @@
 name: GitHub Pages
 
-# Publishes the suite's site (pnpm pages:build) when an Oremus release is published, or by hand from an Oremus release
-# tag. The release must already carry oremus.apk and oremus-roku.zip and be marked latest: the front page and the
-# Downloader code fetch them from releases/latest. See apps/oremus/tv/UPDATES.md.
+# Publish with an Oremus release, or manually from its tag or main. A website-only deployment
+# keeps the latest TV downloads and their published inventories and update pointers.
 
 on:
   release:
@@ -25,22 +24,34 @@ jobs:
       contents: read
       pages: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: Check the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || github.ref_name }}
           REF_TYPE: ${{ github.event_name == 'release' && 'tag' || github.ref_type }}
         run: |
-          case "$REF_TYPE:$TAG" in tag:oremus-v*) ;; *) echo "::error::Run this from an Oremus release tag, not $REF_TYPE $TAG"; exit 1 ;; esac
           latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          if [[ "$REF_TYPE:$TAG" == branch:main ]]; then
+            TAG=$latest
+            [[ "$TAG" =~ ^oremus-v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Expected an Oremus release"; exit 1; }
+            repo="repos/$GITHUB_REPOSITORY"
+            head=$(gh api "$repo/commits/main" --jq .sha)
+            [[ "$head" == "$GITHUB_SHA" ]] || { echo "::error::Run from the current main commit"; exit 1; }
+            status=$(gh api "$repo/compare/$TAG...$GITHUB_SHA" --jq .status)
+            [[ "$status" == ahead || "$status" == identical ]] || { echo "::error::main must include $TAG"; exit 1; }
+            published=$(gh api "$repo/git/trees/$TAG:apps/oremus/tv" --jq '.tree[] | select(.path=="published") | .sha')
+            [[ "$published" == "$(git rev-parse HEAD:apps/oremus/tv/published)" ]] || { echo "::error::TV editions changed. Publish a release instead."; exit 1; }
+          elif [[ "$REF_TYPE:$TAG" != tag:oremus-v* ]]; then
+            echo "::error::Run this from main or an Oremus release tag"; exit 1
+          fi
           if [ "$latest" != "$TAG" ]; then echo "::error::$TAG is not the latest release ($latest is): never publish an older edition"; exit 1; fi
           assets=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
           for name in oremus.apk oremus-roku.zip; do
             if ! printf '%s\n' "$assets" | grep -qx "$name"; then echo "::error::$TAG has no $name"; exit 1; fi
           done
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:

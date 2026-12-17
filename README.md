@@ -26,8 +26,8 @@ Each app's own README says more, including how to run it on a home server.
 
 ## Website
 
-The public site, [traditionathome.com](https://traditionathome.com/),
-is GitHub Pages, deployed by a workflow when an Oremus release is published. `pnpm pages:build` assembles it locally
+GitHub Pages serves [traditionathome.com](https://traditionathome.com/). The workflow deploys with each Oremus
+release and can also publish website updates from `main`. `pnpm pages:build` assembles it locally
 into `build/pages`, and `pnpm pages:check` checks it as Pages serves it. See
 [hosting and content updates](apps/oremus/tv/UPDATES.md).
 
