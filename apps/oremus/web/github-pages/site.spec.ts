@@ -215,7 +215,7 @@ for (const width of [390, 1024, 1440]) {
 			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-install.png`), fullPage: true });
 			await page.goto('privacy.html');
 			await page.evaluate(() => document.fonts.ready);
-			await expect(page.getByRole('link', { name: 'Plausible Analytics' })).toBeVisible();
+			await expect(page.getByRole('link', { name: 'Plausible Community Edition' })).toBeVisible();
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-privacy.png`), fullPage: true });
 			expect(errors).toEqual([]);

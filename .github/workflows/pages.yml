@@ -61,9 +61,16 @@ jobs:
       - run: pnpm --filter @oremus/web exec playwright install --with-deps chromium
       - run: pnpm oremus:release
       - run: npm --prefix apps/oremus/roku/tools ci --workspaces=false --ignore-scripts
-      - run: pnpm pages:build --release
+      - name: Build the website with the public event endpoint
+        env:
+          PLAUSIBLE_EVENT_URL: ${{ vars.PLAUSIBLE_EVENT_URL }}
+        run: |
+          test -n "$PLAUSIBLE_EVENT_URL" || { echo "::error::Set the public PLAUSIBLE_EVENT_URL repository variable"; exit 1; }
+          pnpm pages:build --release
       - run: npm --prefix apps/oremus/roku/tools test
       - run: pnpm pages:check
+        env:
+          PLAUSIBLE_EVENT_URL: ${{ vars.PLAUSIBLE_EVENT_URL }}
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:

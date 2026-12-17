@@ -51,8 +51,8 @@ export function sizeOf(path) {
 	return readdirSync(path).reduce((total, name) => total + sizeOf(join(path, name)), 0);
 }
 
-function buildOremus() {
-	run('pnpm', ['--filter', '@oremus/web', 'build'], { OREMUS_BASE_PATH: `${BASE}oremus/`, OREMUS_MEDIA: '/nonexistent', VITE_PUBLIC_PAGES: 'true' });
+function buildOremus(endpoint) {
+	run('pnpm', ['--filter', '@oremus/web', 'build'], { OREMUS_BASE_PATH: `${BASE}oremus/`, OREMUS_MEDIA: '/nonexistent', VITE_PLAUSIBLE_EVENT_URL: endpoint });
 	const exported = run('pnpm', ['--filter', '@oremus/tv', 'export-content'], { OREMUS_INCLUDE_LOCAL_AUDIO: '', OREMUS_CONTENT_URL: '' }, true);
 	const version = exported.match(/Verified export: .*\/([a-f0-9]{16})\s*$/m)?.[1];
 	if (!version) throw new Error('The TV content export printed no version');
@@ -64,14 +64,19 @@ function buildOremus() {
 
 /** `release`: the build GitHub deploys, which must record its edition so that later releases keep serving it. */
 export async function buildPages({ release = false } = {}) {
-	const version = buildOremus();
+	// This URL is public in the browser bundle. Local builds use a reserved test domain.
+	const endpoint = new URL(process.env.PLAUSIBLE_EVENT_URL || 'https://analytics.invalid/event');
+	if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+		throw new Error('Expected a public HTTPS event URL without credentials, query or fragment');
+	}
+	const version = buildOremus(endpoint.href);
 	const { assembleEditions } = await import('../apps/oremus/tv/scripts/hosting.mjs');
 	const { snapshot } = await import('../apps/oremus/tv/scripts/prepare-update.mjs');
 	const { PUBLISHED, readEditions } = await import('../apps/oremus/tv/scripts/published.mjs');
 	rmSync(output, { recursive: true, force: true });
 	mkdirSync(output, { recursive: true });
 	cpSync(join(import.meta.dirname, 'site'), output, { recursive: true });
-	const visits = await buildVisits(join(output, 'assets'));
+	const visits = await buildVisits(join(output, 'assets'), endpoint.href);
 	// Returning visitors may have an older site.css cached when a new homepage arrives.
 	const styleVersion = hash('sha256', readFileSync(join(output, 'site.css'))).slice(0, 12);
 	for (const name of globSync('**/*.html', { cwd: output })) {

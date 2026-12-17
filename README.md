@@ -33,8 +33,10 @@ into `build/pages`, and `pnpm pages:check` checks it as Pages serves it. See
 
 ### Website statistics
 
-The Pages build uses [Plausible Cloud](https://plausible.io/) on `https://traditionathome.com` only.
-Before deploying, register that domain in Plausible and create the following
+The Pages build uses self-hosted [Plausible Community Edition](https://github.com/plausible/community-edition)
+on `https://traditionathome.com` only. The Pages workflow uses the public `PLAUSIBLE_EVENT_URL` repository
+variable for collection. Keep dashboard credentials out of this URL. Local builds use a reserved test domain.
+To reproduce the dashboard, register the domain in Plausible and create the following
 [custom event goals](https://plausible.io/docs/custom-event-goals) with these exact names.
 
 - `Demo started` and `Demo finished` count playback starts and reaching the end of the demo.
@@ -42,6 +44,7 @@ Before deploying, register that domain in Plausible and create the following
 - `Oremus web install` counts browser `appinstalled` notifications. Some browsers, including Safari on iPhone,
   do not report these installations.
 
+The dashboard also has pageview goals for `/oremus/` and `/install/oremus/`.
 Use the Pages report for `/`, `/install/oremus/` and `/oremus/`. Each fresh Oremus web load counts once
 under `/oremus/`, including deep links. Prayer navigation, dates and reading positions stay out of the report.
 The [client module](apps/oremus/web/app/lib/visits.ts) uses the official npm tracker without a dashboard key.

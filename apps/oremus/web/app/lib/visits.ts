@@ -15,6 +15,7 @@ function countVisit() {
 
 	init({
 		domain,
+		endpoint: import.meta.env.VITE_PLAUSIBLE_EVENT_URL,
 		autoCapturePageviews: false,
 		// Strip paths from referrals and never send a prayer URL, date, query, fragment or click target.
 		transformRequest: ({ n, v }) => ({ n, v, d: domain, u: origin + path, r: referrer })

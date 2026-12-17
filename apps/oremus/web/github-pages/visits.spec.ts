@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const site = 'https://traditionathome.com';
-const endpoint = 'https://plausible.io/api/event';
+const endpoint = new URL(process.env.PLAUSIBLE_EVENT_URL || 'https://analytics.invalid/event').href;
 test.use({ serviceWorkers: 'block' });
 
 // Serve the release under its real origin without contacting the live site, GitHub or Plausible.

@@ -66,7 +66,7 @@ function Frame({ children, offline }: { children: React.ReactNode; offline?: Off
 
 export default function App({ loaderData }: Route.ComponentProps) {
 	useEffect(() => {
-		if (import.meta.env.VITE_PUBLIC_PAGES === 'true') {
+		if (import.meta.env.VITE_PLAUSIBLE_EVENT_URL) {
 			// Optional, including when the installed app opens offline.
 			void import('~/lib/visits').catch(() => {});
 		}
