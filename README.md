@@ -31,6 +31,22 @@ release and can also publish website updates from `main`. `pnpm pages:build` ass
 into `build/pages`, and `pnpm pages:check` checks it as Pages serves it. See
 [hosting and content updates](apps/oremus/tv/UPDATES.md).
 
+### Website statistics
+
+The Pages build uses [Plausible Cloud](https://plausible.io/) on `https://traditionathome.com` only.
+Before deploying, register that domain in Plausible and create the following
+[custom event goals](https://plausible.io/docs/custom-event-goals) with these exact names.
+
+- `Demo started` and `Demo finished` count playback starts and reaching the end of the demo.
+- `Android TV download click` and `Roku download click` count clicks on the two package links.
+- `Oremus web install` counts browser `appinstalled` notifications. Some browsers, including Safari on iPhone,
+  do not report these installations.
+
+Use the Pages report for `/`, `/install/oremus/` and `/oremus/`. Each fresh Oremus web load counts once
+under `/oremus/`, including deep links. Prayer navigation, dates and reading positions stay out of the report.
+The [client module](apps/oremus/web/app/lib/visits.ts) uses the official npm tracker without a dashboard key.
+The TV apps and local copies send no events. `pnpm pages:check` intercepts the analytics requests locally.
+
 ## Contributing
 
 Commits pass a guard ([lefthook](https://lefthook.dev), installed by `pnpm install`) that needs

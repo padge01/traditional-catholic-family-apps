@@ -16,6 +16,7 @@ import { hash } from 'node:crypto';
 import { cpSync, existsSync, globSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { buildVisits } from '../apps/oremus/web/scripts/build-visits.mjs';
 
 export const SITE = 'https://traditionathome.com';
 export const BASE = '/';
@@ -51,7 +52,7 @@ export function sizeOf(path) {
 }
 
 function buildOremus() {
-	run('pnpm', ['--filter', '@oremus/web', 'build'], { OREMUS_BASE_PATH: `${BASE}oremus/`, OREMUS_MEDIA: '/nonexistent' });
+	run('pnpm', ['--filter', '@oremus/web', 'build'], { OREMUS_BASE_PATH: `${BASE}oremus/`, OREMUS_MEDIA: '/nonexistent', VITE_PUBLIC_PAGES: 'true' });
 	const exported = run('pnpm', ['--filter', '@oremus/tv', 'export-content'], { OREMUS_INCLUDE_LOCAL_AUDIO: '', OREMUS_CONTENT_URL: '' }, true);
 	const version = exported.match(/Verified export: .*\/([a-f0-9]{16})\s*$/m)?.[1];
 	if (!version) throw new Error('The TV content export printed no version');
@@ -70,11 +71,14 @@ export async function buildPages({ release = false } = {}) {
 	rmSync(output, { recursive: true, force: true });
 	mkdirSync(output, { recursive: true });
 	cpSync(join(import.meta.dirname, 'site'), output, { recursive: true });
+	const visits = await buildVisits(join(output, 'assets'));
 	// Returning visitors may have an older site.css cached when a new homepage arrives.
 	const styleVersion = hash('sha256', readFileSync(join(output, 'site.css'))).slice(0, 12);
 	for (const name of globSync('**/*.html', { cwd: output })) {
 		const page = join(output, name);
-		writeFileSync(page, readFileSync(page, 'utf8').replace('href="/site.css"', `href="/site.css?v=${styleVersion}"`));
+		writeFileSync(page, readFileSync(page, 'utf8')
+			.replace('href="/site.css"', `href="/site.css?v=${styleVersion}"`)
+			.replace('src="/assets/visits.js"', `src="/assets/${visits}"`));
 	}
 	mkdirSync(join(output, 'assets'), { recursive: true });
 	for (const [to, from] of Object.entries(SHARED)) cpSync(join(repository, from), join(output, to));

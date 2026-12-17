@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { isRouteErrorResponse, Links, Meta, Outlet, Scripts } from 'react-router';
 import type { Route } from './+types/root';
 import { Notice } from '~/components/notice';
@@ -64,6 +65,12 @@ function Frame({ children, offline }: { children: React.ReactNode; offline?: Off
 }
 
 export default function App({ loaderData }: Route.ComponentProps) {
+	useEffect(() => {
+		if (import.meta.env.VITE_PUBLIC_PAGES === 'true') {
+			// Optional, including when the installed app opens offline.
+			void import('~/lib/visits').catch(() => {});
+		}
+	}, []);
 	useLocalDay(loaderData.date);
 	const offline = useOffline(loaderData.date);
 	usePageScroll();
