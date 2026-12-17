@@ -79,6 +79,9 @@
 		}
 		watch.hidden = false
 		watch.addEventListener('click', () => showDemo(video.hidden))
+		matchMedia('(orientation: landscape)').addEventListener('change', () => {
+			if (!video.hidden && !document.fullscreenElement) video.scrollIntoView({ block: 'nearest' })
+		})
 		document.addEventListener('keydown', event => {
 			if (event.key === 'Escape' && !video.hidden && !document.fullscreenElement) {
 				showDemo(false)

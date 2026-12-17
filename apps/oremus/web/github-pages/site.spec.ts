@@ -87,6 +87,11 @@ test('the demo loads only on request and releases the player on close', async ({
 		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
 		await video.evaluate((v: HTMLVideoElement) => { v.currentTime = 41; });
 		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(41);
+		for (const [width, height] of [[844, 390], [390, 844]]) {
+			await page.setViewportSize({ width, height });
+			await expect(video).toBeInViewport({ ratio: 0.999 });
+			expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+		}
 		await page.keyboard.press('Escape');
 		await expect(video).toBeHidden();
 		await expect(watch).toBeFocused();
