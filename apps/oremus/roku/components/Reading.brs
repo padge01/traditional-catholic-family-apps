@@ -9,8 +9,8 @@ end function
 function rankFor(day as object, names as object) as string
     rank = names.ranks[day.rank] + " · " + names.colors[day.color]
     if day.holyDay then rank += " · US Holy Day of Obligation"
-    if day.abstinence then rank += " · SSPX Abstinence"
-    if day.fast then rank += " · SSPX Fast"
+    if day.abstinence then rank += " · Abstinence"
+    if day.fast then rank += " · Fast"
     return rank
 end function
 

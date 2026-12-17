@@ -181,10 +181,10 @@ export function TodayScreen({
 											{day.abstinence && (
 												<View className="flex-row items-center gap-1.5">
 													<PixelIcon name="fish" className="bg-rubric" scale={2} />
-													<Text className="text-[17px] text-rubric">SSPX Abstinence</Text>
+													<Text className="text-[17px] text-rubric">Abstinence</Text>
 												</View>
 											)}
-											{day.fast && <Text className="text-[17px] text-rubric">· SSPX Fast</Text>}
+											{day.fast && <Text className="text-[17px] text-rubric">· Fast</Text>}
 										</View>
 										{comms.length > 0 ? (
 											<Text numberOfLines={2} className="text-[16px] text-muted-foreground">

@@ -166,7 +166,7 @@ function observances(day: Day): React.ReactNode[] {
 		keep.push(
 			<>
 				<PixelIcon name="fish" />
-				{day.fast && day.abstinence ? 'Fast and abstinence' : day.fast ? 'Fast' : 'Abstinence'} (SSPX)
+				{day.fast && day.abstinence ? 'Fast and abstinence' : day.fast ? 'Fast' : 'Abstinence'}
 			</>
 		);
 	return keep;

@@ -96,6 +96,16 @@ for (const width of [1080, 1440]) {
 	});
 }
 
+test('the daily rubric names the observance without the calendar credit', async ({ page }) => {
+	for (const width of [390, 1440]) {
+		await page.setViewportSize({ width, height: 844 });
+		for (const [date, label] of [['2026-12-16', 'Fast and abstinence'], ['2026-12-04', 'Abstinence']]) {
+			await page.goto(`/?date=${date}`);
+			await expect(page.locator('[data-rubric]:visible').getByText(label, { exact: true })).toBeVisible();
+		}
+	}
+});
+
 test('every section keeps the day and its ribbon', async ({ page }) => {
 	for (const section of SECTIONS) {
 		await page.goto(`${section}?date=2026-12-05`);
