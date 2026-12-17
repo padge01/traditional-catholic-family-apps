@@ -220,9 +220,12 @@ section {
 }
 
 .soon {
-	display: inline-block;
+	display: inline-flex;
+	align-items: center;
+	min-height: 1.75rem;
+	line-height: 1;
 	margin: 0.75rem 0 0;
-	padding: 0.1rem 0.6rem;
+	padding-inline: 0.6rem;
 	border: 1px solid var(--muted);
 	border-radius: 0.25rem;
 	color: var(--muted);
