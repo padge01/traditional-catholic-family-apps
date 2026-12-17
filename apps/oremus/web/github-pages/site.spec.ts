@@ -56,37 +56,44 @@ test('the front page lists Oremus with its install page, Storybook as coming soo
 test('the demo loads only on request and releases the player on close', async ({ page, request }) => {
 	const errors = watchErrors(page);
 	const movie = '/assets/oremus-demo.mp4';
+	// Simulate a returning phone that still has the unversioned stylesheet cached.
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.route('**/site.css', route => route.fulfill({ contentType: 'text/css', body: '' }));
 	const requests: string[] = [];
 	page.on('request', req => {
 		if (new URL(req.url()).pathname === movie) requests.push(req.url());
 	});
 	await page.goto('');
-	const watch = page.getByRole('link', { name: 'Watch demo' });
-	await expect(watch).toHaveAttribute('href', movie);
+	await expect(page.locator('link[rel="stylesheet"]')).toHaveAttribute('href', /^\/site\.css\?v=[a-f0-9]+$/);
+	const watch = page.getByRole('button', { name: 'Watch demo' });
+	await expect(watch).toHaveAttribute('aria-expanded', 'false');
 	expect(requests).toHaveLength(0);
 	const sample = await request.get(movie, { headers: { Range: 'bytes=0-31' } });
 	expect(sample.status()).toBe(206);
 	expect(sample.headers()['content-type']).toBe('video/mp4');
 	expect((await sample.body()).toString('ascii', 4, 8)).toBe('ftyp');
 
-	// Chromium builds without H.264 use the direct MP4 link.
+	// Browser builds without H.264 cannot decode the MP4.
 	if (await page.locator('video').evaluate((v: HTMLVideoElement) => v.canPlayType('video/mp4; codecs="avc1.64001f, mp4a.40.2"'))) {
 		await watch.click();
-		const dialog = page.getByRole('dialog', { name: 'Oremus demo' });
-		await expect(dialog).toBeVisible();
-		await expect(dialog.getByRole('link')).toHaveCount(0);
+		const video = page.getByRole('region', { name: 'Oremus' }).locator('video');
+		await expect(video).toBeVisible();
 		await expect(page.locator('a[download]')).toHaveCount(0);
-		const video = page.locator('video');
+		const bounds = (await video.boundingBox())!;
+		expect(bounds.x).toBeGreaterThanOrEqual(0);
+		expect(bounds.x + bounds.width).toBeLessThanOrEqual(390);
+		expect(bounds.width / bounds.height).toBeCloseTo(16 / 9, 1);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
 		await video.evaluate((v: HTMLVideoElement) => { v.currentTime = 41; });
 		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(41);
 		await page.keyboard.press('Escape');
-		await expect(dialog).toBeHidden();
+		await expect(video).toBeHidden();
 		await expect(watch).toBeFocused();
 		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused && v.networkState === v.NETWORK_EMPTY)).toBe(true);
 		await watch.click();
-		await dialog.getByRole('button', { name: 'Close' }).click();
-		await expect(dialog).toBeHidden();
+		await page.getByRole('button', { name: 'Close demo' }).click();
+		await expect(video).toBeHidden();
 	}
 	expect(errors).toEqual([]);
 });

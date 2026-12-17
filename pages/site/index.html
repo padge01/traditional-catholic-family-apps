@@ -30,9 +30,14 @@
 			<img class="painting" src="/assets/annunciation.jpg" width="743" height="1100" alt="The Annunciation, by Simon Bening">
 			<h2 id="oremus"><img src="/oremus/icon-192.png" alt="" width="192" height="192"> Oremus</h2>
 			<p class="line">Daily family prayer by the 1962 calendar</p>
+			<video id="demo" controls playsinline preload="none" hidden aria-label="Oremus, a traditional family companion" aria-describedby="description" style="width:100%;min-width:0;height:auto;aspect-ratio:16/9;grid-column:1/-1"></video>
+			<p class="visually-hidden" id="description">Illuminated paintings unfold into the 1962 calendar with a daily story and art for children. Gregorian chant plays as the family opens the music library and follows a guided Rosary, bead by bead. Bells call the family to the Angelus. Oremus is available on phone, computer and TV at TraditionAtHome.com.</p>
 			<p class="actions">
 				<a class="button" href="/oremus/" aria-label="Open Oremus">Open</a>
-				<a class="link" id="watch" href="/assets/oremus-demo.mp4"><span aria-hidden="true">▶︎</span> <span>Watch demo</span></a>
+				<button type="button" class="link" id="watch" aria-controls="demo" aria-expanded="false" hidden>
+					<span aria-hidden="true">▶︎</span> <span>Watch demo</span>
+				</button>
+				<noscript><a class="link" href="/assets/oremus-demo.mp4">Watch demo</a></noscript>
 				<a class="link" href="/install/oremus/">Install on a phone or TV</a>
 			</p>
 		</section>
@@ -52,39 +57,34 @@
 		</p>
 		<p><a href="/privacy.html">Privacy</a> · <a href="/oremus/about/">Credits</a> · <a href="https://github.com/padge01/traditional-catholic-family-apps">Source code</a></p>
 	</footer>
-	<dialog id="demo" aria-labelledby="demo-title" closedby="any">
-		<form method="dialog">
-			<span id="demo-title">Oremus demo</span>
-			<button autofocus>Close</button>
-		</form>
-		<video controls playsinline preload="none" width="1280" height="720" aria-label="Oremus, a traditional family companion" aria-describedby="description"></video>
-		<p class="visually-hidden" id="description">Illuminated paintings unfold into the 1962 calendar with a daily story and art for children. Gregorian chant plays as the family opens the music library and follows a guided Rosary, bead by bead. Bells call the family to the Angelus. Oremus is available on phone, computer and TV at TraditionAtHome.com.</p>
-	</dialog>
 	<script>
 		const watch = document.getElementById('watch')
-		const demo = document.getElementById('demo')
-		const video = demo.querySelector('video')
-		if (demo.showModal && video.canPlayType('video/mp4; codecs="avc1.64001f, mp4a.40.2"')) {
-			watch.setAttribute('aria-haspopup', 'dialog')
-			watch.addEventListener('click', event => {
-				if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
-				event.preventDefault()
-				demo.showModal()
-				video.src = watch.href
+		const video = document.getElementById('demo')
+		function showDemo(open) {
+			video.hidden = !open
+			watch.setAttribute('aria-expanded', String(open))
+			watch.firstElementChild.textContent = open ? '×' : '▶︎'
+			watch.lastElementChild.textContent = open ? 'Close demo' : 'Watch demo'
+			if (open) {
+				video.src = '/assets/oremus-demo.mp4'
 				video.play().catch(error => {
-					// Leave the native controls available if the browser requires another tap.
-					if (demo.open && error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
-						location.assign(watch.href)
-					}
+					if (error.name !== 'NotAllowedError' && error.name !== 'AbortError') showDemo(false)
 				})
-			})
-			demo.addEventListener('close', () => {
-				if (demo.open) return
+				video.scrollIntoView({ block: 'nearest' })
+			} else {
 				video.pause()
 				video.removeAttribute('src')
 				video.load()
-			})
+			}
 		}
+		watch.hidden = false
+		watch.addEventListener('click', () => showDemo(video.hidden))
+		document.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && !video.hidden && !document.fullscreenElement) {
+				showDemo(false)
+				watch.focus()
+			}
+		})
 	</script>
 </body>
 </html>

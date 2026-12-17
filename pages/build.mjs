@@ -12,7 +12,8 @@
  * `--release`, as the Pages workflow builds, also requires the edition to be recorded. Nothing here uploads anything.
  */
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { hash } from 'node:crypto';
+import { cpSync, existsSync, globSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
@@ -69,6 +70,12 @@ export async function buildPages({ release = false } = {}) {
 	rmSync(output, { recursive: true, force: true });
 	mkdirSync(output, { recursive: true });
 	cpSync(join(import.meta.dirname, 'site'), output, { recursive: true });
+	// Returning visitors may have an older site.css cached when a new homepage arrives.
+	const styleVersion = hash('sha256', readFileSync(join(output, 'site.css'))).slice(0, 12);
+	for (const name of globSync('**/*.html', { cwd: output })) {
+		const page = join(output, name);
+		writeFileSync(page, readFileSync(page, 'utf8').replace('href="/site.css"', `href="/site.css?v=${styleVersion}"`));
+	}
 	mkdirSync(join(output, 'assets'), { recursive: true });
 	for (const [to, from] of Object.entries(SHARED)) cpSync(join(repository, from), join(output, to));
 	writeFileSync(join(output, '.nojekyll'), '');
