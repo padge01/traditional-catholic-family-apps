@@ -9,7 +9,7 @@ Traditional Catholic family prayer for each day of the 1962 calendar, from 2026 
 - **Jesse Tree:** a story and painting for each day of Advent.
 - **Prayers:** daily, Marian and Eucharistic prayers and devotions.
 - **Calendar:** each month, with US holy days of obligation and the SSPX's fasting and abstinence marks.
-- **About** (web): sources, installation, offline status and details to copy when reporting a correction.
+- **About** (web): sources and licences.
 
 The installable website (`web/`) and the native app targeting Android TV, Fire OS and Apple TV ([TV guide](tv/README.md))
 read the same content (`content/`). Mass and Office are in Latin and English, with a side-by-side option on the web.
@@ -39,8 +39,8 @@ The site expects to be served at the root of its address. For a folder, build wi
 ### Offline on a phone
 
 Open the production site over HTTPS. Use **Share → Add to Home Screen** in Safari on iPhone or the install option
-in Chrome on Android. Launch the installed app online and check **About → Ready for offline prayer** before going
-offline. This saves the calendar, stories, prayer book and Rosary, plus the Office and available Mass texts
+in Chrome on Android ([install page](https://traditionathome.com/install/oremus/)). Open the installed app once while
+online; it then works without internet. This saves the calendar, stories, prayer book and Rosary, plus the Office and available Mass texts
 (propers and full order) for today and tomorrow.
 Other dates' readings, pictures and recordings may need a connection. Browser storage can be cleared; reconnect to refresh
 the copy. To pick up a new build, close all Oremus tabs and app windows, then reopen online.

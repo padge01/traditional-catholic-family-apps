@@ -1,69 +1,297 @@
-/* The suite's front page and its not-found page. Links are always underlined, so colour is never their only sign. */
+/*
+ * The suite's pages: the front page, install pages, privacy policy and not-found page. They wear Oremus's paper, fonts,
+ * gilt and ribbon, which pages/build.mjs copies into /assets from the app. Links are always underlined and buttons are
+ * solid, so colour is never the only sign of either.
+ */
+@font-face { font-family: 'Jacquard'; src: url('/assets/Jacquard24.ttf') format('truetype'); font-display: block; }
+@font-face { font-family: 'Alagard'; src: url('/assets/AlagardLectern.ttf') format('truetype'); font-display: block; }
+
 :root {
+	/* Oremus's vellum and ink by day, with the rubric red of a missal and gilt (apps/oremus/web/app/app.css). */
 	--paper: #efe4c8;
-	--ink: #2a1d14;
-	--muted: #5a4636;
-	--line: #b08a3e;
-	--card: #f7efdb;
+	--ink: #3a2a1c;
+	--muted: #63503b;
+	--card: #f4ecd6;
+	--border: #cbb88f;
+	--gold: #b8862b;
+	--rubric: #a3271f;
+	--button-ink: #fff3e6;
+	--ribbon: #5b3a7e;
 	font-family: Georgia, 'Times New Roman', serif;
 	line-height: 1.55;
 	color: var(--ink);
-	background: var(--paper);
+	background: var(--paper) url('/assets/grain.png');
 }
 
 @media (prefers-color-scheme: dark) {
 	:root {
+		/* Plum-black by evening. */
 		--paper: #1c1220;
-		--ink: #f1e8d6;
-		--muted: #cdbfa8;
-		--line: #d4a94b;
-		--card: #2a1d2e;
+		--ink: #eadfc8;
+		--muted: #b9a88c;
+		--card: #22172a;
+		--border: #4a3a4d;
+		--gold: #d9ab4f;
+		--rubric: #e0675a;
+		--button-ink: #1c1220;
 	}
 }
 
 body {
+	position: relative;
 	max-width: 44rem;
 	margin: 0 auto;
-	padding: 2rem 1.25rem 3rem;
+	padding: 1.5rem 1.25rem 3rem;
 }
 
-h1, h2, h3 {
-	line-height: 1.2;
+body.home {
+	max-width: 54rem;
+}
+
+/* A silk ribbon marker at the top of the page, as Oremus has. */
+.ribbon {
+	position: absolute;
+	top: 0;
+	left: 0.5rem;
+	width: 1.25rem;
+	height: 2.75rem;
+	background: var(--ribbon);
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%);
+}
+
+.ribbon::after {
+	content: '';
+	position: absolute;
+	inset: 0 0.3rem;
+	border-inline: 1px solid rgb(255 255 255 / 0.3);
+}
+
+@media (min-width: 62rem) {
+	.ribbon {
+		position: fixed;
+		left: 1.5rem;
+		width: 1.875rem;
+		height: 7rem;
+	}
+}
+
+/* The pixel fonts, drawn crisp. Longer reading (install steps, the policy) stays in Georgia. */
+h1, h2, .line, .button, .link, .soon {
+	-webkit-font-smoothing: none;
+}
+
+h1, h2 {
+	font-family: 'Jacquard', Georgia, serif;
+	font-weight: normal;
+	line-height: 1.1;
 }
 
 h1 {
-	font-size: 2rem;
-	margin: 0 0 0.5rem;
+	font-size: min(10vw, 2.25rem);
+	padding-inline: 1rem;
+	margin: 0;
+	text-align: center;
+	text-wrap: balance;
+}
+
+main > h1 {
+	margin-bottom: 1.25rem;
+}
+
+/* The gilded initial, as Oremus opens its name. The letter itself is in the heading's text for readers and search. */
+h1 .initial {
+	height: 1.05em;
+	width: auto;
+	vertical-align: -0.12em;
+	image-rendering: pixelated;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
 }
 
 h2 {
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
-	font-size: 1.6rem;
-	margin: 0 0 0.75rem;
+	font-size: 1.875rem;
+	color: var(--rubric);
+	margin: 0 0 0.5rem;
 }
 
 h2 img {
+	width: 3rem;
+	height: 3rem;
 	image-rendering: pixelated;
 }
 
-h3 {
-	font-size: 1.15rem;
-	margin: 1.75rem 0 0.5rem;
-}
-
 header {
-	border-bottom: 3px double var(--line);
-	margin-bottom: 1.5rem;
+	border-bottom: 3px double var(--gold);
+	padding: 0.5rem 0 1rem;
+	margin: 0 0 1.5rem;
 }
 
 section {
 	background: var(--card);
-	border: 1px solid var(--line);
-	border-radius: 0.5rem;
-	padding: 1.25rem 1.25rem 1rem;
+	border: 1px solid var(--border);
+	border-radius: 0.25rem;
+	padding: 1.25rem;
 	margin-bottom: 1.5rem;
+}
+
+.line {
+	font-family: 'Alagard', Georgia, serif;
+	font-size: 1.125rem;
+	margin: 0;
+}
+
+/* Oremus first: its feast picture beside the name, and below it on a phone, Open and Install. */
+.featured {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	grid-template-rows: auto 1fr auto;
+	grid-template-areas: 'art name' 'art line' 'actions actions';
+	column-gap: 1rem;
+}
+
+.featured .painting {
+	grid-area: art;
+	display: block;
+	width: min(30vw, 7.5rem);
+	height: auto;
+	padding: 2px;
+	border: 3px double var(--gold);
+	margin-bottom: 1.25rem;
+}
+
+.featured h2 {
+	grid-area: name;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.5rem;
+}
+
+.featured .line {
+	grid-area: line;
+}
+
+.actions {
+	grid-area: actions;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.75rem 1.5rem;
+	margin: 0;
+}
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	min-height: 2.75rem;
+	padding: 0 1.5rem;
+	border-radius: 0.25rem;
+	background: var(--rubric);
+	color: var(--button-ink);
+	font-family: 'Alagard', Georgia, serif;
+	font-size: 1.25rem;
+	text-decoration: none;
+}
+
+.link {
+	font-family: 'Alagard', Georgia, serif;
+	font-size: 1.125rem;
+}
+
+/* The other apps, side by side as they come. */
+.more {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+	gap: 1.5rem;
+	margin-bottom: 1.5rem;
+}
+
+.more section {
+	margin: 0;
+}
+
+.soon {
+	display: inline-block;
+	margin: 0.75rem 0 0;
+	padding: 0.1rem 0.6rem;
+	border: 1px solid var(--muted);
+	border-radius: 0.25rem;
+	color: var(--muted);
+	font-family: 'Alagard', Georgia, serif;
+}
+
+@media (min-width: 40rem) {
+	body {
+		padding-top: 2rem;
+	}
+
+	h1 {
+		font-size: 3.5rem;
+	}
+
+	.home h2 {
+		font-size: 2.25rem;
+	}
+
+	.home h2 img {
+		width: 4rem;
+		height: 4rem;
+	}
+
+	.featured {
+		grid-template-rows: 1fr auto auto auto 1fr;
+		grid-template-areas: 'art .' 'art name' 'art line' 'art actions' 'art .';
+		column-gap: 2rem;
+		padding: 1.5rem;
+	}
+
+	.featured h2 {
+		flex-direction: row;
+		align-items: center;
+		gap: 1rem;
+		font-size: 3rem;
+	}
+
+	.featured .painting {
+		width: 13.75rem;
+		height: 20.375rem;
+		margin: 0;
+	}
+
+	.featured .line {
+		font-size: 1.25rem;
+	}
+
+	.featured .actions {
+		margin-top: 1.5rem;
+	}
+}
+
+/* Install steps and the policy: their headings in Georgia, as blackletter makes words like TV hard to read. */
+body:not(.home) h2 {
+	font-family: Georgia, 'Times New Roman', serif;
+	font-weight: bold;
+	font-size: 1.35rem;
+	-webkit-font-smoothing: auto;
+}
+
+section h2 + ul, section h2 + ol {
+	margin-top: 0.75rem;
+}
+
+h3 {
+	font-size: 1.15rem;
+	line-height: 1.2;
+	margin: 1.75rem 0 0.5rem;
 }
 
 a {
@@ -73,20 +301,30 @@ a {
 }
 
 a:focus-visible {
-	outline: 3px solid var(--line);
+	outline: 3px solid var(--gold);
 	outline-offset: 3px;
-}
-
-a.action {
-	display: inline-block;
-	padding: 0.6rem 1.2rem;
-	border: 2px solid var(--ink);
-	border-radius: 0.4rem;
-	font-weight: bold;
 }
 
 .note, footer {
 	color: var(--muted);
+}
+
+.support {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	column-gap: 1rem;
+	border-top: 1px solid var(--border);
+	padding-top: 0.75rem;
+	margin-bottom: 0;
+}
+
+.support a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.75rem;
+	color: var(--ink);
 }
 
 .code {

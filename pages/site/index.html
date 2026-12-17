@@ -5,60 +5,51 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
 	<title>Traditional Catholic Family Apps</title>
-	<meta name="description" content="Oremus: free daily family prayer by the traditional 1962 calendar. The day’s feast, the Rosary, and the Mass and Divine Office in Latin and English. No account, and it works offline.">
+	<meta name="description" content="Free apps for Catholic families: Oremus, daily family prayer by the 1962 calendar. Storybook coming soon.">
 	<meta property="og:type" content="website">
 	<meta property="og:url" content="https://traditionathome.com/">
-	<meta property="og:title" content="Oremus: daily family prayer by the 1962 calendar">
-	<meta property="og:description" content="The day’s feast, the Rosary, and the Mass and Divine Office in Latin and English. Free, with no account, and it works offline.">
-	<meta property="og:image" content="https://traditionathome.com/oremus/icon-512.png">
-	<meta property="og:image:alt" content="The Oremus icon: hands joined in prayer">
-	<meta name="twitter:card" content="summary">
-	<link rel="icon" type="image/png" href="oremus/icon-192.png">
-	<link rel="stylesheet" href="site.css">
+	<meta property="og:title" content="Traditional Catholic Family Apps">
+	<meta property="og:description" content="Oremus: daily family prayer by the 1962 calendar. Storybook coming soon.">
+	<meta property="og:image" content="https://traditionathome.com/assets/oremus-card.png">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="Oremus: the Annunciation by Simon Bening beside the Oremus name and traditionathome.com">
+	<meta name="twitter:card" content="summary_large_image">
+	<link rel="icon" type="image/png" href="/oremus/icon-192.png">
+	<link rel="preload" href="/assets/Jacquard24.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="preload" href="/assets/AlagardLectern.ttf" as="font" type="font/ttf" crossorigin>
+	<link rel="stylesheet" href="/site.css">
 </head>
-<body>
+<body class="home">
+	<div class="ribbon" aria-hidden="true"></div>
 	<header>
-		<h1>Traditional Catholic Family Apps</h1>
-		<p>Free apps for praying together at home by the traditional 1962 calendar. No accounts, no ads and no tracking.</p>
+		<h1><img class="initial" src="/oremus/initials/T.png" alt="" width="30" height="30"><span class="visually-hidden">T</span>raditional Catholic Family Apps</h1>
 	</header>
 	<main>
-		<section aria-labelledby="oremus">
-			<h2 id="oremus"><img src="oremus/icon-192.png" alt="" width="48" height="48"> Oremus</h2>
-			<p>Daily family prayer by the 1962 calendar:</p>
-			<ul>
-				<li>the day’s feast, with a painting and a story for children</li>
-				<li>the Rosary in English, Latin or Irish, with a short meditation for each mystery and a sung Rosary to pray along with</li>
-				<li>the Mass and the Divine Office of the day, in Latin and English</li>
-				<li>family prayers in English, Latin and Irish</li>
-				<li>the Jesse Tree through Advent</li>
-			</ul>
-			<p><a class="action" href="oremus/">Open Oremus</a></p>
-			<p class="note">It works on any phone, tablet or computer. To keep it on your phone, open it and choose <strong>Add to Home Screen</strong> (in Safari, under the Share button) or <strong>Install app</strong> (in Chrome). It works without internet once opened.</p>
-
-			<h3>Android TV, Google TV and Fire TV</h3>
-			<ol>
-				<li>From the TV’s app store, install <strong>Downloader</strong> by AFTVnews.</li>
-				<li>Open Downloader and enter the code <strong class="code">6656097</strong>.</li>
-				<li>If the TV asks, let Downloader install apps, then choose <strong>Install</strong>. Oremus then appears with your other apps.</li>
-			</ol>
-			<p>Or download the app file yourself: <a href="https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus.apk">oremus.apk</a>.</p>
-
-			<h3>Roku</h3>
-			<p>Roku installs apps only from its own store, so this takes the Roku’s developer mode and a computer.</p>
-			<ol>
-				<li>On the Roku remote, press <strong>Home</strong> three times, <strong>Up</strong> twice, then <strong>Right, Left, Right, Left, Right</strong>. Follow the steps on screen to turn on developer mode, set a password and restart. Note the web address the TV shows.</li>
-				<li>On a computer on the same Wi-Fi, download <a href="https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus-roku.zip">oremus-roku.zip</a>.</li>
-				<li>Open that web address in the computer’s browser and sign in with the user name <strong>rokudev</strong> and your password. Upload the file and choose <strong>Install</strong>.</li>
-			</ol>
+		<section class="featured" aria-labelledby="oremus">
+			<img class="painting" src="/assets/annunciation.jpg" width="743" height="1100" alt="The Annunciation, by Simon Bening">
+			<h2 id="oremus"><img src="/oremus/icon-192.png" alt="" width="192" height="192"> Oremus</h2>
+			<p class="line">Daily family prayer by the 1962 calendar</p>
+			<p class="actions">
+				<a class="button" href="/oremus/" aria-label="Open Oremus">Open</a>
+				<a class="link" href="/install/oremus/">Install on a phone or TV</a>
+			</p>
 		</section>
 
-		<section aria-labelledby="storybook">
-			<h2 id="storybook">Storybook</h2>
-			<p>Picture books read aloud, with each word lighting up as it is read, plus audiobooks and calm music. <strong>Coming soon.</strong></p>
-		</section>
+		<div class="more">
+			<section aria-labelledby="storybook">
+				<h2 id="storybook"><img src="/assets/storybook.png" alt="" width="192" height="192"> Storybook</h2>
+				<p class="line">Picture books read aloud</p>
+				<p class="soon">Coming soon</p>
+			</section>
+		</div>
 	</main>
 	<footer>
-		<p><a href="privacy.html">Privacy</a> · <a href="https://github.com/padge01/traditional-catholic-family-apps">Source code on GitHub</a></p>
+		<p class="support">
+			<a href="https://ko-fi.com/padge01" rel="noreferrer"><img src="/assets/ko-fi.png" width="25" height="20" alt="">Buy me a coffee on Ko-fi</a>
+			<span>All donations go to my parish church.</span>
+		</p>
+		<p><a href="/privacy.html">Privacy</a> · <a href="/oremus/about/">Credits</a> · <a href="https://github.com/padge01/traditional-catholic-family-apps">Source code</a></p>
 	</footer>
 </body>
 </html>

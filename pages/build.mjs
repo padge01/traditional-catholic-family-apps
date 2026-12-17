@@ -2,6 +2,8 @@
  * Assembles the suite's GitHub Pages site into build/pages, served at https://traditionathome.com/:
  *
  *   index.html, site.css      the suite's front page (pages/site)
+ *   assets/                   the apps' fonts, paper grain and pictures that the suite's pages wear (SHARED)
+ *   install/oremus/           how to install Oremus on a phone, Android TV or Roku
  *   privacy.html              the privacy policy
  *   404.html                  a plain "not found" page, which Pages sends with status 404 for any address it lacks
  *                             (every Oremus page is its own file; offline, Oremus's service worker shows its own notice)
@@ -20,6 +22,16 @@ const repository = resolve(import.meta.dirname, '..');
 const output = join(repository, 'build/pages');
 const report = join(repository, 'build/pages-report.json');
 const oremus = join(repository, 'apps/oremus');
+/** The suite's pages wear Oremus's fonts, paper and gilt: copied from the apps here, so they are never kept twice. */
+const SHARED = {
+	'assets/Jacquard24.ttf': 'apps/oremus/web/app/assets/Jacquard24.ttf',
+	'assets/Jacquard24.txt': 'apps/oremus/web/public/licenses/Jacquard24.txt',
+	'assets/AlagardLectern.ttf': 'apps/oremus/web/app/assets/AlagardLectern.ttf',
+	'assets/Alagard.txt': 'apps/oremus/web/public/licenses/Alagard.txt',
+	'assets/grain.png': 'apps/oremus/web/app/assets/grain.png',
+	'assets/annunciation.jpg': 'apps/oremus/content/media/day/105.jpg',
+	'assets/storybook.png': 'apps/storybook/web/public/icon-192.png'
+};
 /** GitHub Pages refuses a site over 1 GB; the site stays well under, to leave room for the next edition. */
 const LIMIT = 1_000_000_000;
 const TARGET = 850_000_000;
@@ -57,6 +69,8 @@ export async function buildPages({ release = false } = {}) {
 	rmSync(output, { recursive: true, force: true });
 	mkdirSync(output, { recursive: true });
 	cpSync(join(import.meta.dirname, 'site'), output, { recursive: true });
+	mkdirSync(join(output, 'assets'), { recursive: true });
+	for (const [to, from] of Object.entries(SHARED)) cpSync(join(repository, from), join(output, to));
 	writeFileSync(join(output, '.nojekyll'), '');
 	cpSync(join(oremus, 'web/build/client'), join(output, 'oremus'), { recursive: true });
 	const editions = assembleEditions(join(output, 'oremus'), snapshot(join(oremus, 'tv/dist'), version));

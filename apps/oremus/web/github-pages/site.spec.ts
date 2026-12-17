@@ -19,17 +19,30 @@ function watchErrors(page: Page) {
 	return errors;
 }
 
-test('the front page offers Oremus on the web, Android TV and Roku, Storybook as coming soon, and the privacy page', async ({ page, request }) => {
+test('the front page lists Oremus with its install page, Storybook as coming soon, and the privacy page', async ({ page, request }) => {
 	const errors = watchErrors(page);
 	await page.goto('');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Traditional Catholic Family Apps');
-	await expect(page.getByRole('link', { name: 'Open Oremus' })).toHaveAttribute('href', 'oremus/');
-	await expect(page.getByText('6656097')).toBeVisible();
-	await expect(page.getByRole('link', { name: /oremus\.apk/ })).toHaveAttribute('href', 'https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus.apk');
-	await expect(page.getByRole('link', { name: /oremus-roku\.zip/ })).toHaveAttribute('href', 'https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus-roku.zip');
+	await expect(page.getByRole('link', { name: 'Open Oremus' })).toHaveAttribute('href', OREMUS);
 	await expect(page.locator('section', { has: page.getByRole('heading', { name: 'Storybook' }) })).toContainText('Coming soon');
 	await expect(page.getByRole('link', { name: /storybook/i })).toHaveCount(0);
+	const support = page.getByRole('contentinfo').getByRole('link', { name: 'Buy me a coffee on Ko-fi' });
+	await expect(support).toHaveAttribute('href', 'https://ko-fi.com/padge01');
+	await expect(page.getByText('All donations go to my parish church.')).toBeVisible();
+	await support.locator('img').evaluate((icon: HTMLImageElement) => icon.decode());
+	expect(await page.evaluate(() => performance.getEntriesByType('resource').every(entry => new URL(entry.name).origin === location.origin))).toBe(true);
 	for (const old of ['storybook/media/', 'oremus/breviary/', 'oremus/missal/']) expect((await request.get(old)).status(), old).toBe(404);
+
+	await page.getByRole('link', { name: 'Install on a phone or TV' }).click();
+	await expect(page).toHaveURL(/\/install\/oremus\/$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Install Oremus');
+	await expect(page.getByText('6656097')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'oremus.apk' })).toHaveAttribute('href', 'https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus.apk');
+	await expect(page.getByRole('link', { name: 'oremus-roku.zip' })).toHaveAttribute('href', 'https://github.com/padge01/traditional-catholic-family-apps/releases/latest/download/oremus-roku.zip');
+	await expect(page.getByRole('link', { name: 'Open Oremus' })).toHaveAttribute('href', OREMUS);
+	expect((await request.get('install/oremus')).url()).toMatch(/\/install\/oremus\/$/);
+	await page.getByRole('link', { name: 'Traditional Catholic Family Apps' }).click();
+
 	await page.getByRole('link', { name: 'Privacy' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Oremus privacy policy');
 	await expect(page.locator('main')).not.toContainText('SSPX');
@@ -135,7 +148,7 @@ test('the recordings play and seek from the site\'s one copy', async ({ page }) 
 	expect(errors).toEqual([]);
 });
 
-for (const width of [390, 1440]) {
+for (const width of [390, 1024, 1440]) {
 	for (const colorScheme of ['light', 'dark'] as const) {
 		test(`the site at ${width}px in ${colorScheme} mode`, async ({ page }, testInfo) => {
 			const errors = watchErrors(page);
@@ -143,7 +156,14 @@ for (const width of [390, 1440]) {
 			await page.emulateMedia({ colorScheme });
 			await page.clock.setFixedTime('2026-12-10T12:00:00-08:00');
 			await page.goto('');
+			await page.evaluate(() => document.fonts.ready);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-front.png`), fullPage: true });
+			await page.goto('install/oremus/');
+			await page.evaluate(() => document.fonts.ready);
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-install.png`), fullPage: true });
+			expect(errors).toEqual([]);
 			await page.goto('nowhere');
 			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-404.png`) });
 			errors.length = 0;

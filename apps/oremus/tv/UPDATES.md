@@ -30,7 +30,7 @@ and deploys the same thing when an Oremus release is published.
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `privacy.html`, `404.html`, `site.css` | The suite's front page, privacy policy and plain "not found" page ([pages/site](../../../pages/site)) |
+| `index.html`, `install/oremus/`, `privacy.html`, `404.html`, `site.css` | The suite's front page, Oremus's install page, privacy policy and plain "not found" page ([pages/site](../../../pages/site)) |
 | `oremus/` | The website, built for this folder (`OREMUS_BASE_PATH`); its `media/` and `content/` are the one copy of every recording, picture and book for the website, TV and Roku |
 | `oremus/<version>/manifest.json` | The inventory of the current edition and of every recorded older one |
 | `oremus/<version>/content/…` | Only the books of an older edition that differ from the website's, taken from git at the commit it was recorded on |
@@ -137,7 +137,7 @@ installs update themselves from the new pointers.
 
 Push the commit and an `oremus-v…` tag on it. Publish a GitHub release from that tag with both files attached and
 **Set as the latest release** checked (`gh release create oremus-vX.Y.Z oremus.apk oremus-roku.zip --latest`).
-The front page and Downloader code 6656097 fetch `releases/latest/download/oremus.apk`. A later Storybook release
+The install page and Downloader code 6656097 fetch `releases/latest/download/oremus.apk`. A later Storybook release
 must not be marked latest.
 
 ### 5. The Pages workflow deploys
@@ -163,7 +163,7 @@ pnpm --filter @oremus/tv verify-host "$version" --live
 
 `verify-host --live` reads every file of every edition from the live site and compares the live pointers with the
 committed ones. Then, on a phone and a computer, open the site and check **About** for the new build. Reopen it
-offline. Play and seek a recording. Open the front page's download links.
+offline. Play and seek a recording. Open the install page's download links.
 
 **Rollback:** never deploy an older tag or lower a release number. Make a new commit that restores the good
 content. Prepare its updates from every installed baseline with a higher release number, then release it as above.
