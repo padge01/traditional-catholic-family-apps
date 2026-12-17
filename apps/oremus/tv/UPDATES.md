@@ -55,8 +55,8 @@ current edition, or if an older edition's recording has changed. So:
 ### Size and traffic
 
 GitHub Pages refuses a site over 1 GB. `pnpm pages:build` prints the size of each part, fails over 1,000,000,000
-bytes and warns over 850,000,000. The site is about 259 MB (247 MiB), nearly all of it Oremus, of which 147 MB
-is recordings. The current edition adds only its 0.2 MB inventory. Each older edition kept adds only its changed
+bytes and warns over 850,000,000. The site is about 276 MB (263 MiB), including 147 MB of recordings and a 15.7 MB
+homepage demo that loads on request. The current edition adds only its 0.2 MB inventory. Each older edition kept adds only its changed
 books: at most about 42 MB if every book changed.
 
 Pages also has a soft limit of about 100 GB of traffic a month. That is roughly 700 complete **Save all audio**

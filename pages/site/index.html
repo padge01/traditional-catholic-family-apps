@@ -32,6 +32,7 @@
 			<p class="line">Daily family prayer by the 1962 calendar</p>
 			<p class="actions">
 				<a class="button" href="/oremus/" aria-label="Open Oremus">Open</a>
+				<a class="link" id="watch" href="/assets/oremus-demo.mp4"><span aria-hidden="true">▶︎</span> <span>Watch demo</span></a>
 				<a class="link" href="/install/oremus/">Install on a phone or TV</a>
 			</p>
 		</section>
@@ -51,5 +52,39 @@
 		</p>
 		<p><a href="/privacy.html">Privacy</a> · <a href="/oremus/about/">Credits</a> · <a href="https://github.com/padge01/traditional-catholic-family-apps">Source code</a></p>
 	</footer>
+	<dialog id="demo" aria-label="Oremus demo" closedby="any">
+		<form method="dialog">
+			<a href="/assets/oremus-demo.mp4" download>Download MP4 (15.7 MB)</a>
+			<button autofocus>Close</button>
+		</form>
+		<video controls playsinline preload="none" width="1280" height="720" aria-label="Oremus, a traditional family companion" aria-describedby="description"></video>
+		<p class="visually-hidden" id="description">Illuminated paintings unfold into the 1962 calendar with a daily story and art for children. Gregorian chant plays as the family opens the music library and follows a guided Rosary, bead by bead. Bells call the family to the Angelus. Oremus is available on phone, computer and TV at TraditionAtHome.com.</p>
+	</dialog>
+	<script>
+		const watch = document.getElementById('watch')
+		const demo = document.getElementById('demo')
+		const video = demo.querySelector('video')
+		if (demo.showModal && video.canPlayType('video/mp4; codecs="avc1.64001f, mp4a.40.2"')) {
+			watch.setAttribute('aria-haspopup', 'dialog')
+			watch.addEventListener('click', event => {
+				if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return
+				event.preventDefault()
+				demo.showModal()
+				video.src = watch.href
+				video.play().catch(error => {
+					// Leave the native controls available if the browser requires another tap.
+					if (demo.open && error.name !== 'NotAllowedError' && error.name !== 'AbortError') {
+						location.assign(watch.href)
+					}
+				})
+			})
+			demo.addEventListener('close', () => {
+				if (demo.open) return
+				video.pause()
+				video.removeAttribute('src')
+				video.load()
+			})
+		}
+	</script>
 </body>
 </html>

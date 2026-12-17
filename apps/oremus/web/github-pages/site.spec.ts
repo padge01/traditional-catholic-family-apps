@@ -53,6 +53,43 @@ test('the front page lists Oremus with its install page, Storybook as coming soo
 	expect(errors).toEqual([]);
 });
 
+test('the demo loads only on request and releases the player on close', async ({ page, request }) => {
+	const errors = watchErrors(page);
+	const movie = '/assets/oremus-demo.mp4';
+	const requests: string[] = [];
+	page.on('request', req => {
+		if (new URL(req.url()).pathname === movie) requests.push(req.url());
+	});
+	await page.goto('');
+	const watch = page.getByRole('link', { name: 'Watch demo' });
+	await expect(watch).toHaveAttribute('href', movie);
+	expect(requests).toHaveLength(0);
+	const sample = await request.get(movie, { headers: { Range: 'bytes=0-31' } });
+	expect(sample.status()).toBe(206);
+	expect(sample.headers()['content-type']).toBe('video/mp4');
+	expect((await sample.body()).toString('ascii', 4, 8)).toBe('ftyp');
+
+	// Chromium builds without H.264 use the direct MP4 link.
+	if (await page.locator('video').evaluate((v: HTMLVideoElement) => v.canPlayType('video/mp4; codecs="avc1.64001f, mp4a.40.2"'))) {
+		await watch.click();
+		const dialog = page.getByRole('dialog', { name: 'Oremus demo' });
+		await expect(dialog).toBeVisible();
+		await expect(dialog.getByRole('link', { name: /Download MP4/ })).toHaveAttribute('href', movie);
+		const video = page.locator('video');
+		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0);
+		await video.evaluate((v: HTMLVideoElement) => { v.currentTime = 41; });
+		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(41);
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+		await expect(watch).toBeFocused();
+		await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused && v.networkState === v.NETWORK_EMPTY)).toBe(true);
+		await watch.click();
+		await dialog.getByRole('button', { name: 'Close' }).click();
+		await expect(dialog).toBeHidden();
+	}
+	expect(errors).toEqual([]);
+});
+
 test('every section opens at its own address, with or without the final slash, and a deep link opens its day', async ({ page }) => {
 	const errors = watchErrors(page);
 	await page.clock.setFixedTime('2026-12-10T12:00:00-08:00');

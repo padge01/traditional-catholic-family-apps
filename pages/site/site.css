@@ -150,7 +150,7 @@ section {
 	margin: 0;
 }
 
-/* Oremus first: its feast picture beside the name, and below it on a phone, Open and Install. */
+/* Oremus first, with the actions below the picture on a phone. */
 .featured {
 	display: grid;
 	grid-template-columns: auto 1fr;
@@ -205,6 +205,60 @@ section {
 .link {
 	font-family: 'Alagard', Georgia, serif;
 	font-size: 1.125rem;
+}
+
+#watch {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	min-height: 2.75rem;
+	text-decoration: none;
+}
+
+#watch [aria-hidden] {
+	font: 0.8rem/1 system-ui, sans-serif;
+	color: var(--rubric);
+}
+
+#watch span:last-child {
+	text-decoration: underline;
+}
+
+#demo {
+	width: min(80rem, 94vw, (100dvh - 6rem) * 16 / 9);
+	max-width: none;
+	padding: 0;
+	border: 1px solid var(--gold);
+	background: var(--card);
+	color: var(--ink);
+}
+
+#demo::backdrop {
+	background: rgb(0 0 0 / 0.76);
+}
+
+#demo form {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0.25rem 0.75rem;
+}
+
+#demo button {
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	padding: 0.5rem;
+	border: 0;
+	cursor: pointer;
+}
+
+#demo video {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 9;
+	background: black;
 }
 
 /* The other apps, side by side as they come. */
