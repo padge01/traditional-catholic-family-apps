@@ -64,7 +64,7 @@ test('one visit per Oremus load, even with deep links, prayer navigation and ins
 	await page.goto(site + '/oremus/?date=2026-12-05');
 	await expect.poll(() => events.length).toBe(1);
 	await page.getByRole('link', { name: 'Rosary', exact: true }).click();
-	await expect(page.getByRole('heading', { level: 1 })).toContainText('Mysteries');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('The opening prayers');
 	await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
 	await expect.poll(() => events.map(e => e.n)).toEqual(['pageview', 'Oremus web install']);
 	await page.goto(site + '/oremus/office/?date=2026-12-10&hour=compline#private', { referer: site + '/oremus/rosary/' });

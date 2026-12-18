@@ -2,6 +2,7 @@
 // rewrites, the 404 page for any other address.
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
+import { button, choose, openChant } from '../expo/controls';
 
 const GREGORIAN_CUES: typeof import('../../content/src/gregorian-rosary.json') = createRequire(import.meta.url)('../../content/src/gregorian-rosary.json');
 const OREMUS = '/oremus/';
@@ -104,7 +105,6 @@ test('the demo loads only on request and releases the player on close', async ({
 });
 
 const feast = (page: Page) => page.getByRole('heading', { level: 1 });
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 
 test('every section opens at its own address, with or without the final slash, and a deep link opens its day', async ({ page }) => {
 	test.slow();
@@ -199,14 +199,12 @@ test('the recordings play and seek from the site\'s one copy', async ({ page }) 
 		return recording && recording.duration > 0 && !recording.paused && recording.currentTime > 0.1 ? new URL(recording.currentSrc).pathname : '';
 	});
 	await page.goto('oremus/rosary?date=2026-12-11&set=joyful');
-	await button(page, 'Order and options').click();
-	await button(page, 'Gregorian Chant').click();
-	await button(page, 'Close').click();
+	await choose(page, 'Rosary recording', 'Gregorian Chant');
 	await button(page, 'Play Gregorian Chant').click();
 	await expect.poll(playing).toBe(`${OREMUS}media/sounds/rosary-gregorian.m4a`);
 	await page.evaluate(time => { (window as Recorded).recording!.currentTime = time; }, GREGORIAN_CUES.joyful.steps['m5:hm10'][0]! + 1);
-	await expect(page.getByText('Hail Mary 10 of 10', { exact: true })).toBeVisible();
-	await page.getByRole('button', { name: /^Sacred chant/ }).click();
+	await expect(page.getByText(/ Mystery · Hail Mary 10 of 10$/)).toBeVisible();
+	await openChant(page);
 	await page.getByRole('group', { name: 'Recordings' }).getByRole('button', { name: /Salve Regina/ }).first().click();
 	await expect.poll(playing).toMatch(new RegExp(`^${OREMUS}media/sounds/chant-[\\w-]+\\.m4a$`));
 	await button(page, 'Silence').click();

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { choose } from '../expo/controls';
 
 const noon = '2026-12-11T12:00:00-08:00';
 
@@ -28,7 +29,7 @@ test('a first visit saves both days and the prayer book, and they open without t
 		}
 		await page.goto(`/office?date=${date}&hour=matins`);
 		await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
-		await page.getByRole('button', { name: 'Compline', exact: true }).click();
+		await choose(page, 'Hour', 'Compline');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compline · Before bed');
 		await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
 	}

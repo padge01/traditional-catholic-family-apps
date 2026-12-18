@@ -1,11 +1,11 @@
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
 import { PUBLIC_CHANT } from '../../content/src/chant';
+import { button, choose, chooser, openChant } from '../expo/controls';
 
 const SUNG_CUES: typeof import('../../content/src/sung-rosary.json') = createRequire(import.meta.url)('../../content/src/sung-rosary.json');
 const GREGORIAN_CUES: typeof import('../../content/src/gregorian-rosary.json') = createRequire(import.meta.url)('../../content/src/gregorian-rosary.json');
 const noon = '2026-12-11T12:00:00-08:00';
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const feast = (page: Page) => page.getByRole('heading', { level: 1 });
 
 type Recorded = Window & { recording?: HTMLMediaElement };
@@ -45,9 +45,9 @@ test('a Rosary in progress keeps its day and its bead past midnight', async ({ p
 	await page.clock.setFixedTime('2026-12-12T00:01:00-08:00');
 	await resume(page);
 	await button(page, 'Next: Hail Mary 2 of 10').click();
-	await expect(page.getByText('Hail Mary 2 of 10', { exact: true })).toBeVisible();
+	await expect(page.getByText('First Sorrowful Mystery · Hail Mary 2 of 10')).toBeVisible();
 	await expect(page.getByRole('group', { name: 'The day' })).toContainText('St. Damasus');
-	await expect(feast(page)).toHaveText('The Sorrowful Mysteries');
+	await expect(feast(page)).toHaveText('The Agony in the Garden');
 });
 
 test('the final day never requests an unbuilt year', async ({ page }) => {
@@ -69,15 +69,15 @@ test('only the public recordings are offered, and none from a home folder', asyn
 	expect(await (await request.get('/rosary-audio.json')).json()).toBeNull();
 	expect((await request.get('/audio/audit-marker.mp3')).status()).toBe(404);
 	await page.goto('/rosary?date=2026-12-08');
-	await button(page, 'Order and options').click();
-	await expect(page.getByRole('group', { name: 'Rosary recording' }).getByRole('button')).toHaveText([/Silent/, /Verbum Gloriae|Gregorian Chant/, /Verbum Gloriae|Gregorian Chant/]);
+	await chooser(page, 'Rosary recording').click();
+	await expect(page.getByRole('option')).toHaveText([/Silent/, /Verbum Gloriae|Gregorian Chant/, /Verbum Gloriae|Gregorian Chant/]);
 	expect(home).toEqual([]);
 });
 
 test('every public chant plays and stops', async ({ page }) => {
 	await keepPlayer(page);
 	await page.goto('/');
-	await page.getByRole('button', { name: /^Sacred chant/ }).click();
+	await openChant(page);
 	const recordings = page.getByRole('group', { name: 'Recordings' });
 	expect(PUBLIC_CHANT.tracks).toHaveLength(17);
 	for (const track of PUBLIC_CHANT.tracks) {
@@ -100,9 +100,7 @@ test('the sung Latin Rosaries seek to the last decade and closing prayers', asyn
 	];
 	for (const { set, cues, voice, file } of rosaries) {
 		await page.goto(`/rosary?date=2026-12-11&set=${set}`);
-		await button(page, 'Order and options').click();
-		await button(page, voice).click();
-		await button(page, 'Close').click();
+		await choose(page, 'Rosary recording', voice);
 		await button(page, `Play ${voice}`).click();
 		await expect.poll(async () => {
 			const now = await player(page);
@@ -112,9 +110,9 @@ test('the sung Latin Rosaries seek to the last decade and closing prayers', asyn
 		expect(now.src).toBe(`/media/sounds/${file}.m4a`);
 		expect(now.duration).toBeCloseTo(cues.duration, 0);
 		await seek(page, cues.steps['m5:hm10'][0]! + 1);
-		await expect(page.getByText('Hail Mary 10 of 10', { exact: true })).toBeVisible();
+		await expect(page.getByText(/ Mystery · Hail Mary 10 of 10$/)).toBeVisible();
 		await seek(page, cues.steps['c:prayer'][0]! + 1);
-		await expect(page.getByText('Hail Holy Queen', { exact: true })).toBeVisible();
+		await expect(feast(page)).toHaveText('Hail Holy Queen');
 		await button(page, `Pause ${voice}`).click();
 	}
 });
@@ -126,5 +124,5 @@ test('a failed optional reading leaves the story and navigation usable', async (
 	await button(page, 'Gospel').click();
 	await expect(page.locator('#main')).toContainText('No Gospel is available');
 	await page.getByRole('link', { name: 'Rosary', exact: true }).click();
-	await expect(feast(page)).toHaveText('The Sorrowful Mysteries');
+	await expect(feast(page)).toHaveText('The opening prayers');
 });
