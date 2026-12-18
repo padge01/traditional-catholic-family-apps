@@ -238,6 +238,9 @@ importers:
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4))
+      workbox-build:
+        specifier: 7.4.1
+        version: 7.4.1(@types/babel__core@7.20.5)
       workbox-window:
         specifier: ^7.4.1
         version: 7.4.1

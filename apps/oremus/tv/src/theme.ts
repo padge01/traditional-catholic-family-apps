@@ -15,6 +15,16 @@ export const LITURGICAL_SWATCH: Record<Day['color'], { bg: string; ink: string; 
 /** The browser preview's frame around the TV stage: always dark, whatever pages are open on the TV. */
 export { default as PREVIEW_FRAME } from './preview-frame.json';
 
+/**
+ * The paper of day and evening pages (global.css --background). On the web it also colours the phone's status bar and,
+ * once on a home screen, the app's opening screen, so the page head and the site's manifest both read paper.json.
+ */
+export { default as PAPER } from './paper.json';
+
+/** Where the day or evening choice is kept. The website kept it under `theme`; its choice carries over. */
+export const THEME_KEY = 'oremus.theme';
+export const WEBSITE_THEME_KEY = 'theme';
+
 export const FONTS = {
 	heading: 'Jacquard',
 	sans: 'Alagard'

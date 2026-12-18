@@ -2,10 +2,11 @@ import type { PrayerLanguage } from '@oremus/content/prayers';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useColorScheme } from 'nativewind';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
+import { PAPER, THEME_KEY as THEME, WEBSITE_THEME_KEY } from '../theme';
 import { TextClassContext } from './ui/text';
 
 const FONT = 'oremus.readingFont';
-const THEME = 'oremus.theme';
 const Preferences = createContext<{
 	prayerLanguage: PrayerLanguage;
 	setPrayerLanguage: (lang: PrayerLanguage) => void;
@@ -28,15 +29,19 @@ export function ReadingPreferences({ children }: { children: ReactNode }) {
 	const [literata, setLiterata] = useState<boolean | null>(null);
 	useEffect(() => {
 		let active = true;
-		Promise.all([AsyncStorage.getItem(FONT), AsyncStorage.getItem(THEME)]).then(([font, theme]) => {
+		const theme = AsyncStorage.getItem(THEME).then(async (kept) => kept ?? (Platform.OS === 'web' ? await AsyncStorage.getItem(WEBSITE_THEME_KEY) : null));
+		Promise.all([AsyncStorage.getItem(FONT), theme]).then(([font, theme]) => {
 			if (!active) return;
 			if (theme === 'dark' || theme === 'light') setColorScheme(theme);
 			setLiterata(font === 'Literata');
 		}).catch(() => { if (active) setLiterata(false); });
 		return () => { active = false; };
 	}, []);
-	if (literata === null) return null;
 	const dark = colorScheme === 'dark';
+	useEffect(() => {
+		if (Platform.OS === 'web') document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? PAPER.evening : PAPER.day);
+	}, [dark]);
+	if (literata === null) return null;
 	function toggleTheme() {
 		const next = dark ? 'light' : 'dark';
 		setColorScheme(next);

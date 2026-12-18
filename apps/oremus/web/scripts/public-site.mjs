@@ -8,6 +8,7 @@ import { basePath } from '../base-path.ts';
 
 const web = resolve(import.meta.dirname, '..');
 const expo = process.argv[2] === 'stage-expo';
+const expoSite = join(web, '../tv/dist/preview-web');
 const stage = join(web, expo ? '../tv/dist/preview-assets' : '.release-public');
 const client = join(web, 'build/client');
 const SECTIONS = ['rosary', 'mass', 'office', 'prayers', 'calendar', 'about', 'jesse-tree'];
@@ -23,6 +24,7 @@ function assertPublic(root, built) {
 		if (/^media\/((day|jesse-tree|prayers|rosary)\/)?[\w-]+\.jpg$/.test(path)) continue;
 		if (initialFiles.has(path) || /^(content\/(pictures|stories|calendar\/\d{4}|(missal|office|full-mass)\/[\w-]+)\.json|licenses\/(Alagard|Divinum-Officium|Jacquard24|Oremus)\.txt)$/.test(path)) continue;
 		if (built && /^(assets\/[\w.-]+\.(js|css|png|ttf)|sw\.js|workbox-[\w-]+\.js|manifest\.webmanifest|__spa-fallback\.html|((rosary|mass|office|prayers|calendar|about|jesse-tree)\/)?index\.html)$/.test(path)) continue;
+		if (built === 'expo' && (/^(_expo\/static\/(js\/web\/[\w-]+\.js|css\/[\w-]+\.css)|assets\/[\w./@+-]+\.(png|ttf)|(index|rosary|mass|office|prayers|calendar|about|jesse-tree|\+not-found)\.html|_expo\/\.routes\.json|rosary-audio\.json|licenses\/Literata\.txt)$/.test(path))) continue;
 		throw new Error(`Unexpected public file: ${path}`);
 	}
 	checkChant(root);
@@ -46,6 +48,82 @@ function placePages() {
 	rmSync(join(client, base.split('/')[1]), { recursive: true });
 }
 
+/**
+ * The Expo web export becomes the website: the app's manifest for a phone's home screen, and a worker that keeps the
+ * app, the calendar and the prayer book, and the days and pictures already opened, for prayer without the network.
+ * The recordings are never cached or touched by the worker: the browser streams them itself, with the range requests
+ * a long recording needs.
+ */
+async function finishExpo() {
+	const { generateSW } = await import('workbox-build');
+	const base = basePath();
+	const at = base.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+	const PAPER = JSON.parse(readFileSync(join(web, '../tv/src/paper.json'), 'utf8'));
+	rmSync(join(expoSite, '_sitemap.html'), { force: true });
+	writeFileSync(join(expoSite, 'manifest.webmanifest'), JSON.stringify({
+		name: 'Oremus',
+		short_name: 'Oremus',
+		description: 'Traditional Catholic family prayer for each day of the 1962 calendar.',
+		start_url: base,
+		scope: base,
+		display: 'standalone',
+		orientation: 'any',
+		theme_color: PAPER.day,
+		background_color: PAPER.day,
+		icons: [
+			{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+			{ src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+			{ src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }
+		]
+	}, null, '\t'));
+	const { count, size, warnings } = await generateSW({
+		swDest: join(expoSite, 'sw.js'),
+		globDirectory: expoSite,
+		globPatterns: ['**/*.{js,css,html,ttf,woff2,png,svg,ico,webmanifest}', 'content/calendar/*.json', 'content/*.json', 'licenses/*.txt'],
+		// The router's own development pictures, and the worker itself.
+		globIgnores: ['media/**', 'audio/**', 'assets/___node_modules/**/expo-router/**', 'sw.js', 'workbox-*.js'],
+		modifyURLPrefix: { '': base },
+		maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+		sourcemap: false,
+		clientsClaim: true,
+		skipWaiting: false,
+		// Every page reads its day from the address (?date=…), so one saved page serves them all.
+		ignoreURLParametersMatching: [/.*/],
+		directoryIndex: 'index.html',
+		navigateFallback: `${base}+not-found.html`,
+		navigateFallbackDenylist: [new RegExp(`^${at}(?:media|content|audio|assets|_expo|initials|licenses)/`), /\.[\w-]+$/],
+		// Workbox copies these patterns into the worker, so they are expressions rather than functions that would close
+		// over the base. It tests them against the whole address, and unanchored they match only this site's own.
+		runtimeCaching: [
+			{
+				urlPattern: new RegExp(`${at}content/(?:office|full-mass)/`),
+				handler: 'NetworkFirst',
+				options: { cacheName: 'oremus-books', networkTimeoutSeconds: 4, cacheableResponse: { statuses: [200] } }
+			},
+			{
+				urlPattern: new RegExp(`${at}content/missal/`),
+				handler: 'NetworkFirst',
+				options: { cacheName: 'oremus-missal', networkTimeoutSeconds: 4, cacheableResponse: { statuses: [200] } }
+			},
+			{
+				urlPattern: new RegExp(`${at}(?:chant|rosary-audio)\\.json$`),
+				handler: 'NetworkFirst',
+				options: { cacheName: 'oremus-content', networkTimeoutSeconds: 4, expiration: { maxEntries: 400 } }
+			},
+			{
+				// The day's pictures and the paintings (never the recordings).
+				urlPattern: new RegExp(`${at}media/.+\\.(?:jpe?g|png|webp|avif)$`, 'i'),
+				handler: 'StaleWhileRevalidate',
+				options: { cacheName: 'oremus-pictures', expiration: { maxEntries: 400, maxAgeSeconds: 60 * 60 * 24 * 60 } }
+			}
+		]
+	});
+	for (const warning of warnings) console.warn(warning);
+	console.log(`The worker keeps ${count} files (${(size / 1024 ** 2).toFixed(1)} MiB) for use without the network.`);
+	assertPublic(expoSite, 'expo');
+	for (const name of ['index.html', ...SECTIONS.map(section => `${section}.html`), '+not-found.html', 'sw.js', 'manifest.webmanifest', ...icons]) readFileSync(join(expoSite, name));
+}
+
 if (process.argv[2] === 'stage' || expo) {
 	basePath();
 	rmSync(stage, { recursive: true, force: true });
@@ -65,4 +143,6 @@ if (process.argv[2] === 'stage' || expo) {
 	if (process.argv[2] === 'finish') placePages();
 	assertPublic(client, true);
 	for (const name of ['index.html', ...SECTIONS.map(section => `${section}/index.html`), '__spa-fallback.html', 'sw.js', 'manifest.webmanifest', ...icons]) readFileSync(join(client, name));
-} else throw new Error('Expected stage, stage-expo, finish or verify');
+} else if (process.argv[2] === 'finish-expo') {
+	await finishExpo();
+} else throw new Error('Expected stage, stage-expo, finish, finish-expo or verify');

@@ -5,10 +5,20 @@ import { setAudioModeAsync } from 'expo-audio';
 import { useFonts } from 'expo-font';
 import { PortalHost } from '@rn-primitives/portal';
 import { ChantProvider } from '../components/ChantContext';
-import { Slot } from 'expo-router';
+import { Slot, useGlobalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { initializeDelivery } from '../lib/bundled-assets';
 import { ReadingPreferences } from '../components/ReadingPreferences';
+import { todayIso, validIso } from '../content';
+import { useOffline } from '../lib/offline';
+import { openDate } from '../local-day';
+
+/** On the website: keeps today, tomorrow and the open day for use without the network. */
+function Offline() {
+	const { date } = useGlobalSearchParams<{ date?: string }>();
+	useOffline(openDate(validIso(date), todayIso()));
+	return null;
+}
 
 export default function Layout() {
 	const [client] = useState(() => new QueryClient());
@@ -29,6 +39,7 @@ export default function Layout() {
 			<ReadingPreferences>
 				<ChantProvider responsive>
 					<Slot />
+					<Offline />
 					<PortalHost />
 				</ChantProvider>
 			</ReadingPreferences>

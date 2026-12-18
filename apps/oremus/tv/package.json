@@ -14,7 +14,7 @@
     "stage-assets:public": "node scripts/stage-native-assets.mjs --public",
     "check-assets:public": "node scripts/stage-native-assets.mjs --check-public",
     "stage-assets:home": "node scripts/stage-native-assets.mjs --home",
-    "export:preview": "node ../web/scripts/public-site.mjs stage-expo && EXPO_TV=0 EXPO_PUBLIC_FOLDER=dist/preview-assets expo export --platform web --output-dir dist/preview-web",
+    "export:preview": "node ../web/scripts/public-site.mjs stage-expo && EXPO_TV=0 EXPO_PUBLIC_FOLDER=dist/preview-assets expo export --platform web --output-dir dist/preview-web && node ../web/scripts/public-site.mjs finish-expo",
     "today": "node scripts/link-content.mjs && EXPO_TV=0 BROWSER=none expo start --port 5295",
     "dev": "node scripts/link-content.mjs && EXPO_TV=1 BROWSER=none expo start --port 5291",
     "start": "node scripts/link-content.mjs && expo start",
