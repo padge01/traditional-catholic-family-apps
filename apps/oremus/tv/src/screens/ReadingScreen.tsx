@@ -18,7 +18,7 @@ import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { ToggleGroup, type ToggleOption } from '../components/ui/toggle-group';
 import { dayMediaUri, FIRST_ISO, formatLongDate, LAST_ISO, shiftIso } from '../content';
-import { massQuery, officeQuery, readingDayQuery, type MassView } from '../data';
+import { massQuery, officeQuery, readingDayQuery, retryOffice, type MassView } from '../data';
 import { subscribeBack } from '../lib/remote';
 import { massForm, readingPages, samePart, turnPage, type ReadingLanguage, type ReadingPosition } from '../reading';
 
@@ -64,6 +64,12 @@ export function ReadingScreen({ date, onChangeDate, onBack, preview, ...header }
 	const propers = useQuery({ ...massQuery(date, 'propers', massId), enabled: !isOffice && !!massId });
 	const office = useQuery({ ...officeQuery(client, date, hour.id), enabled: isOffice && reading.isSuccess });
 	const loading = reading.isPending || (reading.isSuccess && (isOffice ? office.isPending : !!massId && (full.isPending || propers.isPending)));
+	const failed = reading.isError || (isOffice ? office.isError : full.isError || propers.isError);
+	function retry() {
+		if (reading.isError) void reading.refetch();
+		else if (isOffice) retryOffice(client, office.refetch);
+		else for (const query of [full, propers]) if (query.isError) void query.refetch();
+	}
 	// undefined while loading, null when the day itself could not be read.
 	const book = useMemo<BookData | null | undefined>(() => {
 		if (loading) return undefined;
@@ -183,6 +189,13 @@ export function ReadingScreen({ date, onChangeDate, onBack, preview, ...header }
 							<View className="min-h-0 flex-1" accessibilityLanguage={language}>
 								{current?.pages[page] ? (
 									<MissalBlock lines={current.pages[page]} withInitial={page === 0} />
+								) : book !== undefined && !current && failed ? (
+									<View className="items-start gap-4">
+										<Text className="text-[21px] leading-[31px] text-muted-foreground">
+											{isOffice ? 'This hour could not be loaded.' : 'This Mass could not be loaded.'}
+										</Text>
+										<Button variant="outline" label="Try again" onPress={retry} />
+									</View>
 								) : book !== undefined && (
 									<Text className="text-[21px] leading-[31px] text-muted-foreground">
 										{current ? `No ${language === 'la' ? 'Latin' : 'English'} text for this ${unit}.` : isOffice ? 'No text for this hour. Choose another hour or day.' : 'No Mass text for this date. Choose another day.'}

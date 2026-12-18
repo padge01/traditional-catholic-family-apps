@@ -22,3 +22,20 @@ test('the Rosary waits for the open day, so its mysteries always match it', asyn
 	await page.goto('/rosary?date=2026-12-18');
 	await expect(page.getByText('The Sorrowful Mysteries', { exact: true })).toBeVisible({ timeout: 25000 });
 });
+
+test('a Mass or Office hour that cannot load offers Try again, and recovers', async ({ page }) => {
+	let fail = true;
+	await page.route(/\/content\/(missal|office|full-mass)\//, route => (fail ? route.abort() : route.continue()));
+	await page.goto('/mass?date=2026-12-17');
+	await expect(page.getByText('This Mass could not be loaded.')).toBeVisible({ timeout: 25000 });
+	fail = false;
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.getByText(/^Part 1 of \d+ · Page 1 of \d+$/)).toBeVisible({ timeout: 15000 });
+
+	fail = true;
+	await page.goto('/office?date=2026-12-17&hour=compline');
+	await expect(page.getByText('This hour could not be loaded.')).toBeVisible({ timeout: 25000 });
+	fail = false;
+	await page.getByRole('button', { name: 'Try again' }).click();
+	await expect(page.getByText(/^Section 1 of \d+ · Page 1 of \d+$/)).toBeVisible({ timeout: 15000 });
+});
