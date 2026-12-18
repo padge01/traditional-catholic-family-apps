@@ -1,12 +1,13 @@
 import { useScreenFocus } from '../components/ChantContext';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
 import { jesseDayForDate } from '@oremus/content/jesse-tree';
 import { COLORS, RANKS, feastName, mysteriesFor, plain, seasonLabel } from '@oremus/content/liturgy';
-import { collectOf, gospelOf } from '@oremus/content/readings';
-import type { Day, Mass, Picture } from '@oremus/content/schema';
 import { DropCapText } from '../components/DropCapText';
+import { TVStatus } from '../components/TVStatus';
+import { todayQuery } from '../data';
 import { Frame } from '../components/Frame';
 import { MissalBlock } from '../components/MissalBlock';
 import { PaperBackground } from '../components/Paper';
@@ -22,10 +23,6 @@ import {
 	LAST_ISO,
 	dayMediaUri,
 	formatLongDate,
-	loadDay,
-	loadMass,
-	loadPicture,
-	loadStory,
 	shiftIso
 } from '../content';
 import { subscribeBack } from '../lib/remote';
@@ -59,34 +56,16 @@ export function TodayScreen({
 	onToggleMode
 }: TodayScreenProps) {
 	const isScreenFocused = useScreenFocus();
-	const [day, setDay] = useState<Day | null>(null);
-	const [nextDay, setNextDay] = useState<Day | null>(null);
-	const [art, setArt] = useState<Picture | null>(null);
-	const [story, setStory] = useState<string | null>(null);
-	const [mass, setMass] = useState<Mass | null>(null);
+	const { data, isError, refetch } = useQuery({ ...todayQuery(requestedDate), placeholderData: keepPreviousData });
 	const [tab, setTab] = useState<'story' | 'gospel'>('story');
 	const [gospelPage, setGospelPage] = useState(0);
 	const [artOpen, setArtOpen] = useState(false);
 
+	// A new day opens on its story, from the first page.
 	useEffect(() => {
-		let cancelled = false;
 		setTab('story');
 		setGospelPage(0);
 		setArtOpen(false);
-		(async () => {
-			const [d, nxt] = await Promise.all([loadDay(requestedDate), loadDay(shiftIso(requestedDate, 1))]);
-			if (cancelled || !d) return;
-			const [pic, tale, m] = await Promise.all([loadPicture(d.picture), loadStory(d), loadMass(d.mass)]);
-			if (cancelled) return;
-			setDay(d);
-			setNextDay(nxt ?? null);
-			setArt(pic ?? null);
-			setStory(tale ?? null);
-			setMass(m ?? null);
-		})();
-		return () => {
-			cancelled = true;
-		};
 	}, [requestedDate]);
 
 	useEffect(() => {
@@ -101,19 +80,15 @@ export function TodayScreen({
 		});
 	}, [isScreenFocused, artOpen, tab]);
 
-	if (!day) {
-		return (
-			<PaperBackground className="items-center justify-center">
-				<Text className="font-heading text-[34px] text-muted-foreground">Oremus…</Text>
-			</PaperBackground>
-		);
+	// While another day loads, the one on screen stays; if it cannot load, say so rather than keep the old day.
+	if (!data || (isError && data.day.date !== requestedDate)) {
+		return <TVStatus failed={isError} onRetry={() => void refetch()} />;
 	}
+	const { day, art, story, next: nextDay, gospel, collect } = data;
 
 	const date = day.date;
 	const mysteries = mysteriesFor(date, day.season);
 	const season = seasonLabel(day);
-	const gospel = mass ? gospelOf(mass) : undefined;
-	const collect = mass ? collectOf(mass) : undefined;
 	const gospelPages = gospel ? paginateMissalLines(gospel.lines, 500) : [];
 	const clampedGospelPage = Math.min(gospelPage, Math.max(0, gospelPages.length - 1));
 

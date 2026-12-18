@@ -46,7 +46,11 @@ export function loadRosaryAudioCatalog(): Promise<RosaryAudioCatalog | null> {
 	if (!catalogPromise) {
 		catalogPromise = readBundledJson(rosaryCatalogPath)
 			.then((raw) => (raw ? v.parse(RosaryAudioCatalogSchema, raw) : null))
-			.catch(() => null)
+			.catch(() => {
+				// Offer the public voices for now and read the home's own again next time.
+				catalogPromise = undefined;
+				return null;
+			})
 			.then((local) => ({
 				default: local?.default,
 				// A home's own voices first; one that repeats a public recording is left for the public copy.
@@ -67,7 +71,10 @@ export function loadVoiceCues(voiceId: string): Promise<VoiceCues | null> {
 	if (!cached) {
 		cached = readBundledJson(`audio/cues/${encodeURIComponent(voiceId)}.json`)
 			.then((raw) => (raw ? v.parse(VoiceCuesSchema, raw) : null))
-			.catch(() => null);
+			.catch(() => {
+				cuesCache.delete(voiceId);
+				return null;
+			});
 		cuesCache.set(voiceId, cached);
 	}
 	return cached;

@@ -15,7 +15,8 @@ import { ReadingDialog } from '../components/ReadingDialog';
 import { ReadingHeader } from '../components/ReadingHeader';
 import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
 import { Text } from '../components/ui/text';
-import { formatLongDate, loadMonth, todayIso, validIso } from '../content';
+import { formatLongDate, todayIso, validIso } from '../content';
+import { monthQuery } from '../data';
 import { cn } from '../lib/utils';
 import { openDate, watchLocalDay } from '../local-day';
 import { LITURGICAL_SWATCH } from '../theme';
@@ -135,7 +136,7 @@ export default function Calendar() {
 	const month = params.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month) ? clampMonth(monthOf(params.month)) : monthOf(date);
 	const current = sameMonth(month, monthOf(today));
 	const { data, isError, refetch } = useQuery({
-		queryKey: ['month', month.year, month.month], queryFn: () => loadMonth(month.year, month.month), staleTime: Infinity, retry: 1
+		...monthQuery(month.year, month.month)
 	});
 
 	function show(next: YearMonth) {

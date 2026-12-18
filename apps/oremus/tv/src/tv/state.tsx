@@ -15,7 +15,11 @@ export interface TVState {
 	toggleMode: () => void;
 	dayColor: Day['color'];
 	daySeason: string;
-	rosary: { set: RosarySetId; month: number; easter: boolean };
+	/** The open day's mysteries, month and Eastertide; undefined until that day has loaded. */
+	rosary: { set: RosarySetId; month: number; easter: boolean } | undefined;
+	/** The open day could not be loaded; `retryDay` tries again. */
+	dayFailed: boolean;
+	retryDay: () => void;
 }
 
 export const TVStateContext = createContext<TVState | null>(null);

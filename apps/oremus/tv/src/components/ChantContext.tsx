@@ -41,9 +41,13 @@ let catalogPromise: Promise<ChantTrack[]> | undefined;
 
 function loadChantTracks(): Promise<ChantTrack[]> {
 	if (!catalogPromise) {
+		// A failed read offers the public recordings for now and is read again next time, never kept as empty.
 		catalogPromise = readBundledJson('chant.json')
 			.then((raw) => (raw ? v.parse(ChantCatalogSchema, raw).tracks : []))
-			.catch(() => []);
+			.catch(() => {
+				catalogPromise = undefined;
+				return PUBLIC_CHANT.tracks;
+			});
 	}
 	return catalogPromise;
 }

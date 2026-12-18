@@ -1,5 +1,6 @@
 import { useScreenFocus } from '../components/ChantContext';
-import { type ReactNode, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import {
 	DefaultFocus,
@@ -27,7 +28,8 @@ import { TVHeader, type TVSection } from '../components/TVHeader';
 import { Button } from '../components/ui/button';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
-import { formatLongDate, loadMonth, validIso } from '../content';
+import { formatLongDate, validIso } from '../content';
+import { monthQuery } from '../data';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
 import { LITURGICAL_SWATCH, type Mode } from '../theme';
@@ -241,23 +243,10 @@ export function CalendarScreen({ date, today, onOpenDay, onBack, dayColor, onNav
 	const [initialFocusIso] = useState(() => focusIsoFor(monthOf(date), date));
 	const [shown, setShown] = useState<YearMonth>(() => monthOf(date));
 	const [focusedIso, setFocusedIso] = useState(initialFocusIso);
-	const [days, setDays] = useState<Map<string, Day>>(() => new Map());
 	const [ribbonColor, setRibbonColor] = useState<Day['color'] | null>(null);
 
-	useEffect(() => {
-		let cancelled = false;
-		loadMonth(shown.year, shown.month).then((list) => {
-			if (cancelled) return;
-			setDays((prev) => {
-				const next = new Map(prev);
-				for (const d of list) next.set(d.date, d);
-				return next;
-			});
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, [shown]);
+	const month = useQuery(monthQuery(shown.year, shown.month));
+	const days = useMemo(() => new Map((month.data ?? []).map((d) => [d.date, d])), [month.data]);
 
 	const focusedDay = days.get(focusedIso);
 
@@ -323,6 +312,9 @@ export function CalendarScreen({ date, today, onOpenDay, onBack, dayColor, onNav
 										</Button>
 										{showThisMonth ? (
 											<Button variant="outline" size="sm" label="This month" onPress={() => goToMonth(thisMonth)} />
+										) : null}
+										{month.isError ? (
+											<Button variant="outline" size="sm" label="Try again" accessibilityLabel="This month could not be loaded. Try again" onPress={() => void month.refetch()} />
 										) : null}
 									</View>
 								</SpatialNavigationView>

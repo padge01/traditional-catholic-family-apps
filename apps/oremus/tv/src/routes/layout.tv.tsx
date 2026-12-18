@@ -1,6 +1,7 @@
 import '../../global.css';
 
 import { PortalHost } from '@rn-primitives/portal';
+import { keepPreviousData, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
@@ -8,12 +9,12 @@ import { colorScheme } from 'nativewind';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, View, useWindowDimensions } from 'react-native';
 import { mysteriesFor } from '@oremus/content/liturgy';
-import type { Day } from '@oremus/content/schema';
 import { ChantProvider } from '../components/ChantContext';
 import { ChantDialog } from '../components/ChantDialog';
 import { StagePortalContext } from '../components/ui/dialog';
 import { Text } from '../components/ui/text';
-import { eastertide, loadDay, todayIso, validIso } from '../content';
+import { eastertide, todayIso, validIso } from '../content';
+import { dayQuery } from '../data';
 import { initializeDelivery } from '../lib/bundled-assets';
 import { configureTVRemote, emitRemoteAction, type RemoteAction } from '../lib/remote';
 import { cn } from '../lib/utils';
@@ -30,6 +31,15 @@ const TV_WIDTH = 1280;
 const TV_HEIGHT = 720;
 
 export default function TVLayout() {
+	const [client] = useState(() => new QueryClient());
+	return (
+		<QueryClientProvider client={client}>
+			<TVShell />
+		</QueryClientProvider>
+	);
+}
+
+function TVShell() {
 	const [fontsLoaded, fontError] = useFonts({
 		[FONTS.heading]: require('../../assets/Jacquard24.ttf'),
 		[FONTS.sans]: require('../../assets/AlagardLectern.ttf')
@@ -47,15 +57,26 @@ export default function TVLayout() {
 	const [selectedDate, setSelectedDate] = useState(() => validIso(opening.date));
 	const date = openDate(selectedDate, today);
 	useEffect(() => watchLocalDay(route, setToday), [route]);
-	// The open day's liturgical colour and season, for screens that do not load the day themselves.
-	const [dayColor, setDayColor] = useState<Day['color']>('albus');
-	const [daySeason, setDaySeason] = useState<string>('tempus');
 	const [stageEl, setStageEl] = useState<HTMLElement | null>(null);
-	const [rosary, setRosary] = useState<TVState['rosary']>({
-		set: 'sorrowful',
-		month: Number(date.slice(5, 7)),
-		easter: false
-	});
+
+	// The open day, for screens that do not load it themselves. Its colour and season stay on screen while the next
+	// day loads, so the ribbon never blinks; the Rosary waits for the open day itself, so its mysteries always match.
+	const dayInfo = useQuery({ ...dayQuery(date), enabled: deliveryReady, placeholderData: keepPreviousData });
+	const shown = dayInfo.data;
+	const current = shown?.date === date ? shown : undefined;
+	const rosary = useMemo<TVState['rosary']>(
+		() =>
+			current && {
+				set: mysteriesFor(date, current.season).id,
+				month: Number(date.slice(5, 7)),
+				easter: eastertide(current.season, current.feast)
+			},
+		[current, date]
+	);
+	const dayColor = shown?.color ?? 'albus';
+	const daySeason = shown?.season ?? 'tempus';
+	const dayFailed = dayInfo.isError && !current;
+	const retryDay = dayInfo.refetch;
 
 	// Sync Evening / Day pages with NativeWind on native TV and documentElement on web preview.
 	useEffect(() => {
@@ -69,24 +90,6 @@ export default function TVLayout() {
 		document.documentElement.classList.toggle('dark', mode === 'dark');
 	}, [mode]);
 
-	useEffect(() => {
-		if (!deliveryReady) return;
-		let cancelled = false;
-		loadDay(date).then((d) => {
-			if (cancelled || !d) return;
-			setDayColor(d.color);
-			setDaySeason(d.season);
-			setRosary({
-				set: mysteriesFor(date, d.season).id,
-				month: Number(date.slice(5, 7)),
-				easter: eastertide(d.season, d.feast)
-			});
-		});
-		return () => {
-			cancelled = true;
-		};
-	}, [date, deliveryReady]);
-
 	const state = useMemo<TVState>(
 		() => ({
 			date,
@@ -97,9 +100,11 @@ export default function TVLayout() {
 			toggleMode: () => setMode((m) => (m === 'dark' ? 'light' : 'dark')),
 			dayColor,
 			daySeason,
-			rosary
+			rosary,
+			dayFailed,
+			retryDay: () => void retryDay()
 		}),
-		[date, today, selectedDate, mode, dayColor, daySeason, rosary]
+		[date, today, selectedDate, mode, dayColor, daySeason, rosary, dayFailed, retryDay]
 	);
 
 	const { width: winW, height: winH } = useWindowDimensions();

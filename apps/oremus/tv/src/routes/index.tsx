@@ -1,6 +1,5 @@
 import { JESSE_TREE, jesseDayForDate } from '@oremus/content/jesse-tree';
 import { COLORS, mysteriesFor, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
-import { collectOf, gospelOf } from '@oremus/content/readings';
 import type { Picture } from '@oremus/content/schema';
 import * as Dialog from '@rn-primitives/dialog';
 import { useQuery } from '@tanstack/react-query';
@@ -20,19 +19,13 @@ import { ReadingText, useReadingPreferences } from '../components/ReadingPrefere
 import { TodaySections } from '../components/TodaySections';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
-import { FIRST_ISO, LAST_ISO, dayMediaUri, formatLongDate, loadDay, loadMass, loadPicture, loadStory, shiftIso, todayIso, validIso } from '../content';
+import { FIRST_ISO, LAST_ISO, dayMediaUri, formatLongDate, shiftIso, todayIso, validIso } from '../content';
+import { todayQuery, type TodayPage } from '../data';
 import { cn } from '../lib/utils';
 import { openDate, watchLocalDay } from '../local-day';
 import { LITURGICAL_SWATCH } from '../theme';
 
-async function readDay(date: string) {
-	const day = await loadDay(date);
-	if (!day) throw new Error('Day unavailable');
-	const [art, story, mass] = await Promise.all([loadPicture(day.picture), loadStory(day), loadMass(day.mass)]);
-	return { day, art, story, gospel: mass && gospelOf(mass), collect: mass && collectOf(mass) };
-}
-
-type Page = Awaited<ReturnType<typeof readDay>>;
+type Page = TodayPage;
 
 function Painting({ art, wide }: { art: Picture; wide: boolean }) {
 	const { width, height } = useWindowDimensions();
@@ -145,9 +138,7 @@ export default function Today() {
 	const [today, setToday] = useState(todayIso);
 	useEffect(() => watchLocalDay('Today', setToday), []);
 	const date = openDate(pinned, today);
-	const { data, isError, refetch } = useQuery({
-		queryKey: ['day', date], queryFn: () => readDay(date), staleTime: Infinity, retry: 1
-	});
+	const { data, isError, refetch } = useQuery(todayQuery(date));
 	return (
 		<PaperBackground>
 			<SafeAreaView className="flex-1">
