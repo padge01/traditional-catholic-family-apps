@@ -28,16 +28,17 @@ export function DropCapText({
 		return (
 			<View className="overflow-hidden">
 				<Text className={cn('text-[22px] leading-[33px] text-foreground', className)}>
-					<span style={{ float: 'left', display: 'inline-flex', margin: '5px 12px 2px 0' }}>
-						<span aria-hidden="true">{initial.prefix}</span>
+					<span aria-hidden="true" style={{ float: 'left', display: 'inline-flex', margin: '5px 12px 2px 0', userSelect: 'none' }}>
+						{initial.prefix}
 						<img
 							src={uri}
-							alt={initial.original}
+							alt=""
 							width={size}
 							height={size}
 							style={{ imageRendering: 'pixelated' }}
 						/>
 					</span>
+					<span className="sr-only">{initial.original}</span>
 					{initial.rest}
 				</Text>
 			</View>

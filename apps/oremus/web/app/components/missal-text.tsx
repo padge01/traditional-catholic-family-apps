@@ -24,7 +24,7 @@ export function Initial({ text }: { text: string }) {
 	if (!initial) return <Rich text={text} />;
 	return (
 		<>
-			<span aria-hidden="true" className="float-left mt-1.5 mr-3 inline-flex items-start">
+			<span aria-hidden="true" className="float-left mt-1.5 mr-3 inline-flex items-start select-none">
 				{initial.prefix}
 				<img src={`${import.meta.env.BASE_URL}${initial.path}`} alt="" width={60} height={60} className="size-[60px] [image-rendering:pixelated]" />
 			</span>
