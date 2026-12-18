@@ -1,3 +1,4 @@
+import { initialFiles } from '@oremus/content/initials';
 import { cpSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { checkBooks } from '@oremus/content/check-books';
@@ -19,7 +20,7 @@ function assertPublic(root, built) {
 		if (!entry.isFile()) throw new Error(`Unexpected public entry: ${path}`);
 		if (icons.includes(path) || path === 'chant.json' || isPublicSound(path)) continue;
 		if (/^media\/((day|jesse-tree|prayers|rosary)\/)?[\w-]+\.jpg$/.test(path)) continue;
-		if (/^(initials\/[A-Z]\.png|content\/(pictures|stories|calendar\/\d{4}|(missal|office|full-mass)\/[\w-]+)\.json|licenses\/(Alagard|Divinum-Officium|Jacquard24|Oremus)\.txt)$/.test(path)) continue;
+		if (initialFiles.has(path) || /^(content\/(pictures|stories|calendar\/\d{4}|(missal|office|full-mass)\/[\w-]+)\.json|licenses\/(Alagard|Divinum-Officium|Jacquard24|Oremus)\.txt)$/.test(path)) continue;
 		if (built && /^(assets\/[\w.-]+\.(js|css|png|ttf)|sw\.js|workbox-[\w-]+\.js|manifest\.webmanifest|__spa-fallback\.html|((rosary|mass|office|prayers|calendar|about|jesse-tree)\/)?index\.html)$/.test(path)) continue;
 		throw new Error(`Unexpected public file: ${path}`);
 	}

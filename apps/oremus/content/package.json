@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./initials": "./src/initials.ts",
     "./schema": "./src/schema.ts",
     "./mass": "./src/mass.ts",
     "./office": "./src/office.ts",

@@ -1,3 +1,4 @@
+import { gildedInitial } from '@oremus/content/initials';
 import type { Line } from '@oremus/content/schema';
 import { cn } from '~/lib/utils';
 
@@ -19,13 +20,16 @@ export function Rich({ text, rubric = false }: { text: string; rubric?: boolean 
  * at twice its 30 pixels whatever the page's scale, so its squares stay sharp.
  */
 export function Initial({ text }: { text: string }) {
-	const letter = /^[A-Za-z]/.test(text) ? text[0].toUpperCase() : undefined;
-	if (!letter) return <Rich text={text} />;
+	const initial = gildedInitial(text);
+	if (!initial) return <Rich text={text} />;
 	return (
 		<>
-			<img src={`${import.meta.env.BASE_URL}initials/${letter}.png`} alt="" width={60} height={60} className="float-left mt-1.5 mr-3 size-[60px] [image-rendering:pixelated]" />
-			<span className="sr-only">{text[0]}</span>
-			<Rich text={text.slice(1)} />
+			<span aria-hidden="true" className="float-left mt-1.5 mr-3 inline-flex items-start">
+				{initial.prefix}
+				<img src={`${import.meta.env.BASE_URL}${initial.path}`} alt="" width={60} height={60} className="size-[60px] [image-rendering:pixelated]" />
+			</span>
+			<span className="sr-only">{initial.original}</span>
+			<Rich text={initial.rest} />
 		</>
 	);
 }

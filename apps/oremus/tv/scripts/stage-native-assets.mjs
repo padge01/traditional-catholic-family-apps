@@ -14,6 +14,7 @@
  *
  * Builds that carry full pictures fit them within 1280 pixels.
  */
+import { initialFiles } from '@oremus/content/initials';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -68,7 +69,7 @@ if (packaged) process.on('exit', () => rmSync(assets, { recursive: true, force: 
 const allowed = [
 	/^chant\.json$/,
 	/^content\/(pictures|stories|calendar\/\d{4}|(missal|office|full-mass)\/[\w-]+)\.json$/,
-	/^initials\/[A-Z]\.png$/,
+	{ test: (path) => initialFiles.has(path) },
 	/^media\/((day|jesse-tree|prayers|rosary)\/)?[\w-]+\.jpg$/
 ];
 const pathOf = (root, entry) => relative(root, join(entry.parentPath, entry.name)).split(sep).join('/');

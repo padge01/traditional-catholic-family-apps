@@ -120,3 +120,18 @@ test.describe('Prayers', () => {
 		expect(errors).toEqual([]);
 	});
 });
+
+test('Irish initials preserve both the fada and the apostrophe', async ({ page }) => {
+	for (const [id, opening, drawing] of [
+		['our-father', 'Ár nAthair', 'A-acute'],
+		['hail-mary', '’Sé do bheatha', 'S-apostrophe']
+	]) {
+		await page.goto('/prayers?id=' + id);
+		await page.getByRole('button', { name: 'Gaeilge' }).click();
+		const prayer = page.locator('main [lang="ga"]');
+		await expect(prayer).toContainText(opening);
+		const initial = prayer.locator('img');
+		await expect(initial).toHaveAttribute('src', '/initials/' + drawing + '.png');
+		await expect.poll(() => initial.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(30);
+	}
+});
