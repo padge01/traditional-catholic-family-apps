@@ -100,3 +100,14 @@ pnpm check-assets:public
   `delivery.json` when streaming. The [Roku reader](../roku/README.md) builds separately.
 - After approval to install, cold-start the release offline without Metro. Check remote focus and Back, date
   rollover, readings, Rosary progress and bells. Get maintainer review and approval before publishing.
+
+## Expo Router Today preview
+
+Run `pnpm --filter @oremus/tv today` and open `http://localhost:5295/`. This opts into the first
+universal screen with `EXPO_PUBLIC_UNIVERSAL=1`. Ordinary TV builds keep their existing navigation.
+The preview uses the same paintings, calendar, stories, Gospel and Collect as Today. The Aa control
+switches reading text between the original Alagard and Literata. It remembers the choice locally.
+Literata is bundled through @expo-google-fonts/literata under the [SIL Open Font License](https://github.com/google/fonts/blob/main/ofl/literata/OFL.txt).
+
+Run `pnpm --filter @oremus/web exec playwright test --config playwright.today.config.ts` for the
+responsive preview tests. Native preview builds require the staged content and OremusAssets module.

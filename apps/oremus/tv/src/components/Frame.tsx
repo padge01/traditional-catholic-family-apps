@@ -14,13 +14,14 @@ export interface FrameProps {
 	faded?: boolean;
 	onPress?: () => void;
 	defaultFocus?: boolean;
+	wrapCaption?: boolean;
 }
 
 /**
  * Gilded double-gold picture frame on a vellum/plum mount, sized precisely to its box with zero clipping.
  * Uses `SpatialNavigationFocusableView` when pressable (full-screen art view), with no nested button elements.
  */
-export function Frame({ uri, width, height, title, subtitle, faded = false, onPress, defaultFocus = false }: FrameProps) {
+export function Frame({ uri, width, height, title, subtitle, faded = false, onPress, defaultFocus = false, wrapCaption = false }: FrameProps) {
 	const [box, setBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 	const full = pictureUpgrade(uri);
 
@@ -80,11 +81,11 @@ export function Frame({ uri, width, height, title, subtitle, faded = false, onPr
 			</View>
 
 			<View className="w-full items-center px-2.5">
-				<Text numberOfLines={1} className="text-center font-heading text-[23px] text-foreground">
+				<Text numberOfLines={wrapCaption ? undefined : 1} className="text-center font-heading text-[23px] text-foreground">
 					{title}
 				</Text>
 				{subtitle ? (
-					<Text numberOfLines={1} className="text-center text-[15px] text-muted-foreground">
+					<Text numberOfLines={wrapCaption ? undefined : 1} className="text-center text-[15px] text-muted-foreground">
 						{subtitle}
 					</Text>
 				) : null}

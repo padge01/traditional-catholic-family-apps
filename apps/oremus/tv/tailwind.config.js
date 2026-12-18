@@ -7,7 +7,8 @@ module.exports = {
 		extend: {
 			fontFamily: {
 				heading: ['Jacquard'],
-				sans: ['Alagard']
+				sans: ['Alagard'],
+				reading: ['Literata']
 			},
 			colors: {
 				background: 'var(--background)',
