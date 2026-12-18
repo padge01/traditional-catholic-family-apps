@@ -5,10 +5,11 @@ import { addDays, format, isValid, parseISO } from 'date-fns';
 import * as v from 'valibot';
 import { Mass, Pictures, Stories, Year, type Day, type Picture } from '@oremus/content/schema';
 import { storyOf } from '@oremus/content/stories';
+import { FIRST_DATE, LAST_DATE } from '@oremus/content/range';
 import { bundledAssetUri, readBundledJson } from './lib/bundled-assets';
 
-export const FIRST_ISO = '2026-01-01';
-export const LAST_ISO = '2040-12-31';
+export const FIRST_ISO = FIRST_DATE;
+export const LAST_ISO = LAST_DATE;
 
 export const todayIso = (now = new Date()) => format(now, 'yyyy-MM-dd');
 export const shiftIso = (iso: string, days: number) => format(addDays(parseISO(iso), days), 'yyyy-MM-dd');

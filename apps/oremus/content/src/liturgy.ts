@@ -73,3 +73,15 @@ export function mysteriesFor(date: string, season: string): Mysteries {
 	}
 	return [JOYFUL, SORROWFUL, GLORIOUS][(weekday - 1) % 3];
 }
+
+/**
+ * The month's days to find first, each in one list only: holy days of obligation, then the other first-class days, and
+ * the fast days (a holy day can be a fast day too). All three read straight from the Ordo's marks on each day.
+ */
+export function highlights(days: Day[]) {
+	return {
+		holy: days.filter((d) => d.holyDay),
+		first: days.filter((d) => d.rank === '1' && !d.holyDay),
+		fast: days.filter((d) => d.fast)
+	};
+}

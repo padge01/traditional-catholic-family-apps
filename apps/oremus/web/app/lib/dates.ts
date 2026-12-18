@@ -1,8 +1,10 @@
 import { addDays, format, isValid, parseISO } from 'date-fns';
 
+import { FIRST_YEAR, LAST_YEAR } from '@oremus/content/range';
+
 /** The days the built content covers. */
-export const FIRST = new Date(2026, 0, 1);
-export const LAST = new Date(2040, 11, 31);
+export const FIRST = new Date(FIRST_YEAR, 0, 1);
+export const LAST = new Date(LAST_YEAR, 11, 31);
 
 export const iso = (d: Date) => format(d, 'yyyy-MM-dd');
 export const today = () => iso(new Date());

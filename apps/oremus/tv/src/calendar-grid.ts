@@ -1,12 +1,14 @@
 /**
- * The month grid for the TV calendar: Sunday-to-Saturday weeks for any month in the bundled years (2026–2040).
+ * The month grid for the calendar: Sunday-to-Saturday weeks for any month in the bundled years.
  * Pure date arithmetic in UTC, so the grid never shifts with the device's time zone.
  */
 
+import { FIRST_YEAR, LAST_YEAR } from '@oremus/content/range';
+
 export type YearMonth = { year: number; month: number };
 
-export const FIRST_MONTH: YearMonth = { year: 2026, month: 1 };
-export const LAST_MONTH: YearMonth = { year: 2040, month: 12 };
+export const FIRST_MONTH: YearMonth = { year: FIRST_YEAR, month: 1 };
+export const LAST_MONTH: YearMonth = { year: LAST_YEAR, month: 12 };
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 

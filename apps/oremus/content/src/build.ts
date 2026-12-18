@@ -26,13 +26,14 @@ import { ROSARY_SETS } from './rosary/mysteries.ts';
 import { gospelOf } from './readings.ts';
 import { DayPictures, pictureOf } from './pictures.ts';
 import { Stories, Year, type Day } from './schema.ts';
+import { FIRST_YEAR, LAST_YEAR } from './range.ts';
 import { storyOf } from './stories.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, '../web/public/content');
 const cache = join(root, 'data/ordo');
 const API = 'https://ordo.fsspx.org/api/v1';
-const [from, to] = (process.env.YEARS ?? '2026-2040').split('-').map(Number);
+const [from, to] = (process.env.YEARS ?? `${FIRST_YEAR}-${LAST_YEAR}`).split('-').map(Number);
 
 type Raw = {
 	date: string;

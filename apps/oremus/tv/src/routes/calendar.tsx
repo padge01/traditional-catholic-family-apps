@@ -1,4 +1,4 @@
-import { COLORS, RANKS, feastName } from '@oremus/content/liturgy';
+import { COLORS, RANKS, feastName, highlights } from '@oremus/content/liturgy';
 import type { Day } from '@oremus/content/schema';
 import * as Dialog from '@rn-primitives/dialog';
 import { useQuery } from '@tanstack/react-query';
@@ -22,10 +22,11 @@ import { openDate, watchLocalDay } from '../local-day';
 import { LITURGICAL_SWATCH } from '../theme';
 
 function GreatDays({ days, month }: { days: Day[]; month: YearMonth }) {
+	const { holy, first, fast } = highlights(days);
 	const groups = [
-		{ title: 'US holy days of obligation', days: days.filter(day => day.holyDay) },
-		{ title: 'First-class days', days: days.filter(day => day.rank === '1' && !day.holyDay) },
-		{ title: 'SSPX fast days', days: days.filter(day => day.fast) }
+		{ title: 'US holy days of obligation', days: holy },
+		{ title: 'First-class days', days: first },
+		{ title: 'SSPX fast days', days: fast }
 	];
 	return (
 		<Dialog.Root>

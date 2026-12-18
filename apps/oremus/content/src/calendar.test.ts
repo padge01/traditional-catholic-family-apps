@@ -5,13 +5,14 @@ import * as v from 'valibot';
 import { expect, test } from 'vitest';
 import { DayPictures, pictureOf } from './pictures.ts';
 import { collectOf, gospelOf } from './readings.ts';
+import { FIRST_YEAR, LAST_YEAR } from './range.ts';
 import { Mass, Pictures, Stories, Year } from './schema.ts';
 import { storyOf } from './stories.ts';
 
 const published = new URL('../../web/public/content/', import.meta.url);
 const source = new URL('../data/', import.meta.url);
 const read = (path: string, base = published) => JSON.parse(readFileSync(new URL(path, base), 'utf8'));
-const years = Array.from({ length: 15 }, (_, index) => 2026 + index);
+const years = Array.from({ length: LAST_YEAR - FIRST_YEAR + 1 }, (_, index) => FIRST_YEAR + index);
 const calendars = years.map((year) => v.parse(Year, read(`calendar/${year}.json`)));
 const days = calendars.flatMap((calendar) => calendar.days);
 

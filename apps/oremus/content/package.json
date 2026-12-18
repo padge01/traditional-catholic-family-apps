@@ -19,7 +19,8 @@
     "./prayers": "./src/prayers.ts",
     "./chant": "./src/chant.ts",
     "./sung-rosary": "./src/sung-rosary.ts",
-    "./rosary-voices": "./src/rosary-voices.ts"
+    "./rosary-voices": "./src/rosary-voices.ts",
+    "./range": "./src/range.ts"
   },
   "scripts": {
     "build": "node src/build.ts && pnpm build:office && pnpm build:full-mass",

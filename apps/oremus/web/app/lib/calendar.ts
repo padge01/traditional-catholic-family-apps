@@ -3,6 +3,8 @@ import type { Day } from '@oremus/content/schema';
 import { format } from 'date-fns';
 import { FIRST, LAST, dateFrom, iso, today } from './dates';
 
+export { highlights } from '@oremus/content/liturgy';
+
 /** A month as `yyyy-MM`. */
 export type Month = string;
 
@@ -54,15 +56,3 @@ export const monthLong = (month: Month) => format(asDate(month), 'MMMM');
 
 /** The class, short: "1st class". */
 export const classShort = (rank: Day['rank']) => `${['1st', '2nd', '3rd', '4th'][Number(rank) - 1]} class`;
-
-/**
- * The month's days to find first, each in one list only: holy days of obligation, then the other first-class days, and
- * the fast days (a holy day can be a fast day too). All three read straight from the Ordo's marks on each day.
- */
-export function highlights(days: Day[]) {
-	return {
-		holy: days.filter((d) => d.holyDay),
-		first: days.filter((d) => d.rank === '1' && !d.holyDay),
-		fast: days.filter((d) => d.fast)
-	};
-}
