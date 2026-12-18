@@ -19,14 +19,18 @@ pnpm oremus:tv:test
 pnpm oremus:tv
 ```
 
+One Expo Router app serves TV, phone and web. Each route in `src/app` re-exports its screen from `src/routes`; a TV
+build (`EXPO_TV=1`) takes the screen's `.tv.tsx` file, with paged layouts for the remote, and phone and web take the
+plain file. `pnpm oremus:tv` previews the TV build in a browser.
+
 Open `http://localhost:5291` in Chrome. Use arrows, Enter (OK) and Escape (Back). Check Day and Evening pages,
-including `?screen=calendar&date=2026-02-18` (SSPX fast and abstinence) and `?date=2026-12-25` (US holy day).
+including `/calendar?date=2026-02-18` (SSPX fast and abstinence) and `?date=2026-12-25` (US holy day).
 Check that a chosen date stays put until **Today** is selected. With no date selected, leave Today across local
 midnight and background it overnight: it should catch up on resume. Repeat during the Rosary: the mystery and
 bead should stay put until you return to Today. The preview does not test native remotes or offline packaging.
 
-Open `?screen=mass&date=2026-12-25&view=full`. Change Mass forms, switch to propers, select a section and turn
-pages with the remote. Open `?screen=office&date=2026-12-24&hour=vespers` and check the hour's own title.
+Open `/mass?date=2026-12-25&view=full`. Change Mass forms, switch to propers, select a section and turn
+pages with the remote. Open `/office?date=2026-12-24&hour=vespers` and check the hour's own title.
 Switch hours and languages, then return to Today and verify that the selected date has not changed. Check
 Gaeilge in Prayers and Rosary, including a prayer that falls back to English.
 
@@ -103,8 +107,7 @@ pnpm check-assets:public
 
 ## Expo Router preview
 
-Run `pnpm --filter @oremus/tv today` and open `http://localhost:5295/`. This opts into the responsive
-Expo Router screens with `EXPO_PUBLIC_UNIVERSAL=1`. Ordinary TV builds keep their remote navigation.
+Run `pnpm --filter @oremus/tv today` and open `http://localhost:5295/` for the phone and web screens.
 On a phone, More opens Mass, Divine Office, Calendar and About. On larger screens those links sit
 alongside Rosary and Prayers. Select the painting to enlarge it. During the Jesse Tree days the
 reading pane links to the day's ornament, painting and story.

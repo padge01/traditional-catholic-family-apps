@@ -13,5 +13,10 @@ config.resolver.nodeModulesPaths = [
 ];
 config.resolver.unstable_enablePackageExports = true;
 config.resolver.unstable_enableSymlinks = true;
+// TV builds (EXPO_TV=1) take a screen's `.tv.tsx` file before its phone and web one.
+if (process.env.EXPO_TV === '1') {
+	const exts = config.resolver.sourceExts;
+	config.resolver.sourceExts = [...exts.map((ext) => `tv.${ext}`), ...exts];
+}
 
 module.exports = withNativeWind(config, { input: './global.css' });

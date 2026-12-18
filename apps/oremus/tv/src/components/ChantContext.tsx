@@ -6,7 +6,7 @@
  * the Chant dialog cleanly deactivates whichever screen's `SpatialNavigationRoot` sits beneath it.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused } from 'expo-router';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as v from 'valibot';

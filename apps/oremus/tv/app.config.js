@@ -1,7 +1,9 @@
-// The existing TV releases retain their identifiers, landscape lock and native plugins.
-// The universal preview can be built alongside them without replacing an installed TV app.
+// One Expo Router app. TV builds (EXPO_TV=1) keep the released TV identity, landscape lock and native plugins.
+// Phone and web builds use a separate identity, so they never replace an installed TV app.
 module.exports = ({ config }) => {
-	if (process.env.EXPO_PUBLIC_UNIVERSAL !== '1') return config;
+	if (process.env.EXPO_TV === '1') {
+		return { ...config, scheme: 'oremus', plugins: ['expo-router', ...config.plugins] };
+	}
 	const baseUrl = (process.env.OREMUS_BASE_PATH || '/').replace(/\/+$/, '');
 	return {
 		...config,

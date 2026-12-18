@@ -6,7 +6,7 @@ export default defineConfig({
 	workers: 2,
 	use: { baseURL, channel: process.env.CI ? 'chromium' : 'chrome' },
 	webServer: {
-		command: 'cd ../tv && pnpm prepare-content && EXPO_PUBLIC_UNIVERSAL=1 BROWSER=none pnpm exec expo start --localhost --port 5395',
+		command: 'cd ../tv && pnpm prepare-content && BROWSER=none pnpm exec expo start --localhost --port 5395',
 		url: baseURL,
 		reuseExistingServer: false
 	}
