@@ -1,8 +1,8 @@
-import { loadFullMass } from '@oremus/content/full-mass';
 import { COLORS, feastName, RANKS } from '@oremus/content/liturgy';
 import { chosen, massName } from '@oremus/content/mass';
-import { HOURS, loadOffice, type HourId, type Office } from '@oremus/content/office';
+import { HOURS, type Office } from '@oremus/content/office';
 import type { Day, Mass, Picture } from '@oremus/content/schema';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
@@ -17,13 +17,12 @@ import { Button } from '../components/ui/button';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { ToggleGroup, type ToggleOption } from '../components/ui/toggle-group';
-import { dayMediaUri, FIRST_ISO, formatLongDate, LAST_ISO, loadDay, loadMass, loadPicture, shiftIso } from '../content';
-import { readBundledJson } from '../lib/bundled-assets';
+import { dayMediaUri, FIRST_ISO, formatLongDate, LAST_ISO, shiftIso } from '../content';
+import { massQuery, officeQuery, readingDayQuery, type MassView } from '../data';
 import { subscribeBack } from '../lib/remote';
-import { massForm, readingPages, turnPage, type ReadingLanguage, type ReadingPosition } from '../reading';
+import { massForm, readingPages, samePart, turnPage, type ReadingLanguage, type ReadingPosition } from '../reading';
 
 type Book = 'Mass' | 'Office';
-type MassView = 'full' | 'propers';
 type ReadingScreenProps = TVHeaderProps & {
 	active: Book;
 	date: string;
@@ -49,18 +48,6 @@ type BookData = {
 	office?: Office;
 };
 
-async function loadBook(date: string, hour: HourId | undefined): Promise<BookData | undefined> {
-	const day = await loadDay(date);
-	if (!day) return;
-	const [art, full, propers, office] = await Promise.all([
-		loadPicture(day.picture).catch(() => undefined),
-		!hour && day.mass ? loadFullMass(date, readBundledJson).catch(() => undefined) : undefined,
-		!hour ? loadMass(day.mass).catch(() => undefined) : undefined,
-		hour ? loadOffice(date, hour, readBundledJson).catch(() => undefined) : undefined
-	]);
-	return { day, art, full, propers, office };
-}
-
 export function ReadingScreen({ date, onChangeDate, onBack, preview, ...header }: ReadingScreenProps) {
 	const focused = useScreenFocus();
 	const isOffice = header.active === 'Office';
@@ -70,17 +57,20 @@ export function ReadingScreen({ date, onChangeDate, onBack, preview, ...header }
 	const [form, setForm] = useState(preview?.get('mass') ?? null);
 	const [position, setPosition] = useState<ReadingPosition>();
 	const [menu, setMenu] = useState<'hour' | 'form' | 'section' | null>(null);
-	const [loaded, setLoaded] = useState<{ date: string; hour?: HourId; book: BookData | null }>();
-	const hourId = isOffice ? hour.id : undefined;
-	const book = loaded?.date === date && loaded.hour === hourId ? loaded.book : undefined;
-
-	useEffect(() => {
-		let cancelled = false;
-		loadBook(date, hourId).catch(() => undefined).then((result) => {
-			if (!cancelled) setLoaded({ date, hour: hourId, book: result ?? null });
-		});
-		return () => { cancelled = true; };
-	}, [date, hourId]);
+	const client = useQueryClient();
+	const reading = useQuery(readingDayQuery(date));
+	const massId = reading.data?.day.mass;
+	const full = useQuery({ ...massQuery(date, 'full', massId), enabled: !isOffice && !!massId });
+	const propers = useQuery({ ...massQuery(date, 'propers', massId), enabled: !isOffice && !!massId });
+	const office = useQuery({ ...officeQuery(client, date, hour.id), enabled: isOffice && reading.isSuccess });
+	const loading = reading.isPending || (reading.isSuccess && (isOffice ? office.isPending : !!massId && (full.isPending || propers.isPending)));
+	// undefined while loading, null when the day itself could not be read.
+	const book = useMemo<BookData | null | undefined>(() => {
+		if (loading) return undefined;
+		if (!reading.data) return null;
+		if (isOffice) return { ...reading.data, office: office.data ?? undefined };
+		return { ...reading.data, full: full.data ?? undefined, propers: propers.data ?? undefined };
+	}, [loading, reading.data, isOffice, office.data, full.data, propers.data]);
 
 	useEffect(() => {
 		if (!focused || menu) return;
@@ -114,10 +104,7 @@ export function ReadingScreen({ date, onChangeDate, onBack, preview, ...header }
 	}
 
 	function changeMass(target: Mass, choice: string | null) {
-		const parts = massForm(target, choice).parts;
-		const activeTitle = selected?.parts[section]?.title;
-		const same = parts[section]?.title === activeTitle ? section : parts.findIndex(({ title }) => title === activeTitle);
-		setPosition({ section: Math.max(0, same), page: 0 });
+		setPosition({ section: samePart(selected?.parts ?? [], section, massForm(target, choice).parts), page: 0 });
 		setForm(choice);
 	}
 

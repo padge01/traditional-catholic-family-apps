@@ -25,7 +25,8 @@ for (const width of [390, 1024, 1440]) {
 		await expect(page.locator('body')).toContainText('there went forth a decree from Caesar Augustus');
 		await button(page, 'Full Mass').click();
 		await expect(page).toHaveURL(/mass=1.*view=full/);
-		if (width < 950) await page.getByRole('button', { name: /^1 of \d+ / }).click();
+		await expect(section(page)).toHaveText('Gospel');
+		if (width < 950) await page.getByRole('button', { name: /^\d+ of \d+ / }).click();
 		await button(page, 'Canon').click();
 		await expect(page.getByRole('dialog')).toHaveCount(0);
 		await expect(section(page)).toHaveText('Canon');

@@ -1,29 +1,17 @@
 import type { Part } from '@oremus/content/mass';
 import { View } from 'react-native';
 import { cn } from '../lib/utils';
-import type { ReadingLanguage } from '../reading';
+import { liftHeading, type ReadingLanguage } from '../reading';
 import { MissalBlock } from './MissalBlock';
 import { ReadingText } from './ReadingPreferences';
 import { Text } from './ui/text';
 
 export type Language = ReadingLanguage | 'both';
 
-/** Lift the printed opening heading into the title, keeping the source's own Latin title when available. */
-function section(part: Part, language: ReadingLanguage) {
-	const lines = part[language];
-	const first = lines[0];
-	const english = part.en[0];
-	if (Array.isArray(english) && english[0] === 'h' && english[1] === part.title &&
-		Array.isArray(first) && first[0] === 'h' && first.length === 2) {
-		return { title: first[1], lines: lines.slice(1) };
-	}
-	return { title: part.title, lines };
-}
-
 function ParallelText({ part, wide }: { part: Part; wide: boolean }) {
-	const { lines: la, title } = section(part, 'la');
+	const { lines: la, title } = liftHeading(part, 'la');
 	const latin = title === part.title ? 'Latin' : 'Latin · ' + title;
-	const { lines: en } = section(part, 'en');
+	const { lines: en } = liftHeading(part, 'en');
 	const paired = la.length === en.length;
 	// Some rubrics appear in only one language. Keep those sections intact instead of pairing unrelated lines.
 	const rows = paired
@@ -46,7 +34,7 @@ function ParallelText({ part, wide }: { part: Part; wide: boolean }) {
 }
 
 export function LiturgicalText({ part, language, wide }: { part: Part; language: Language; wide: boolean }) {
-	const { title, lines } = section(part, language === 'la' ? 'la' : 'en');
+	const { title, lines } = liftHeading(part, language === 'la' ? 'la' : 'en');
 	return (
 		<View className="gap-3" accessibilityLiveRegion="polite">
 			<Text role="heading" aria-level={2} className="font-heading text-[32px] leading-[36px]">{title}</Text>

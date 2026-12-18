@@ -6,7 +6,8 @@ import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { dayMediaUri, FIRST_ISO, formatLongDate, LAST_ISO, loadDay, loadPicture, shiftIso, todayIso, validIso } from '../content';
+import { dayMediaUri, FIRST_ISO, formatLongDate, LAST_ISO, shiftIso, todayIso, validIso } from '../content';
+import { readingDayQuery } from '../data';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
 import { Frame } from './Frame';
@@ -29,14 +30,7 @@ export function useReadingDay() {
 	const [today] = useState(todayIso);
 	const date = openDate(validIso(requested), today);
 	const [initialDate] = useState(date);
-	const { data, isPending, isError, refetch } = useQuery({
-		queryKey: ['reading-day', date], staleTime: Infinity, retry: 1,
-		queryFn: async () => {
-			const day = await loadDay(date);
-			if (!day) throw new Error('Day unavailable');
-			return { day, art: await loadPicture(day.picture).catch(() => undefined) };
-		}
-	});
+	const { data, isPending, isError, refetch } = useQuery(readingDayQuery(date));
 	function back() {
 		if (date === initialDate && router.canGoBack()) router.back();
 		else router.replace({ pathname: '/', params: { date } });
