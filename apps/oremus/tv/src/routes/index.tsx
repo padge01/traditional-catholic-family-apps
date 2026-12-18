@@ -1,5 +1,5 @@
 import { JESSE_TREE, jesseDayForDate } from '@oremus/content/jesse-tree';
-import { COLORS, mysteriesFor, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
+import { mysteriesFor, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
 import type { Picture } from '@oremus/content/schema';
 import * as Dialog from '@rn-primitives/dialog';
 import { useQuery } from '@tanstack/react-query';
@@ -9,9 +9,11 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DateBar } from '../components/DateBar';
+import { ColourName } from '../components/DayLine';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
 import { MissalBlock } from '../components/MissalBlock';
+import { PageScroll } from '../components/PageScroll';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { action, ReadingChoices, ReadingControls } from '../components/ReadingControls';
@@ -25,7 +27,6 @@ import { todayQuery, type TodayPage } from '../data';
 import { useWide } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate, watchLocalDay } from '../local-day';
-import { LITURGICAL_SWATCH } from '../theme';
 
 type Page = TodayPage;
 
@@ -54,7 +55,6 @@ function Reading({ data, wide }: { data: Page; wide: boolean }) {
 	const [tab, setTab] = useState('Story');
 	const { art, story, gospel, collect, day } = data;
 	const jesse = jesseDayForDate(day.date);
-	const swatch = LITURGICAL_SWATCH[day.color];
 	const observances = [day.holyDay && 'US Holy Day of Obligation', day.fast && 'Fast', day.abstinence && 'Abstinence'].filter(Boolean);
 
 	return (
@@ -65,7 +65,7 @@ function Reading({ data, wide }: { data: Page; wide: boolean }) {
 					{feastName(day)}
 				</Text>
 				<View className="flex-row flex-wrap items-center gap-2">
-					<Text className="rounded-sm border border-border px-2 py-1 text-[16px]" style={{ backgroundColor: swatch.bg, color: swatch.ink }}>{COLORS[day.color]}</Text>
+					<ColourName color={day.color} />
 					<Text className="text-[17px] text-rubric">{[RANKS[day.rank], ...observances].join(' · ')}</Text>
 				</View>
 				{day.title ? <Text className="text-[18px] text-muted-foreground">{day.title}</Text> : null}
@@ -146,9 +146,9 @@ export default function Today() {
 				{data ? (
 					<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
 						{wide && data.art && <Painting art={data.art} wide />}
-						<ScrollView key={date} className="flex-1" contentContainerClassName="pb-12 pt-4">
+						<PageScroll key={date} keep="today" place={date} className="flex-1" contentContainerClassName="pb-12 pt-4">
 							<Reading data={data} wide={wide} />
-						</ScrollView>
+						</PageScroll>
 					</View>
 				) : (
 					<View className="flex-1 items-center justify-center gap-4">

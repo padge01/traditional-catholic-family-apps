@@ -7,6 +7,8 @@ import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
+import { OrderList } from '../components/LiturgicalOrder';
+import { PageScroll } from '../components/PageScroll';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { splitCredit } from '../components/PrayerStanza';
@@ -35,7 +37,7 @@ function Painting({ entry, wide }: { entry: JesseDay; wide: boolean }) {
 	const credit = splitCredit(entry.artCredit);
 	const uri = jesseMediaUri(entry.art);
 	return (
-		<Dialog.Root style={wide ? { flex: 0.94 } : { height: Math.min(Math.max(300, height * 0.52), (width - 60) * entry.h / entry.w + 108) }}>
+		<Dialog.Root style={wide ? { flex: 1.35 } : { height: Math.min(Math.max(300, height * 0.52), (width - 60) * entry.h / entry.w + 108) }}>
 			<Dialog.Trigger className="flex-1 rounded border-2 border-transparent focus:border-ring" accessibilityLabel={entry.title + ': see it full screen'}>
 				<Frame wrapCaption uri={uri} width={entry.w} height={entry.h} title={credit.work}
 					subtitle={[credit.by, credit.kept].filter(Boolean).join(' · ')} />
@@ -50,9 +52,11 @@ function Painting({ entry, wide }: { entry: JesseDay; wide: boolean }) {
 	);
 }
 
+const progressOf = (day: number) => `Day ${day} of ${JESSE_TREE.length}`;
+
 function AllDays({ active, onChoose }: { active: number; onChoose: (day: number) => void }) {
 	const [open, setOpen] = useState(false);
-	const progress = 'Day ' + active + ' of ' + JESSE_TREE.length;
+	const progress = progressOf(active);
 	return (
 		<Dialog.Root open={open} onOpenChange={setOpen}>
 			<Dialog.Trigger className={action} accessibilityLabel={progress + ', all days'}>
@@ -60,17 +64,8 @@ function AllDays({ active, onChoose }: { active: number; onChoose: (day: number)
 				<Text className="text-[16px]">{progress}</Text>
 			</Dialog.Trigger>
 			<ReadingDialog title="The Jesse Tree" description={progress}>
-				<ScrollView contentContainerClassName="p-3">
-					{JESSE_TREE.map(entry => (
-						<Pressable key={entry.day} role="button" aria-current={entry.day === active ? 'step' : undefined}
-							className={cn(action, 'justify-start border-transparent', entry.day === active && 'bg-secondary')}
-							onPress={() => { onChoose(entry.day); setOpen(false); }}>
-							<Text className="w-6 text-right text-[17px] text-rubric">{entry.day}</Text>
-							<Text className="flex-1 text-[18px] leading-6">{entry.title}</Text>
-							{entry.day === active && <PixelIcon name="right" />}
-						</Pressable>
-					))}
-				</ScrollView>
+				<OrderList label="All 25 days" items={JESSE_TREE} active={active - 1} numbered
+					onSelect={i => { onChoose(JESSE_TREE[i].day); setOpen(false); }} />
 			</ReadingDialog>
 		</Dialog.Root>
 	);
@@ -99,8 +94,16 @@ export default function JesseTree() {
 				<StatusBar style={dark ? 'light' : 'dark'} />
 				<ReadingHeader date={date} onBack={back} />
 				<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
-					{wide && <Painting entry={entry} wide />}
-					<ScrollView key={entry.day} className="flex-1" contentContainerClassName="gap-4 pb-10 pt-4">
+					{wide && (
+						<View className="flex-[0.94] gap-5">
+							<Painting entry={entry} wide />
+							<View className="min-h-0 flex-1 gap-2">
+								<Text className="text-[17px] text-rubric">The Jesse Tree · {progressOf(entry.day)}</Text>
+								<OrderList label="All 25 days" items={JESSE_TREE} active={entry.day - 1} numbered wide onSelect={i => choose(JESSE_TREE[i].day)} />
+							</View>
+						</View>
+					)}
+					<PageScroll key={entry.day} className="flex-1" contentContainerClassName="gap-4 pb-10 pt-4">
 						<View className="gap-1">
 							<Text className="text-[17px] text-rubric">The Jesse Tree · December {entry.day}</Text>
 							<Text role="heading" aria-level={1} accessibilityLiveRegion="polite" className="font-heading text-[38px] leading-[42px]">
@@ -119,7 +122,7 @@ export default function JesseTree() {
 							<Separator />
 							<LookClosely entry={entry} />
 						</ReadingText>
-					</ScrollView>
+					</PageScroll>
 				</View>
 				<GoldRule />
 				<View className="mx-auto w-full max-w-[840px] flex-row items-center gap-2 px-3 py-2">
@@ -128,7 +131,7 @@ export default function JesseTree() {
 						<PixelIcon name="left" scale={1} />
 						<Text className="shrink text-center text-[17px]">{previous ? 'Day ' + previous.day : 'Today'}</Text>
 					</Pressable>
-					<AllDays active={entry.day} onChoose={choose} />
+					{!wide && <AllDays active={entry.day} onChoose={choose} />}
 					<Pressable role="button" className={cn(action, 'flex-1 px-1')} onPress={() => next ? choose(next.day) : back()}
 						accessibilityLabel={next ? 'Next: Day ' + next.day + ', ' + next.title : 'Finish'}>
 						<Text className="shrink text-center text-[17px]">{next ? 'Day ' + next.day : 'Finish'}</Text>

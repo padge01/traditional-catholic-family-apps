@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { DayLine } from './DayLine';
 import { PixelIcon } from './PixelIcon';
 import { ReadingControls } from './ReadingControls';
 import { GoldRule } from './ui/separator';
 import { Text } from './ui/text';
 
 export function ReadingHeader({ date, onBack, prayer = false }: {
+	/** The day whose colour and feast the header names; none where there is no day. */
 	date: string | null;
 	onBack?: () => void;
 	prayer?: boolean;
@@ -25,6 +27,7 @@ export function ReadingHeader({ date, onBack, prayer = false }: {
 				</Pressable>
 				<ReadingControls />
 			</View>
+			{date && <DayLine date={date} />}
 			<GoldRule />
 		</>
 	);

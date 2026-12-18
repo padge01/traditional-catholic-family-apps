@@ -22,11 +22,11 @@ export default function Office() {
 		<LiturgicalReader book="Office" reader={reader} parts={parts} active={active} pending={isPending}
 			title={hour.name + ' · ' + hour.when} subtitle={office ? [office.title, office.rank].filter(Boolean).join(' · ') : undefined}
 			unavailable="Divine Office unavailable" retry={() => retryOffice(client, refetch)}>
-			<Toggle.Root type="single" accessibilityLabel="Hour" value={hour.id}
+			<Toggle.Root type="single" role="group" rovingFocus={false} accessibilityLabel="Hour" value={hour.id}
 				onValueChange={value => { if (value) router.setParams({ date, hour: value, section: undefined }); }}
 				className="w-full flex-row flex-wrap rounded-md border border-border bg-card p-1">
 				{HOURS.map(item => (
-					<Toggle.Item key={item.id} value={item.id} accessibilityLabel={item.name}
+					<Toggle.Item key={item.id} value={item.id} accessibilityLabel={item.name} aria-pressed={item === hour}
 						className={cn('min-h-11 w-1/4 items-center justify-center rounded border-2 border-transparent focus:border-ring',
 							item === hour && 'bg-primary')}>
 						<Text className={cn('text-[16px]', item === hour && 'text-primary-foreground')}>{item.name}</Text>

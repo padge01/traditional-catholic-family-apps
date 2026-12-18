@@ -15,7 +15,7 @@ for (const width of [390, 1024, 1440]) {
 		await page.setViewportSize({ width, height: 844 });
 		await page.goto('/calendar?date=2026-12-05');
 		await expect(page.getByRole('heading', { name: 'December 2026' })).toBeVisible({ timeout: 25000 });
-		await expect(page.getByRole('link')).toHaveCount(31);
+		await expect(page.locator('#main').getByRole('link')).toHaveCount(31);
 		await expect(day(5)).toHaveAttribute('aria-current', 'date');
 		await expect(day(5)).toContainText('Violet');
 		await expect(day(8)).toContainText('Immaculate Conception of the Blessed Virgin Mary');
@@ -79,12 +79,13 @@ for (const width of [390, 1024, 1440]) {
 		await expect(page).toHaveURL(/date=2026-12-17&day=18$/);
 		await button(/Previous: Day 17/).click();
 		await expect(page).toHaveURL(/\?date=2026-12-17$/);
-		await button(/Day 17 of 25/).click();
-		const days = page.getByRole('dialog', { name: 'The Jesse Tree' });
+		// On a phone the 25 days open in a sheet; on a computer they sit under the painting.
+		if (width === 390) await button(/Day 17 of 25/).click();
+		const days = width === 390 ? page.getByRole('dialog', { name: 'The Jesse Tree' }) : page.getByRole('navigation', { name: 'All 25 days' });
 		await expect(days.getByRole('button', { name: /^\d+ / })).toHaveCount(25);
 		await expect(days.getByRole('button', { name: /Isaiah/ })).toHaveAttribute('aria-current', 'step');
 		await days.getByRole('button', { name: /Nativity/ }).click();
-		await expect(days).toHaveCount(0);
+		if (width === 390) await expect(days).toHaveCount(0);
 		await expect(heading).toContainText('The Nativity');
 		await button('Finish').click();
 		await expect(page).toHaveURL(/\/\?date=2026-12-17$/);

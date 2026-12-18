@@ -3,9 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Frame } from '../components/Frame';
+import { PageScroll } from '../components/PageScroll';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { PrayerSoundButton } from '../components/PrayerSoundButton';
@@ -41,7 +42,7 @@ function Prayer({ prayer, list }: { prayer: FamilyPrayer; list: FamilyPrayer[] }
 		<>
 			<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
 				{wide && art}
-				<ScrollView className="flex-1" contentContainerClassName="gap-4 pb-10 pt-4">
+				<PageScroll className="flex-1" contentContainerClassName="gap-4 pb-10 pt-4">
 					<ReadingChoices compact label="Prayer language" options={reading.options} value={reading.language} onChange={setPrayerLanguage} />
 					<View className="gap-1">
 						<Text className="text-[17px] text-rubric">{prayer.when}</Text>
@@ -61,7 +62,7 @@ function Prayer({ prayer, list }: { prayer: FamilyPrayer; list: FamilyPrayer[] }
 						</View>
 					</ReadingText>
 					{prayer.sound && <Text className="text-[15px] text-muted-foreground">{prayer.sound.credit}</Text>}
-				</ScrollView>
+				</PageScroll>
 			</View>
 			<GoldRule />
 			<View className="mx-auto w-full max-w-[780px] flex-row gap-2 px-3 py-2">
@@ -110,7 +111,7 @@ export default function Prayers() {
 				) : active ? (
 					<Prayer key={active.id} prayer={active} list={visible.includes(active) ? visible : data} />
 				) : (
-					<ScrollView className="flex-1" contentContainerClassName="pb-10">
+					<PageScroll key={category} keep="prayers" place={category} className="flex-1" contentContainerClassName="pb-10">
 						<View className="mx-auto w-full max-w-[1320px] gap-4 px-3 pt-4">
 							<View className="flex-row items-center justify-between">
 								<Text role="heading" aria-level={1} className="font-heading text-[38px]">Daily Prayers</Text>
@@ -138,7 +139,7 @@ export default function Prayers() {
 								))}
 							</View>
 						</View>
-					</ScrollView>
+					</PageScroll>
 				)}
 			</SafeAreaView>
 		</PaperBackground>

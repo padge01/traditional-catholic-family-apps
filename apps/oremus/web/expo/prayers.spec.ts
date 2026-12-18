@@ -10,7 +10,7 @@ for (const width of [390, 1024, 1440]) {
 		await page.setViewportSize({ width, height: 844 });
 		await page.goto('/?date=2026-12-17');
 		await link('Daily Prayers').click({ timeout: 25000 });
-		await expect(page.getByRole('link')).toHaveCount(20);
+		await expect(page.locator('#main').getByRole('link')).toHaveCount(20);
 		for (const name of ['All', 'Daily & Family', 'Marian', 'Eucharistic', 'Saints & Devotions']) {
 			await expect(button(name)).toBeInViewport({ ratio: 1 });
 		}
@@ -25,7 +25,7 @@ for (const width of [390, 1024, 1440]) {
 		await expect(page.locator('body')).toContainText('Ave María');
 		await button('All Prayers').click();
 		await button('Marian').click();
-		await expect(page.getByRole('link')).toHaveCount(6);
+		await expect(page.locator('#main').getByRole('link')).toHaveCount(6);
 		await button('Evening').click();
 		await link('The Angelus').click();
 		await button('Ring the bells').click();
@@ -33,7 +33,7 @@ for (const width of [390, 1024, 1440]) {
 		await button('Stop the bells').click();
 		await expect(button('Ring the bells')).toBeVisible();
 		await button('All Prayers').click();
-		await expect(page.getByRole('link')).toHaveCount(6);
+		await expect(page.locator('#main').getByRole('link')).toHaveCount(6);
 		await button('Back to Today').click();
 		await expect(page).toHaveURL(/\?date=2026-12-17$/);
 		await page.goto('/prayers?date=2026-04-06&id=angelus');

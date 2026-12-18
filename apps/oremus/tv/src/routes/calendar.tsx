@@ -4,10 +4,11 @@ import * as Dialog from '@rn-primitives/dialog';
 import { useQuery } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WEEKDAYS, canShiftMonth, clampMonth, isoOf, monthLabel, monthOf, monthWeeks, sameMonth, shiftMonth, type YearMonth } from '../calendar-grid';
+import { PageScroll } from '../components/PageScroll';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { action } from '../components/ReadingControls';
@@ -56,15 +57,15 @@ function GreatDays({ days, month }: { days: Day[]; month: YearMonth }) {
 	);
 }
 
-function DayCell({ day, weekday, wide, selected, today }: {
-	day: Day; weekday: string; wide: boolean; selected: boolean; today: boolean;
+function DayCell({ day, weekday, wide, selected, today, chosen }: {
+	day: Day; weekday: string; wide: boolean; selected: boolean; today: boolean; chosen: RefObject<ComponentRef<typeof View> | null>;
 }) {
 	const swatch = LITURGICAL_SWATCH[day.color];
 	const marks = [day.holyDay && 'US Holy Day of Obligation', day.fast && 'SSPX Fast', day.abstinence && 'SSPX Abstinence'];
 	const label = [formatLongDate(day.date), today && 'Today', feastName(day), COLORS[day.color], RANKS[day.rank], ...marks];
 	return (
 		<Link href={{ pathname: '/', params: { date: day.date } }} asChild>
-			<Pressable accessibilityLabel={label.filter(Boolean).join(', ')} aria-current={selected ? 'date' : undefined}
+			<Pressable ref={selected ? chosen : undefined} accessibilityLabel={label.filter(Boolean).join(', ')} aria-current={selected ? 'date' : undefined}
 				className={cn('gap-2 rounded border-2 p-2 hover:bg-muted focus:bg-focus-bg active:bg-secondary',
 					wide ? 'min-h-36 flex-1 border-border bg-card' : 'flex-row items-center border-transparent border-b-border py-3',
 					selected && 'border-rubric', 'focus:border-ring')}>
@@ -101,8 +102,8 @@ function DayCell({ day, weekday, wide, selected, today }: {
 	);
 }
 
-function MonthDays({ month, days, date, today, wide }: {
-	month: YearMonth; days: Day[]; date: string; today: string; wide: boolean;
+function MonthDays({ month, days, date, today, wide, chosen }: {
+	month: YearMonth; days: Day[]; date: string; today: string; wide: boolean; chosen: RefObject<ComponentRef<typeof View> | null>;
 }) {
 	const byDate = new Map(days.map(day => [day.date, day]));
 	return (
@@ -115,7 +116,7 @@ function MonthDays({ month, days, date, today, wide }: {
 					{week.map((iso, column) => {
 						const day = iso && byDate.get(iso);
 						const cell = day ? (
-							<DayCell key={iso} day={day} weekday={WEEKDAYS[column]} wide={wide} selected={iso === date} today={iso === today} />
+							<DayCell key={iso} day={day} weekday={WEEKDAYS[column]} wide={wide} selected={iso === date} today={iso === today} chosen={chosen} />
 						) : null;
 						// Keep padding and borders inside the column, including in weeks with empty slots.
 						return wide ? <View key={column} className="flex-1">{cell}</View> : cell;
@@ -135,6 +136,7 @@ export default function Calendar() {
 	useEffect(() => watchLocalDay('Calendar', setToday), []);
 	const date = openDate(validIso(params.date), today);
 	const month = params.month && /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month) ? clampMonth(monthOf(params.month)) : monthOf(date);
+	const chosen = useRef<ComponentRef<typeof View>>(null);
 	const current = sameMonth(month, monthOf(today));
 	const { data, isError, refetch } = useQuery({
 		...monthQuery(month.year, month.month)
@@ -168,7 +170,7 @@ export default function Calendar() {
 					{arrow(1)}
 				</View>
 				{data ? (
-					<ScrollView key={monthLabel(month)} className="flex-1" contentContainerClassName="pb-10">
+					<PageScroll key={monthLabel(month)} keep="calendar" place={monthLabel(month)} start={chosen} className="flex-1" contentContainerClassName="pb-10">
 						<View className={cn('mx-auto w-full gap-3 px-3', wide ? 'max-w-[1320px]' : 'max-w-[680px]')}>
 							<View className="flex-row items-center justify-center gap-3">
 								<GreatDays month={month} days={data} />
@@ -179,9 +181,9 @@ export default function Calendar() {
 								)}
 							</View>
 							<Text className="text-center text-[16px] text-muted-foreground">US holy days of obligation · SSPX fasting and abstinence</Text>
-							<MonthDays month={month} days={data} date={date} today={today} wide={wide} />
+							<MonthDays month={month} days={data} date={date} today={today} wide={wide} chosen={chosen} />
 						</View>
-					</ScrollView>
+					</PageScroll>
 				) : (
 					<View className="flex-1 items-center justify-center gap-4">
 						<Text className="text-[20px]">{isError ? 'This month could not be loaded.' : 'Oremus…'}</Text>

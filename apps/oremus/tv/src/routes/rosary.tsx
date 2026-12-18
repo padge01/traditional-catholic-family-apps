@@ -5,10 +5,12 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { audioTimeForStep } from '../audio';
+import { DayLine } from '../components/DayLine';
 import { Frame } from '../components/Frame';
+import { PageScroll } from '../components/PageScroll';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { action, ReadingControls } from '../components/ReadingControls';
@@ -90,16 +92,17 @@ function PrayerRoom({ session }: { session: Awaited<ReturnType<typeof loadSessio
 					<RosaryOptions rosary={rosary} daySet={daySet.name} />
 				</View>
 			</View>
+			<DayLine date={date} />
 			<GoldRule />
 			<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
 				{wide && art}
-				<ScrollView key={setId + step.kind + step.partId + ('pageIndex' in step ? step.pageIndex : '')}
+				<PageScroll key={setId + step.kind + step.partId + ('pageIndex' in step ? step.pageIndex : '')}
 					className="flex-1" contentContainerClassName="gap-5 pb-8 pt-4">
 					<ReadingText>
 						<RosaryReading responsive date={date} step={step} language={language} setId={setId} />
 					</ReadingText>
 					{!wide && art}
-				</ScrollView>
+				</PageScroll>
 			</View>
 			<GoldRule />
 			<View className={cn('mx-auto w-full gap-2 py-2', wide ? 'max-w-[1320px] flex-row items-center gap-10 px-8' : 'max-w-[680px] px-3')}>

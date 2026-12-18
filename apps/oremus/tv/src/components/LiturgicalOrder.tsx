@@ -15,7 +15,15 @@ type OrderProps = {
 	onSelect: (index: number) => void;
 };
 
-function Sections({ book, parts, active, onSelect, wide }: OrderProps & { wide?: boolean }) {
+/** A list to move through, the one open marked with an arrow and kept in view; `numbered` counts them in red. */
+export function OrderList({ label, items, active, onSelect, wide, numbered }: {
+	label: string;
+	items: { title: string }[];
+	active: number;
+	onSelect: (index: number) => void;
+	wide?: boolean;
+	numbered?: boolean;
+}) {
 	const list = useRef<ComponentRef<typeof ScrollView>>(null);
 	const [height, setHeight] = useState(0);
 	const offsets = useRef<number[]>([]);
@@ -26,18 +34,19 @@ function Sections({ book, parts, active, onSelect, wide }: OrderProps & { wide?:
 	useEffect(reveal, [reveal]);
 
 	return (
-		<ScrollView ref={list} role="navigation" accessibilityLabel={'The order of the ' + book}
+		<ScrollView ref={list} role="navigation" accessibilityLabel={label}
 			onLayout={e => setHeight(e.nativeEvent.layout.height)} contentContainerClassName={wide ? 'flex-row flex-wrap' : 'p-3'}>
-			{parts.map((item, i) => (
+			{items.map((item, i) => (
 				<View key={i} className={wide ? 'w-1/2' : 'w-full'}
 					onLayout={event => {
 						const row = event.nativeEvent.layout;
 						offsets.current[i] = row.y + row.height / 2;
 						if (i === active) reveal();
 					}}>
-					<Pressable role="button" aria-current={i === active ? 'step' : undefined} accessibilityLabel={item.title}
+					<Pressable role="button" aria-current={i === active ? 'step' : undefined} accessibilityLabel={numbered ? `${i + 1} ${item.title}` : item.title}
 						onPress={() => onSelect(i)} className={cn(action, 'justify-start border-transparent', i === active && 'bg-secondary')}>
 						{i === active && <PixelIcon name="right" scale={1} />}
+						{numbered && <Text className="w-6 text-right text-[17px] leading-5 text-rubric">{i + 1}</Text>}
 						<Text className="shrink text-[17px] leading-5">{item.title}</Text>
 					</Pressable>
 				</View>
@@ -46,15 +55,15 @@ function Sections({ book, parts, active, onSelect, wide }: OrderProps & { wide?:
 	);
 }
 
-export function LiturgicalOrder({ wide, ...props }: OrderProps & { wide: boolean }) {
+export function LiturgicalOrder({ wide, parts, active, book, onSelect }: OrderProps & { wide: boolean }) {
 	const [open, setOpen] = useState(false);
-	const { parts, active, book, onSelect } = props;
 	const title = book === 'Mass' ? 'Parts of Mass' : 'Sections of the Office';
+	const list = { label: 'The order of the ' + book, items: parts, active };
 	const progress = (active + 1) + ' of ' + parts.length;
 	if (wide) return (
 		<View className="min-h-0 flex-1 gap-2">
 			<Text className="text-[17px] text-rubric">{title} · {progress}</Text>
-			<Sections {...props} wide />
+			<OrderList {...list} onSelect={onSelect} wide />
 		</View>
 	);
 	return (
@@ -64,7 +73,7 @@ export function LiturgicalOrder({ wide, ...props }: OrderProps & { wide: boolean
 				<Text className="text-[16px]">{progress}</Text>
 			</Dialog.Trigger>
 			<ReadingDialog title={title} description={progress + ' · ' + parts[active].title}>
-				<Sections {...props} onSelect={i => { onSelect(i); setOpen(false); }} />
+				<OrderList {...list} onSelect={i => { onSelect(i); setOpen(false); }} />
 			</ReadingDialog>
 		</Dialog.Root>
 	);

@@ -33,10 +33,11 @@ export function ReadingChoices<T extends string>({ label, options, value, onChan
 	compact?: boolean;
 }) {
 	return (
-		<Toggle.Root type="single" accessibilityLabel={label} value={value} onValueChange={v => { if (v) onChange(v as T); }}
+		// Each choice takes Tab and Enter like any button: React Native's press handling swallows the group's arrow keys.
+		<Toggle.Root type="single" role="group" rovingFocus={false} accessibilityLabel={label} value={value} onValueChange={v => { if (v) onChange(v as T); }}
 			className="max-w-full flex-row flex-wrap self-start rounded-md border border-border bg-card p-1">
 			{options.map(option => (
-				<Toggle.Item key={option.value} value={option.value} accessibilityLabel={option.label}
+				<Toggle.Item key={option.value} value={option.value} accessibilityLabel={option.label} aria-pressed={option.value === value}
 					className={cn('min-h-11 items-center justify-center rounded border-2 border-transparent focus:border-ring',
 						compact ? 'px-2' : 'min-w-24', option.value === value && 'bg-primary')}>
 					<Text className={cn(compact ? 'text-[17px]' : 'text-[18px]', option.value === value && 'text-primary-foreground')}>{option.label}</Text>

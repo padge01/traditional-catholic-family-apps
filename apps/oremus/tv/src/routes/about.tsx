@@ -1,15 +1,17 @@
 import { IRISH_SOURCES } from '@oremus/content/sources';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { PageScroll } from '../components/PageScroll';
 import { PaperBackground } from '../components/Paper';
 import { ReadingHeader } from '../components/ReadingHeader';
 import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
 import { Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
-import { validIso } from '../content';
+import { todayIso, validIso } from '../content';
+import { openDate } from '../local-day';
 
 const licenses = 'https://traditionathome.com/oremus/licenses/';
 const bySa = 'https://creativecommons.org/licenses/by-sa/3.0/';
@@ -34,13 +36,15 @@ function Line({ children }: { children: ReactNode }) {
 
 export default function About() {
 	const { dark } = useReadingPreferences();
-	const date = validIso(useLocalSearchParams<{ date?: string }>().date);
+	const params = useLocalSearchParams<{ date?: string }>();
+	const [today] = useState(todayIso);
+	const date = openDate(validIso(params.date), today);
 	return (
 		<PaperBackground>
 			<SafeAreaView className="flex-1">
 				<StatusBar style={dark ? 'light' : 'dark'} />
 				<ReadingHeader date={date} />
-				<ScrollView className="flex-1">
+				<PageScroll className="flex-1">
 					<View className="mx-auto w-full max-w-[720px] gap-6 px-5 pb-16 pt-6">
 						<Text role="heading" aria-level={1} className="text-center font-heading text-[40px]">About Oremus</Text>
 						<Section title="Calendar, Mass and Office">
@@ -69,7 +73,7 @@ export default function About() {
 							<Line><Source href={`${licenses}Oremus.txt`}>Oremus licence</Source></Line>
 						</Section>
 					</View>
-				</ScrollView>
+				</PageScroll>
 			</SafeAreaView>
 		</PaperBackground>
 	);

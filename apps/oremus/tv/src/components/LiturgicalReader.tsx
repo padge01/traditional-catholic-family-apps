@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { dayMediaUri, todayIso, validIso } from '../content';
 import { readingDayQuery } from '../data';
@@ -12,9 +12,11 @@ import { WIDE } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
 import { DateBar } from './DateBar';
+import { DayLine } from './DayLine';
 import { Frame } from './Frame';
 import { LiturgicalOrder } from './LiturgicalOrder';
 import { LiturgicalText, type Language } from './LiturgicalText';
+import { PageScroll } from './PageScroll';
 import { PaperBackground } from './Paper';
 import { PixelIcon } from './PixelIcon';
 import { action, ReadingChoices, ReadingControls } from './ReadingControls';
@@ -105,11 +107,12 @@ export function LiturgicalReader({ book, reader, title, subtitle, parts, active,
 					</View>
 					<DateBar date={date} home={openDate(null, reader.today)} wide={wide} onChange={changeDate} />
 				</View>
+				<DayLine date={date} feast={book !== 'Mass'} />
 				<GoldRule />
 				{loading ? <View className="flex-1 items-center justify-center"><Text>Oremus…</Text></View> : (
 					<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
 						{wide && (art || part) && <View className="flex-[0.85] gap-5">{painting}{order}</View>}
-						<ScrollView key={date + ':' + active} className="flex-1" contentContainerClassName="gap-4 pb-10 pt-4">
+						<PageScroll key={date + ':' + active} className="flex-1" contentContainerClassName="gap-4 pb-10 pt-4">
 							{data && <>
 								<View className="gap-1">
 									<Text className="text-[17px] text-rubric">{book === 'Office' ? 'Divine Office · Roman calendar' : 'Mass of the day'}</Text>
@@ -136,7 +139,7 @@ export function LiturgicalReader({ book, reader, title, subtitle, parts, active,
 								</View>
 							)}
 							{!wide && painting}
-						</ScrollView>
+						</PageScroll>
 					</View>
 				)}
 				{part && <>

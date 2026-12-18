@@ -9,6 +9,7 @@ import { Slot, useGlobalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { initializeDelivery } from '../lib/bundled-assets';
 import { ReadingPreferences } from '../components/ReadingPreferences';
+import { SkipLink } from '../components/SkipLink';
 import { todayIso, validIso } from '../content';
 import { useOffline } from '../lib/offline';
 import { openDate } from '../local-day';
@@ -38,6 +39,7 @@ export default function Layout() {
 		<QueryClientProvider client={client}>
 			<ReadingPreferences>
 				<ChantProvider responsive>
+					<SkipLink />
 					<Slot />
 					<Offline />
 					<PortalHost />
