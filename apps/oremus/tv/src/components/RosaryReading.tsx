@@ -233,7 +233,7 @@ function DecadeBeadStrand({ step, responsive }: { responsive: boolean; step: Ext
 }
 
 /** Opening three Hail Marys strand (for faith, hope, and charity). */
-function OpeningBeadStrand({ bead }: { bead: 1 | 2 | 3 }) {
+function OpeningBeadStrand({ bead }: { bead: number }) {
 	const virtues = ['Faith', 'Hope', 'Charity'] as const;
 	return (
 		<View className="flex-row items-center justify-between border-y border-border py-3">

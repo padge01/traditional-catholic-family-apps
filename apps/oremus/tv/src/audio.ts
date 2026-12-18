@@ -1,6 +1,6 @@
 import * as v from 'valibot';
 import { isPublicRosaryVoice, PUBLIC_ROSARIES } from '@oremus/content/sung-rosary';
-import type { Lang, RosarySetId } from '@oremus/content/rosary';
+import { cueStarts, type Lang, type RosarySetId } from '@oremus/content/rosary';
 import type { RosaryStep } from './rosary-steps';
 import { bundledAssetUri, readBundledJson, rosaryCatalogPath } from './lib/bundled-assets';
 
@@ -109,23 +109,15 @@ export function voiceLang(catalog: RosaryAudioCatalog | null, voiceId: string | 
 	return catalog.voices.find((voice) => voice.id === voiceId)?.lang ?? null;
 }
 
-/** First valid timestamp in a cue array (seconds), or null if absent. */
-function firstCueTime(times: (number | null)[] | undefined): number | null {
-	if (!times) return null;
-	for (const t of times) {
-		if (typeof t === 'number' && Number.isFinite(t) && t >= 0) return t;
-	}
-	return null;
-}
+const startsOf = new WeakMap<SetCues, Map<string, number>>();
 
-/** Returns the recording timestamp (seconds) for a given Rosary step, or null if that step has no cue. */
+/** Returns the recording timestamp (seconds) for a given Rosary step, or null if that step has no usable cue. */
 export function audioTimeForStep(step: RosaryStep, setCues: SetCues | null | undefined): number | null {
 	if (!setCues || !step.cueId) return null;
-	const direct = firstCueTime(setCues.steps[step.cueId]);
-	if (direct !== null) return direct;
-	// Opening step combines Sign of the Cross and Apostles' Creed; fall back to o:creed if o:sign is absent.
-	if (step.cueId === 'o:sign') return firstCueTime(setCues.steps['o:creed']);
-	return null;
+	let starts = startsOf.get(setCues);
+	if (!starts) startsOf.set(setCues, (starts = cueStarts(setCues)));
+	// The first TV page says the Sign of the Cross and the Creed together; it starts at whichever has a cue.
+	return starts.get(step.cueId) ?? (step.cueId === 'o:sign' ? starts.get('o:creed') : undefined) ?? null;
 }
 
 /**

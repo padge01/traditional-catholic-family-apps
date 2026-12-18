@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildRosaryPlan, nextStepLabel } from './rosary-steps';
-import { LITANIES } from '@oremus/content/rosary';
+import { CUE_ORDER, LITANIES } from '@oremus/content/rosary';
 import { paginateLitany } from './pagination';
 
 describe('buildRosaryPlan', () => {
@@ -26,5 +26,12 @@ describe('buildRosaryPlan', () => {
 		const ourLady = LITANIES.find((l) => l.id === 'our-lady')!;
 		expect(litanySteps).toHaveLength(paginateLitany(ourLady).length);
 		expect(litanySteps.at(-1)?.label).toBe(`Litany (${litanySteps.length}/${litanySteps.length})`);
+	});
+});
+
+describe('cues', () => {
+	it('gives every bead the content script’s id, in its order, with the Creed said on the first page', () => {
+		const ids = buildRosaryPlan(6, false).steps.flatMap(({ cueId }) => (cueId ? [cueId] : []));
+		expect(ids).toEqual(CUE_ORDER.filter((id) => id !== 'o:creed'));
 	});
 });

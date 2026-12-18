@@ -1,20 +1,21 @@
 /**
  * Pure bead-by-bead step sequence for the TV Rosary prayer room, built directly from `@oremus/content/rosary`.
  * One thumb on OK walks the whole Rosary in exact SSPX chapel-card order; Skip jumps straight to the next part/decade.
- * Each bead step carries its canonical `cueId` so recordings with timestamp cues auto-advance and seek cleanly.
+ * Each bead step carries the content script's id as its `cueId`, so recordings with timestamp cues auto-advance and
+ * seek cleanly. The script decides the beads and their order; this file decides only how the TV shows them.
  */
-import { rosaryParts, type AfterPrayer, type RosaryPart } from '@oremus/content/rosary';
+import { buildScript, ROSARY_SETS, rosaryParts, type AfterPrayer, type RosaryPart, type Stage } from '@oremus/content/rosary';
 import { paginateLitany } from './pagination.ts';
 
 export type RosaryStep =
-	| { kind: 'opening-creed'; partId: 'opening'; partIndex: number; label: string; cueId: 'o:sign' }
-	| { kind: 'opening-our-father'; partId: 'opening'; partIndex: number; label: string; cueId: 'o:of' }
-	| { kind: 'opening-hail-mary'; partId: 'opening'; partIndex: number; bead: 1 | 2 | 3; label: string; cueId: string }
-	| { kind: 'opening-glory-be'; partId: 'opening'; partIndex: number; label: string; cueId: 'o:gb' }
+	| { kind: 'opening-creed'; partId: 'opening'; partIndex: number; label: string; cueId: string }
+	| { kind: 'opening-our-father'; partId: 'opening'; partIndex: number; label: string; cueId: string }
+	| { kind: 'opening-hail-mary'; partId: 'opening'; partIndex: number; bead: number; label: string; cueId: string }
+	| { kind: 'opening-glory-be'; partId: 'opening'; partIndex: number; label: string; cueId: string }
 	| { kind: 'decade-our-father'; partId: string; partIndex: number; mysteryIndex: number; label: string; cueId: string }
 	| { kind: 'decade-hail-mary'; partId: string; partIndex: number; mysteryIndex: number; bead: number; label: string; cueId: string }
 	| { kind: 'decade-glory-fatima'; partId: string; partIndex: number; mysteryIndex: number; label: string; cueId: string }
-	| { kind: 'salve-page'; partId: 'salve'; partIndex: number; pageIndex: 0 | 1; label: string; cueId: 'c:salve' | 'c:prayer' }
+	| { kind: 'salve-page'; partId: 'salve'; partIndex: number; pageIndex: number; label: string; cueId: string }
 	| {
 			kind: 'after-page';
 			partId: string;
@@ -34,6 +35,12 @@ export interface RosaryPlan {
 	partStartIndex: Record<string, number>;
 }
 
+/** The script's beads for one stage, with the part of the id after the colon: sign, creed, of, hm1…, gb, salve, prayer. */
+const SCRIPT = buildScript(ROSARY_SETS.joyful);
+const beadsOf = (stage: Stage, mystery = -1) =>
+	SCRIPT.filter((step) => step.stage === stage && step.mystery === mystery).map(({ id }) => ({ id, key: id.split(':')[1] }));
+const hailMary = (key: string) => (/^hm\d+$/.test(key) ? Number(key.slice(2)) : 0);
+
 export function buildRosaryPlan(month: number, eastertide: boolean): RosaryPlan {
 	const parts = rosaryParts(month, eastertide);
 	const steps: RosaryStep[] = [];
@@ -43,51 +50,40 @@ export function buildRosaryPlan(month: number, eastertide: boolean): RosaryPlan 
 		partStartIndex[part.id] = steps.length;
 
 		if (part.id === 'opening') {
-			steps.push({ kind: 'opening-creed', partId: 'opening', partIndex, label: 'Sign of the Cross & Creed', cueId: 'o:sign' });
-			steps.push({ kind: 'opening-our-father', partId: 'opening', partIndex, label: 'Our Father', cueId: 'o:of' });
-			steps.push({ kind: 'opening-hail-mary', partId: 'opening', partIndex, bead: 1, label: 'Hail Mary 1 of 3', cueId: 'o:hm1' });
-			steps.push({ kind: 'opening-hail-mary', partId: 'opening', partIndex, bead: 2, label: 'Hail Mary 2 of 3', cueId: 'o:hm2' });
-			steps.push({ kind: 'opening-hail-mary', partId: 'opening', partIndex, bead: 3, label: 'Hail Mary 3 of 3', cueId: 'o:hm3' });
-			steps.push({ kind: 'opening-glory-be', partId: 'opening', partIndex, label: 'Glory Be', cueId: 'o:gb' });
+			const beads = beadsOf('opening');
+			const total = beads.filter(({ key }) => hailMary(key)).length;
+			for (const { id: cueId, key } of beads) {
+				const bead = hailMary(key);
+				// The TV says the Creed on the Sign of the Cross's page.
+				if (key === 'creed') continue;
+				if (key === 'sign') steps.push({ kind: 'opening-creed', partId: 'opening', partIndex, label: 'Sign of the Cross & Creed', cueId });
+				else if (key === 'of') steps.push({ kind: 'opening-our-father', partId: 'opening', partIndex, label: 'Our Father', cueId });
+				else if (bead) steps.push({ kind: 'opening-hail-mary', partId: 'opening', partIndex, bead, label: `Hail Mary ${bead} of ${total}`, cueId });
+				else steps.push({ kind: 'opening-glory-be', partId: 'opening', partIndex, label: 'Glory Be', cueId });
+			}
 			return;
 		}
 
 		if ('mysteryIndex' in part) {
-			const m = part.mysteryIndex;
-			const dec = m + 1;
-			steps.push({
-				kind: 'decade-our-father',
-				partId: part.id,
-				partIndex,
-				mysteryIndex: m,
-				label: 'Our Father',
-				cueId: `m${dec}:of`
-			});
-			for (let bead = 1; bead <= 10; bead++) {
-				steps.push({
-					kind: 'decade-hail-mary',
-					partId: part.id,
-					partIndex,
-					mysteryIndex: m,
-					bead,
-					label: `Hail Mary ${bead} of 10`,
-					cueId: `m${dec}:hm${bead}`
-				});
+			const mysteryIndex = part.mysteryIndex;
+			const beads = beadsOf('mystery', mysteryIndex);
+			const total = beads.filter(({ key }) => hailMary(key)).length;
+			for (const { id: cueId, key } of beads) {
+				const bead = hailMary(key);
+				const at = { partId: part.id, partIndex, mysteryIndex, cueId };
+				if (key === 'of') steps.push({ kind: 'decade-our-father', ...at, label: 'Our Father' });
+				else if (bead) steps.push({ kind: 'decade-hail-mary', ...at, bead, label: `Hail Mary ${bead} of ${total}` });
+				else steps.push({ kind: 'decade-glory-fatima', ...at, label: 'Glory Be & Fatima' });
 			}
-			steps.push({
-				kind: 'decade-glory-fatima',
-				partId: part.id,
-				partIndex,
-				mysteryIndex: m,
-				label: 'Glory Be & Fatima',
-				cueId: `m${dec}:gb`
-			});
 			return;
 		}
 
 		if (part.id === 'salve') {
-			steps.push({ kind: 'salve-page', partId: 'salve', partIndex, pageIndex: 0, label: 'Hail Holy Queen (1/2)', cueId: 'c:salve' });
-			steps.push({ kind: 'salve-page', partId: 'salve', partIndex, pageIndex: 1, label: 'Closing Prayer (2/2)', cueId: 'c:prayer' });
+			const labels = ['Hail Holy Queen', 'Closing Prayer'];
+			const beads = beadsOf('closing');
+			beads.forEach(({ id: cueId }, pageIndex) => {
+				steps.push({ kind: 'salve-page', partId: 'salve', partIndex, pageIndex, label: `${labels[pageIndex]} (${pageIndex + 1}/${beads.length})`, cueId });
+			});
 			return;
 		}
 

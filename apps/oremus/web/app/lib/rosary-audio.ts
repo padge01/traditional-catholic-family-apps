@@ -1,4 +1,4 @@
-import { ROSARY_SETS, buildScript, type RosarySetId, type ScriptStep } from '@oremus/content/rosary';
+import { ROSARY_SETS, buildScript, cueStarts, type RosarySetId, type ScriptStep } from '@oremus/content/rosary';
 import { isPublicRosaryVoice, PUBLIC_ROSARIES } from '@oremus/content/sung-rosary';
 import * as v from 'valibot';
 
@@ -27,9 +27,10 @@ export type Recording = Pick<v.InferOutput<typeof Voice>, 'id' | 'label' | 'lang
 
 export function timedPrayers(script: ScriptStep[], cues: v.InferOutput<typeof SetCues>) {
 	const prayers: TimedPrayer[] = [];
+	const starts = cueStarts(cues);
 	for (const step of script) {
-		const start = cues.steps[step.id]?.find((time) => time !== null && Number.isFinite(time) && time >= 0);
-		if (start == null || start >= cues.duration || start < (prayers.at(-1)?.start ?? 0)) continue;
+		const start = starts.get(step.id);
+		if (start === undefined) continue;
 		const part = step.stage === 'mystery' ? `mystery-${step.mystery + 1}` : step.stage === 'closing' ? 'salve' : 'opening';
 		const total = part === 'opening' ? 3 : 10;
 		const key = step.id.split(':')[1];

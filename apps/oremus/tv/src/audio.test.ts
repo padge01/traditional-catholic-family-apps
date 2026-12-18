@@ -94,4 +94,15 @@ describe('Rosary audio helpers', () => {
 		const stMichaelStep = plan.steps[plan.partStartIndex['st-michael']];
 		expect(audioTimeForStep(stMichaelStep, setCues)).toBeNull();
 	});
+
+	it('ignores cues past the end of the recording or earlier than the prayer before, as the website does', () => {
+		const plan = buildRosaryPlan(12, false);
+		const at = (id: string) => plan.steps.find((step) => step.cueId === id)!;
+		const setCues = { duration: 500, steps: { 'o:creed': [12], 'o:of': [10], 'o:hm1': [40], 'm1:of': [600] } };
+		expect(audioTimeForStep(at('o:sign'), setCues)).toBe(12);
+		expect(audioTimeForStep(at('o:of'), setCues)).toBeNull();
+		expect(audioTimeForStep(at('o:hm1'), setCues)).toBe(40);
+		expect(audioTimeForStep(at('m1:of'), setCues)).toBeNull();
+		expect(stepIndexForAudioTime(plan.steps, setCues, 550)).toBe(plan.steps.indexOf(at('o:hm1')));
+	});
 });
