@@ -1,5 +1,4 @@
 import { useScreenFocus } from '../components/ChantContext';
-import { deliveredPrayer } from '../lib/bundled-assets';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 import {
@@ -11,7 +10,6 @@ import {
 import {
 	PRAYER_CATEGORIES,
 	prayerReading,
-	prayersForSeason,
 	prayersInCategory,
 	type FamilyPrayer,
 	type PrayerCategory,
@@ -33,6 +31,7 @@ import { prayerMediaUri } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
 import { paginatePrayerText } from '../pagination';
+import { prayerNeighbours, seasonPrayers } from '../sequence';
 import type { Mode } from '../theme';
 
 export interface PrayersScreenProps {
@@ -110,17 +109,17 @@ function PrayerCard({
 
 export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onToggleMode }: PrayersScreenProps) {
 	const isScreenFocused = useScreenFocus();
-	const seasonPrayers = useMemo(() => prayersForSeason(season).map(deliveredPrayer), [season]);
+	const prayers = useMemo(() => seasonPrayers(season), [season]);
 
 	const [category, setCategory] = useState<'all' | PrayerCategory>('all');
 	const [browsePage, setBrowsePage] = useState(0);
 	const [openId, setOpenId] = useState<string | null>(null);
-	const [lastFocusedId, setLastFocusedId] = useState<string>(seasonPrayers[0].id);
+	const [lastFocusedId, setLastFocusedId] = useState<string>(prayers[0].id);
 	const [lang, setLang] = useState<PrayerLanguage>('en');
 	const [readingPage, setReadingPage] = useState(0);
 	const [artOpen, setArtOpen] = useState(false);
 
-	const visiblePrayers = useMemo(() => prayersInCategory(seasonPrayers, category), [seasonPrayers, category]);
+	const visiblePrayers = useMemo(() => prayersInCategory(prayers, category), [prayers, category]);
 	const totalBrowsePages = Math.max(1, Math.ceil(visiblePrayers.length / CARDS_PER_PAGE));
 	const clampedBrowsePage = Math.min(browsePage, totalBrowsePages - 1);
 	const pageCards = visiblePrayers.slice(
@@ -142,7 +141,7 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	const clampedReadingPage = Math.min(readingPage, Math.max(0, pages.length - 1));
 	const currentStanzas = pages[clampedReadingPage] ?? [];
 
-	const nextPrayer = active ? visiblePrayers[(activeIdx + 1) % visiblePrayers.length] : null;
+	const nextPrayer = active ? prayerNeighbours(visiblePrayers, active.id)?.next ?? null : null;
 	const filterLabel =
 		category === 'all'
 			? active
@@ -193,7 +192,7 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 	const handleCategoryChange = (nextCat: 'all' | PrayerCategory) => {
 		setCategory(nextCat);
 		setBrowsePage(0);
-		const filtered = prayersInCategory(seasonPrayers, nextCat);
+		const filtered = prayersInCategory(prayers, nextCat);
 		if (filtered[0]) setLastFocusedId(filtered[0].id);
 	};
 

@@ -1,10 +1,8 @@
-import {
-	PRAYER_CATEGORIES, PRAYER_LANGUAGES, prayerReading, prayersForSeason, prayersInCategory, type FamilyPrayer
-} from '@oremus/content/prayers';
+import { PRAYER_CATEGORIES, PRAYER_LANGUAGES, prayerReading, prayersInCategory, type FamilyPrayer } from '@oremus/content/prayers';
 import { useQuery } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Frame } from '../components/Frame';
@@ -17,18 +15,13 @@ import { ReadingHeader } from '../components/ReadingHeader';
 import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
-import { loadDay, prayerMediaUri, todayIso, validIso } from '../content';
-import { deliveredPrayer } from '../lib/bundled-assets';
+import { prayerMediaUri, todayIso, validIso } from '../content';
+import { dayQuery } from '../data';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
+import { prayerNeighbours, seasonPrayers } from '../sequence';
 
 const categories = PRAYER_CATEGORIES.map(({ id, label }) => ({ value: id, label }));
-
-async function loadPrayers(date: string) {
-	const day = await loadDay(date);
-	if (!day) throw new Error('Day unavailable');
-	return prayersForSeason(day.season).map(deliveredPrayer);
-}
 
 function Prayer({ prayer, list }: { prayer: FamilyPrayer; list: FamilyPrayer[] }) {
 	const { width, height } = useWindowDimensions();
@@ -36,9 +29,7 @@ function Prayer({ prayer, list }: { prayer: FamilyPrayer; list: FamilyPrayer[] }
 	const { prayerLanguage, setPrayerLanguage } = useReadingPreferences();
 	const reading = prayerReading(prayer, prayerLanguage);
 	const credit = splitCredit(prayer.artCredit);
-	const index = list.indexOf(prayer);
-	const previous = list[(index + list.length - 1) % list.length];
-	const next = list[(index + 1) % list.length];
+	const { previous, next } = prayerNeighbours(list, prayer.id) ?? { previous: prayer, next: prayer };
 	const art = (
 		<View style={wide ? { flex: 0.94 } : { height: Math.min(height * 0.49, (width - 60) * prayer.h / prayer.w + 100) }}>
 			<Frame wrapCaption uri={prayerMediaUri(prayer.art)} width={prayer.w} height={prayer.h}
@@ -94,9 +85,8 @@ export default function Prayers() {
 	const [today] = useState(todayIso);
 	const date = openDate(validIso(params.date), today);
 	const category = categories.find(c => c.value === params.category)?.value ?? 'all';
-	const { data, isError, refetch } = useQuery({
-		queryKey: ['prayers', date], queryFn: () => loadPrayers(date), staleTime: Infinity, retry: 1
-	});
+	const { data: day, isError, refetch } = useQuery(dayQuery(date));
+	const data = useMemo(() => day && seasonPrayers(day.season), [day]);
 	const visible = prayersInCategory(data ?? [], category);
 	const active = data?.find(prayer => prayer.id === params.id);
 

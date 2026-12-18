@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
 import { JESSE_TREE, jesseDayForDate, type JesseDay } from '@oremus/content/jesse-tree';
+import { splitCredit } from '../components/PrayerStanza';
 import type { Day } from '@oremus/content/schema';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
@@ -16,6 +17,7 @@ import { Text } from '../components/ui/text';
 import { jesseMediaUri } from '../content';
 import { subscribeBack } from '../lib/remote';
 import { cn } from '../lib/utils';
+import { jesseDay } from '../sequence';
 import type { Mode } from '../theme';
 
 export interface JesseTreeScreenProps {
@@ -32,14 +34,6 @@ export interface JesseTreeScreenProps {
 
 const GRID_COLS = 5;
 const GRID_ROWS = JESSE_TREE.length / GRID_COLS;
-
-/** "Artist · Title (where it is kept)" split into its parts for the frame caption and the art view. */
-function splitCredit(credit: string): { by: string; work: string; kept?: string } {
-	const [by = '', ...rest] = credit.split(' · ');
-	const tail = rest.join(' · ');
-	const m = /^(.*?)\s*\(([^)]+)\)$/.exec(tail);
-	return m ? { by, work: m[1], kept: m[2] } : { by, work: tail || credit };
-}
 
 /** The short name of a day for the grid and the rail ("Creation — God Makes the World" → "Creation"). */
 const shortTitle = (d: JesseDay) => d.title.split(' — ')[0];
@@ -70,13 +64,12 @@ function ProgressStrip({ day }: { day: number }) {
 
 export function JesseTreeScreen({ date, dayColor, onBack, onNavigate, mode, onToggleMode }: JesseTreeScreenProps) {
 	const isScreenFocused = useScreenFocus();
-	const openingDay = jesseDayForDate(date) ?? 1;
-	const [dayNumber, setDayNumber] = useState(openingDay);
+	const [dayNumber, setDayNumber] = useState(() => jesseDay(date).own);
 	const [artOpen, setArtOpen] = useState(false);
 	const [listOpen, setListOpen] = useState(false);
 
 	useEffect(() => {
-		setDayNumber(jesseDayForDate(date) ?? 1);
+		setDayNumber(jesseDay(date).own);
 	}, [date]);
 
 	// Back returns to Today; while a dialog is open the dialog claims Back and closes only itself.
@@ -89,9 +82,7 @@ export function JesseTreeScreen({ date, dayColor, onBack, onNavigate, mode, onTo
 		});
 	}, [isScreenFocused, artOpen, listOpen, onBack]);
 
-	const jd = JESSE_TREE[dayNumber - 1];
-	const prev = dayNumber > 1 ? JESSE_TREE[dayNumber - 2] : null;
-	const next = dayNumber < 25 ? JESSE_TREE[dayNumber] : null;
+	const { entry: jd, previous: prev, next } = jesseDay(date, dayNumber);
 	const credit = splitCredit(jd.artCredit);
 	// In Advent, the day that falls today: marked in the list of all 25 days, so it is one press away.
 	const todaysDay = jesseDayForDate(date);

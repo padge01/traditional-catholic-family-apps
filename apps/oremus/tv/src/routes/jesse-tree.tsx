@@ -1,4 +1,4 @@
-import { JESSE_TREE, jesseDayForDate, type JesseDay } from '@oremus/content/jesse-tree';
+import { JESSE_TREE, type JesseDay } from '@oremus/content/jesse-tree';
 import * as Dialog from '@rn-primitives/dialog';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -19,6 +19,7 @@ import { Text } from '../components/ui/text';
 import { jesseMediaUri, todayIso, validIso } from '../content';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
+import { jesseDay } from '../sequence';
 
 function LookClosely({ entry }: { entry: JesseDay }) {
 	return (
@@ -81,11 +82,7 @@ export default function JesseTree() {
 	const params = useLocalSearchParams<{ date?: string; day?: string }>();
 	const [today] = useState(todayIso);
 	const date = openDate(validIso(params.date), today);
-	const ownDay = jesseDayForDate(date) ?? 1;
-	const requested = params.day && /^\d{1,2}$/.test(params.day) ? Number(params.day) : 0;
-	const entry = JESSE_TREE[requested - 1] ?? JESSE_TREE[ownDay - 1];
-	const previous = JESSE_TREE[entry.day - 2];
-	const next = JESSE_TREE[entry.day];
+	const { entry, own: ownDay, previous, next } = jesseDay(date, params.day);
 
 	function choose(day: number) {
 		router.setParams({ day: day === ownDay ? undefined : String(day) });
