@@ -6,10 +6,12 @@ import { StatusBar } from 'expo-status-bar';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { dayMediaUri, FIRST_ISO, formatLongDate, LAST_ISO, shiftIso, todayIso, validIso } from '../content';
+import { dayMediaUri, todayIso, validIso } from '../content';
 import { readingDayQuery } from '../data';
+import { WIDE } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
+import { DateBar } from './DateBar';
 import { Frame } from './Frame';
 import { LiturgicalOrder } from './LiturgicalOrder';
 import { LiturgicalText, type Language } from './LiturgicalText';
@@ -51,20 +53,10 @@ type ReaderProps = {
 	children?: ReactNode;
 };
 
-function DateArrow({ date, before, change }: { date: string; before?: boolean; change: (date: string) => void }) {
-	const disabled = date === (before ? FIRST_ISO : LAST_ISO);
-	return (
-		<Pressable role="button" accessibilityLabel={before ? 'Previous day' : 'Next day'} disabled={disabled}
-			className={cn(action, disabled && 'opacity-40')} onPress={() => change(shiftIso(date, before ? -1 : 1))}>
-			<PixelIcon name={before ? 'left' : 'right'} />
-		</Pressable>
-	);
-}
-
 export function LiturgicalReader({ book, reader, title, subtitle, parts, active, pending, unavailable, retry, children }: ReaderProps) {
 	const { date, back, data } = reader;
 	const { width, height } = useWindowDimensions();
-	const wide = width >= 950;
+	const wide = width >= WIDE;
 	const { dark } = useReadingPreferences();
 	const { lang } = useLocalSearchParams<{ lang?: string }>();
 	const client = useQueryClient();
@@ -111,15 +103,7 @@ export function LiturgicalReader({ book, reader, title, subtitle, parts, active,
 						</Pressable>
 						<ReadingControls />
 					</View>
-					<View className={cn('flex-row items-center gap-2', wide && 'ml-8')}>
-						<DateArrow before date={date} change={changeDate} />
-						<Pressable role="button" accessibilityLabel="Go to today" onPress={() => changeDate(openDate(null, reader.today))}
-							className={cn('min-h-11 items-center justify-center rounded border border-transparent focus:border-ring', wide ? 'w-[290px]' : 'flex-1')}>
-							<Text className="text-center text-[16px]">{formatLongDate(date)}</Text>
-							{date !== reader.today && <Text className="text-[14px] text-rubric">Today</Text>}
-						</Pressable>
-						<DateArrow date={date} change={changeDate} />
-					</View>
+					<DateBar date={date} home={openDate(null, reader.today)} wide={wide} onChange={changeDate} />
 				</View>
 				<GoldRule />
 				{loading ? <View className="flex-1 items-center justify-center"><Text>Oremus…</Text></View> : (

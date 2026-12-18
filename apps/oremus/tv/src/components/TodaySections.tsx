@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { formatLongDate } from '../content';
+import { WIDE } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { PixelIcon } from './PixelIcon';
 import { action } from './ReadingControls';
@@ -18,7 +19,7 @@ const sections = [
 
 export function TodaySections({ date, mysteries }: { date: string; mysteries?: string }) {
 	const { width } = useWindowDimensions();
-	const wide = width >= 950;
+	const wide = width >= WIDE;
 	const [open, setOpen] = useState(false);
 	const links = sections.map(({ path, label }) => (
 		<Link key={path} href={{ pathname: path, params: { date } }} asChild>

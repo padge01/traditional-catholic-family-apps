@@ -34,3 +34,27 @@ for (const width of [390, 1024, 1440]) {
 		expect(errors).toEqual([]);
 	});
 }
+
+for (const width of [390, 950, 1024, 1440]) {
+	test(`the date bar holds still, marks only other days and returns to today at ${width}px`, async ({ page }) => {
+		await page.clock.setFixedTime(new Date(2026, 8, 30, 12));
+		await page.setViewportSize({ width, height: 844 });
+		await page.goto('/');
+		// The longest date of the year: a Wednesday in September.
+		const date = page.getByText('Wednesday, September 30, 2026', { exact: true });
+		await expect(date).toBeVisible({ timeout: 25000 });
+		const today = page.getByRole('button', { name: 'Go to today' }).getByText('Today', { exact: true });
+		await expect(today).toHaveCSS('opacity', '0');
+		const before = await date.boundingBox();
+		await page.getByRole('button', { name: 'Previous day' }).click();
+		const yesterday = page.getByText('Tuesday, September 29, 2026', { exact: true });
+		await expect(yesterday).toBeVisible();
+		await expect(today).toHaveCSS('opacity', '1');
+		expect((await yesterday.boundingBox())?.y).toBe(before?.y);
+		await page.getByRole('button', { name: 'Go to today' }).click();
+		await expect(date).toBeVisible();
+		await expect(page).not.toHaveURL(/date=/);
+		await expect(today).toHaveCSS('opacity', '0');
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	});
+}

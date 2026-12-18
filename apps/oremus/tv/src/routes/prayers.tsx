@@ -17,6 +17,7 @@ import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { prayerMediaUri, todayIso, validIso } from '../content';
 import { dayQuery } from '../data';
+import { WIDE } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
 import { prayerNeighbours, seasonPrayers } from '../sequence';
@@ -25,7 +26,7 @@ const categories = PRAYER_CATEGORIES.map(({ id, label }) => ({ value: id, label 
 
 function Prayer({ prayer, list }: { prayer: FamilyPrayer; list: FamilyPrayer[] }) {
 	const { width, height } = useWindowDimensions();
-	const wide = width >= 950;
+	const wide = width >= WIDE;
 	const { prayerLanguage, setPrayerLanguage } = useReadingPreferences();
 	const reading = prayerReading(prayer, prayerLanguage);
 	const credit = splitCredit(prayer.artCredit);
@@ -79,7 +80,7 @@ function Prayer({ prayer, list }: { prayer: FamilyPrayer; list: FamilyPrayer[] }
 
 export default function Prayers() {
 	const { width } = useWindowDimensions();
-	const columns = width >= 1180 ? 5 : width >= 950 ? 4 : width >= 680 ? 3 : 2;
+	const columns = width >= 1180 ? 5 : width >= WIDE ? 4 : width >= 680 ? 3 : 2;
 	const { dark, prayerLanguage, setPrayerLanguage } = useReadingPreferences();
 	const params = useLocalSearchParams<{ date?: string; category?: string; id?: string }>();
 	const [today] = useState(todayIso);
@@ -115,7 +116,7 @@ export default function Prayers() {
 								<Text role="heading" aria-level={1} className="font-heading text-[38px]">Daily Prayers</Text>
 								<Text className="text-[17px] text-muted-foreground">{visible.length} prayers</Text>
 							</View>
-							<View className={cn('gap-3', width >= 950 && 'flex-row flex-wrap justify-between')}>
+							<View className={cn('gap-3', width >= WIDE && 'flex-row flex-wrap justify-between')}>
 								<ReadingChoices compact label="Prayer category" options={categories} value={category}
 									onChange={value => router.setParams({ category: value, id: undefined })} />
 								<ReadingChoices compact label="Prayer language" options={PRAYER_LANGUAGES} value={prayerLanguage} onChange={setPrayerLanguage} />

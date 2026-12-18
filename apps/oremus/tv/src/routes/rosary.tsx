@@ -22,6 +22,7 @@ import { Text } from '../components/ui/text';
 import { eastertide, loadDay, rosaryMediaUri, todayIso, validIso } from '../content';
 import { savedRosary, saveRosary } from '../lib/rosary-session';
 import { useRosary } from '../lib/use-rosary';
+import { WIDE } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
 import { buildRosaryPlan } from '../rosary-steps';
@@ -53,7 +54,7 @@ function backToToday(date: string) {
 
 function PrayerRoom({ session }: { session: Awaited<ReturnType<typeof loadSession>> }) {
 	const { width, height } = useWindowDimensions();
-	const wide = width >= 950;
+	const wide = width >= WIDE;
 	const focused = useIsFocused();
 	const { date, daySet } = session;
 	const rosary = useRosary({ ...session, onBackToToday: () => backToToday(date) });

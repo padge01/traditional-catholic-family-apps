@@ -17,6 +17,7 @@ import { ReadingText, useReadingPreferences } from '../components/ReadingPrefere
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { jesseMediaUri, todayIso, validIso } from '../content';
+import { WIDE } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
 import { jesseDay } from '../sequence';
@@ -78,7 +79,7 @@ function AllDays({ active, onChoose }: { active: number; onChoose: (day: number)
 export default function JesseTree() {
 	const { dark } = useReadingPreferences();
 	const { width } = useWindowDimensions();
-	const wide = width >= 950;
+	const wide = width >= WIDE;
 	const params = useLocalSearchParams<{ date?: string; day?: string }>();
 	const [today] = useState(todayIso);
 	const date = openDate(validIso(params.date), today);

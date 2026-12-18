@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { DateBar } from '../components/DateBar';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
 import { MissalBlock } from '../components/MissalBlock';
@@ -19,8 +20,9 @@ import { ReadingText, useReadingPreferences } from '../components/ReadingPrefere
 import { TodaySections } from '../components/TodaySections';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
-import { FIRST_ISO, LAST_ISO, dayMediaUri, formatLongDate, shiftIso, todayIso, validIso } from '../content';
+import { dayMediaUri, todayIso, validIso } from '../content';
 import { todayQuery, type TodayPage } from '../data';
+import { useWide } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate, watchLocalDay } from '../local-day';
 import { LITURGICAL_SWATCH } from '../theme';
@@ -45,16 +47,6 @@ function Painting({ art, wide }: { art: Picture; wide: boolean }) {
 				</ScrollView>
 			</ReadingDialog>
 		</Dialog.Root>
-	);
-}
-
-function DayArrow({ before, date, onChange }: { before?: boolean; date: string; onChange: (date: string) => void }) {
-	const disabled = date === (before ? FIRST_ISO : LAST_ISO);
-	return (
-		<Pressable role="button" accessibilityLabel={before ? 'Previous day' : 'Next day'} disabled={disabled}
-			className={cn(action, disabled && 'opacity-40')} onPress={() => onChange(shiftIso(date, before ? -1 : 1))}>
-			<PixelIcon name={before ? 'left' : 'right'} />
-		</Pressable>
 	);
 }
 
@@ -130,14 +122,14 @@ function Reading({ data, wide }: { data: Page; wide: boolean }) {
 
 export default function Today() {
 	const { dark } = useReadingPreferences();
-	const { width } = useWindowDimensions();
-	const wide = width >= 950;
+	const wide = useWide();
 	const params = useLocalSearchParams<{ date?: string }>();
 	const pinned = validIso(params.date);
 	const setPinned = (date: string | null) => router.setParams({ date: date ?? undefined });
 	const [today, setToday] = useState(todayIso);
 	useEffect(() => watchLocalDay('Today', setToday), []);
 	const date = openDate(pinned, today);
+	const home = openDate(null, today);
 	const { data, isError, refetch } = useQuery(todayQuery(date));
 	return (
 		<PaperBackground>
@@ -148,15 +140,7 @@ export default function Today() {
 						<Text className="font-heading text-[38px] leading-[46px] text-rubric">Oremus</Text>
 						<ReadingControls />
 					</View>
-					<View className={cn('flex-row items-center gap-2', wide && 'ml-8')}>
-						<DayArrow before date={date} onChange={setPinned} />
-						<Pressable role="button" accessibilityLabel="Go to today" onPress={() => setPinned(null)}
-							className={cn('min-h-11 items-center justify-center rounded border border-transparent focus:border-ring', wide ? 'w-[290px]' : 'flex-1')}>
-							<Text className="text-center text-[16px]">{formatLongDate(date)}</Text>
-							{pinned && <Text className="text-[14px] text-rubric">Today</Text>}
-						</Pressable>
-						<DayArrow date={date} onChange={setPinned} />
-					</View>
+					<DateBar date={date} home={home} wide={wide} onChange={target => setPinned(target === home ? null : target)} />
 				</View>
 				<GoldRule />
 				{data ? (
