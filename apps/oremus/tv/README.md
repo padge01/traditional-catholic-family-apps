@@ -103,7 +103,7 @@ pnpm check-assets:public
 
 ## Expo Router preview
 
-Run `pnpm --filter @oremus/tv today` and open `http://localhost:5295/`. This opts into Today and the Rosary
+Run `pnpm --filter @oremus/tv today` and open `http://localhost:5295/`. This opts into Today, the Rosary and Daily Prayers
 in Expo Router with `EXPO_PUBLIC_UNIVERSAL=1`. Ordinary TV builds keep their existing navigation.
 The preview uses the same paintings, calendar, stories, Gospel and Collect as Today. The Aa control
 switches reading text between the original Alagard and Literata. It remembers the choice locally.
@@ -113,6 +113,9 @@ Choose Rosary from Today or open `/rosary?date=2026-12-08&step=mystery-1`. Order
 the mysteries, prayer language, recording and starting prayer. Beads are remembered per date and set
 in this tab or app session. Play starts the selected recording at the current bead. On a phone, check
 lock-screen play, pause and seeking while the app is in the background.
+
+Daily Prayers opens the picture library. Try `/prayers?date=2026-12-17&id=angelus` and
+`/prayers?date=2026-04-06&id=angelus` to check the seasonal forms and the bells.
 
 Run `pnpm --filter @oremus/web exec playwright test --config playwright.today.config.ts` for the
 responsive preview tests. Native preview builds require the staged content and OremusAssets module.

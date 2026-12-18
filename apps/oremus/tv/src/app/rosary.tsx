@@ -29,9 +29,8 @@ import { buildRosaryPlan } from '../rosary-steps';
 const LANGUAGE = 'rosary-lang';
 
 async function loadSession(date: string, requestedSet?: string, requestedPart?: string) {
-	const day = await loadDay(date);
+	const [day, language] = await Promise.all([loadDay(date), AsyncStorage.getItem(LANGUAGE).catch(() => null)]);
 	if (!day) throw new Error('Day unavailable');
-	const language = await AsyncStorage.getItem(LANGUAGE).catch(() => null);
 	const initialLanguage: RosaryLanguage = language === 'ga' || language === 'la' ? language : 'en';
 	const daySet = mysteriesFor(date, day.season);
 	const saved = savedRosary(date);

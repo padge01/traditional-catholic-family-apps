@@ -11,7 +11,6 @@ import {
 import {
 	PRAYER_CATEGORIES,
 	prayerReading,
-	prayerStanzas,
 	prayersForSeason,
 	prayersInCategory,
 	type FamilyPrayer,
@@ -19,7 +18,7 @@ import {
 	type PrayerLanguage
 } from '@oremus/content/prayers';
 import type { Day } from '@oremus/content/schema';
-import { DropCapText } from '../components/DropCapText';
+import { PrayerStanza, splitCredit } from '../components/PrayerStanza';
 import { Frame } from '../components/Frame';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
@@ -55,14 +54,6 @@ const CATEGORY_OPTIONS: ToggleOption<'all' | PrayerCategory>[] = PRAYER_CATEGORI
 const GRID_COLS = 5;
 const GRID_ROWS = 2;
 const CARDS_PER_PAGE = GRID_COLS * GRID_ROWS;
-
-/** "Artist · Title (where it is kept)" split into its parts for the frame caption and full-screen art view. */
-function splitCredit(credit: string): { by: string; work: string; kept?: string } {
-	const [by = '', ...rest] = credit.split(' · ');
-	const tail = rest.join(' · ');
-	const m = /^(.*?)\s*\(([^)]+)\)$/.exec(tail);
-	return m ? { by, work: m[1], kept: m[2] } : { by, work: tail || credit };
-}
 
 /** Framed picture card for the 5×2 TV Prayers browser: big 4:3 painting + title + occasion, gold ring on focus. */
 function PrayerCard({
@@ -115,51 +106,6 @@ function PrayerCard({
 	);
 
 	return defaultFocus ? <DefaultFocus>{node}</DefaultFocus> : node;
-}
-
-/** Renders one stanza from `@oremus/content/prayers`'s shared parser with ℣./℟. markers and optional gilded initial. */
-function PrayerStanza({ stanza, dropCap }: { stanza: string; dropCap: boolean }) {
-	const parsed = prayerStanzas(stanza)[0] ?? [];
-	const plainOnly = parsed.every((line) => line.kind === 'text');
-
-	if (dropCap && plainOnly) {
-		return <DropCapText text={stanza} className="text-[21px] leading-[31px]" />;
-	}
-
-	return (
-		<View className="gap-1">
-			{parsed.map((line, i) => {
-				if (line.kind === 'versicle') {
-					return (
-						<Text key={i} className="text-[21px] leading-[30px] text-foreground">
-							<Text className="text-rubric">℣. </Text>
-							{line.text}
-						</Text>
-					);
-				}
-				if (line.kind === 'response') {
-					return (
-						<Text key={i} className="text-[21px] leading-[30px] text-foreground">
-							<Text className="text-rubric">℟. </Text>
-							{line.text}
-						</Text>
-					);
-				}
-				if (line.kind === 'label') {
-					return (
-						<Text key={i} className="text-[19px] leading-[27px] text-rubric">
-							{line.text}
-						</Text>
-					);
-				}
-				return (
-					<Text key={i} className="text-[21px] leading-[30px] text-foreground">
-						{line.text}
-					</Text>
-				);
-			})}
-		</View>
-	);
 }
 
 export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onToggleMode }: PrayersScreenProps) {

@@ -148,13 +148,18 @@ export default function Today() {
 					</View>
 				)}
 				<GoldRule />
-				<View className="items-center px-4 py-2">
+				<View className="mx-auto w-full max-w-[680px] flex-row justify-center gap-2 px-3 py-2">
 					<Link href={{ pathname: '/rosary', params: { date } }} asChild>
-						<Pressable accessibilityLabel="Rosary" className={cn(action, 'w-full max-w-[420px] gap-3')}>
+						<Pressable accessibilityLabel="Rosary" className={cn(action, 'flex-1')}>
 							<PixelIcon name="beads" className="bg-rubric" />
 							<Text className="text-[19px]">Rosary</Text>
-							<Text className="text-[16px] text-muted-foreground">{data && mysteriesFor(date, data.day.season).name}</Text>
-							<PixelIcon name="right" scale={1} />
+							{width >= 540 && <Text className="text-[16px] text-muted-foreground">{data && mysteriesFor(date, data.day.season).name}</Text>}
+						</Pressable>
+					</Link>
+					<Link href={{ pathname: '/prayers', params: { date } }} asChild>
+						<Pressable accessibilityLabel="Daily Prayers" className={cn(action, width >= 540 ? 'px-8' : 'flex-1')}>
+							<PixelIcon name="cross" className="bg-rubric" />
+							<Text className="text-[19px]">Prayers</Text>
 						</Pressable>
 					</Link>
 				</View>

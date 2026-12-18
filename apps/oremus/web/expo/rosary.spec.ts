@@ -22,7 +22,8 @@ for (const width of [390, 1024, 1440]) {
 		await button(page, 'Literata reading font').click();
 		await button(page, 'Evening').click();
 		const link = page.getByRole('link', { name: 'Rosary' });
-		await expect(link).toContainText('Sorrowful Mysteries');
+		await expect(link).toHaveAttribute('href', /rosary\?date=2026-12-08/);
+		if (width >= 540) await expect(link).toContainText('Sorrowful Mysteries');
 		await link.click();
 		await expect(page).toHaveURL(/rosary\?date=2026-12-08$/);
 		await expect(page.getByText(/I believe in God/)).toHaveCSS('font-family', /Literata/);

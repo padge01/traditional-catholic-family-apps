@@ -32,7 +32,7 @@ export function ReadingChoices<T extends string>({ label, options, value, onChan
 }) {
 	return (
 		<Toggle.Root type="single" accessibilityLabel={label} value={value} onValueChange={v => { if (v) onChange(v as T); }}
-			className="flex-row flex-wrap self-start rounded-md border border-border bg-card p-1">
+			className="max-w-full flex-row flex-wrap self-start rounded-md border border-border bg-card p-1">
 			{options.map(option => (
 				<Toggle.Item key={option.value} value={option.value} accessibilityLabel={option.label}
 					className={cn('min-h-11 items-center justify-center rounded border-2 border-transparent focus:border-ring',

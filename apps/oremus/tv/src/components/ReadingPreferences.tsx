@@ -1,3 +1,4 @@
+import type { PrayerLanguage } from '@oremus/content/prayers';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useColorScheme } from 'nativewind';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
@@ -6,6 +7,8 @@ import { TextClassContext } from './ui/text';
 const FONT = 'oremus.readingFont';
 const THEME = 'oremus.theme';
 const Preferences = createContext<{
+	prayerLanguage: PrayerLanguage;
+	setPrayerLanguage: (lang: PrayerLanguage) => void;
 	literata: boolean;
 	dark: boolean;
 	toggleFont: () => void;
@@ -21,6 +24,7 @@ export function useReadingPreferences() {
 /** Load both preferences before the first page so that text never changes size underneath a reader. */
 export function ReadingPreferences({ children }: { children: ReactNode }) {
 	const { colorScheme, setColorScheme } = useColorScheme();
+	const [prayerLanguage, setPrayerLanguage] = useState<PrayerLanguage>('en');
 	const [literata, setLiterata] = useState<boolean | null>(null);
 	useEffect(() => {
 		let active = true;
@@ -42,7 +46,7 @@ export function ReadingPreferences({ children }: { children: ReactNode }) {
 		setLiterata(!literata);
 		void AsyncStorage.setItem(FONT, literata ? 'Alagard' : 'Literata').catch(() => undefined);
 	}
-	return <Preferences.Provider value={{ literata, dark, toggleTheme, toggleFont }}>{children}</Preferences.Provider>;
+	return <Preferences.Provider value={{ prayerLanguage, setPrayerLanguage, literata, dark, toggleTheme, toggleFont }}>{children}</Preferences.Provider>;
 }
 
 export function ReadingText({ children }: { children: ReactNode }) {
