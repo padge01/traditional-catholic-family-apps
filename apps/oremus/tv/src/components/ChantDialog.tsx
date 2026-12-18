@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { DefaultFocus, SpatialNavigationFocusableView, SpatialNavigationView } from 'react-tv-space-navigation';
-import { CHANT_CREDITS, inSeasonFirst, isSeasonalChant, type ChantTrack } from '@oremus/content/chant';
+import { inSeasonFirst, isSeasonalChant, type ChantTrack } from '@oremus/content/chant';
 import { cn } from '../lib/utils';
 import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
@@ -143,7 +143,6 @@ export function ChantDialog({ season }: { season: string }) {
 	for (let i = 0; i < visible.length; i += 2) {
 		rows.push(visible.slice(i, i + 2));
 	}
-	const credits = [...new Set(visible.map((track) => track.source).filter((source) => source !== undefined))].map((source) => CHANT_CREDITS[source]);
 
 	return (
 		<TVDialog
@@ -225,11 +224,6 @@ export function ChantDialog({ season }: { season: string }) {
 							{row.length === 1 && <View className="flex-1" />}
 						</View>
 					</SpatialNavigationView>
-				))}
-				{credits.map((credit) => (
-					<Text key={credit} numberOfLines={1} className="text-center text-[15px] leading-[19px] text-muted-foreground">
-						{credit}
-					</Text>
 				))}
 			</View>
 		</TVDialog>

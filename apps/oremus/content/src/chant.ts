@@ -8,7 +8,7 @@ export const ChantTrackSchema = v.object({
 	file: v.string(),
 	/** Liturgical season keys (SSPX Ordo `season`) where this chant is especially fitting. */
 	seasons: v.optional(v.array(v.string())),
-	/** Whose recording it is, for the credit shown beside it (see CHANT_CREDITS). */
+	/** Recording source for the website and recording notices. */
 	source: v.optional(v.picklist(['verbum-gloriae', 'schola-gregoriana', 'unknown']))
 });
 
@@ -19,7 +19,7 @@ export const ChantCatalogSchema = v.object({
 export type ChantTrack = v.InferOutput<typeof ChantTrackSchema>;
 export type ChantCatalog = v.InferOutput<typeof ChantCatalogSchema>;
 
-/** The credit each source asks for, shown wherever its recordings are offered. */
+/** Recording credits displayed in the website’s chant library. */
 export const CHANT_CREDITS = {
 	'verbum-gloriae': 'Verbum Gloriae · verbumgloriae.es · joined into sets for Oremus · copyleft, share alike · verbumgloriae.es/licencia-copyleft',
 	'schola-gregoriana': 'Schola Gregoriana, Pallottine Seminary · Fr Dariusz Smolarek · Wikimedia Commons · AAC conversion · CC BY-SA 3.0 · creativecommons.org/licenses/by-sa/3.0/',
