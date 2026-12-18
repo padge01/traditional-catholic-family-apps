@@ -8,11 +8,12 @@ import {
 	loadVoiceCues,
 	stepIndexForAudioTime,
 	voiceLang,
+	type loadRecordings,
 	type RosaryAudioCatalog,
 	type VoiceCues
 } from '../audio';
-import type { RosaryAudioHandle } from '../components/RosaryAudioBar';
 import { buildRosaryPlan, nextStepLabel } from '../rosary-steps';
+import type { RosaryAudioHandle } from './use-rosary-audio';
 
 export const SET_OPTIONS: { value: RosarySetId; label: string }[] = [
 	{ value: 'joyful', label: 'Joyful' },
@@ -22,13 +23,15 @@ export const SET_OPTIONS: { value: RosarySetId; label: string }[] = [
 
 export type Positions = Partial<Record<RosarySetId, number>>;
 
-export function useRosary({ initialSet, month, eastertide, onBackToToday, initialPositions = {}, initialLanguage = 'en' }: {
+export function useRosary({ initialSet, month, eastertide, onBackToToday, initialPositions = {}, initialLanguage = 'en', recordings }: {
 	initialSet: RosarySetId;
 	month: number;
 	eastertide: boolean;
 	onBackToToday: () => void;
 	initialPositions?: Positions;
 	initialLanguage?: RosaryLanguage;
+	/** The recordings, where the page has loaded them already; otherwise they are loaded here. */
+	recordings?: Awaited<ReturnType<typeof loadRecordings>>;
 }) {
 	const [userSetId, setUserSetId] = useState<RosarySetId | null>(null);
 	const setId = userSetId ?? initialSet;
@@ -39,15 +42,16 @@ export function useRosary({ initialSet, month, eastertide, onBackToToday, initia
 		setPositions(prev => prev[setId] === index ? prev : { ...prev, [setId]: index });
 	}, [setId]);
 	const [menuOpen, setMenuOpen] = useState(false);
-	const [audioCatalog, setAudioCatalog] = useState<RosaryAudioCatalog | null>(null);
-	const [voiceId, setVoiceId] = useState<string>('off');
-	const [voiceCues, setVoiceCues] = useState<VoiceCues | null>();
+	const [audioCatalog, setAudioCatalog] = useState<RosaryAudioCatalog | null>(recordings?.catalog ?? null);
+	const [voiceId, setVoiceId] = useState<string>(recordings?.voiceId ?? 'off');
+	const [voiceCues, setVoiceCues] = useState<VoiceCues | null | undefined>(recordings?.cues);
 	const [extraLabel, setExtraLabel] = useState<string | null>(null);
 	const audioRef = useRef<RosaryAudioHandle | null>(null);
 	// Suppresses audio->screen auto-sync briefly after a manual jump so an in-flight tick never snaps back.
 	const seekLockUntilRef = useRef(0);
 
 	useEffect(() => {
+		if (recordings) return;
 		let cancelled = false;
 		loadRosaryAudioCatalog().then((cat) => {
 			if (cancelled || !cat) return;
@@ -137,6 +141,12 @@ export function useRosary({ initialSet, month, eastertide, onBackToToday, initia
 		[plan.steps, setCues, setStepIndex]
 	);
 
+	/** Open the bead a cued recording has been moved to, playing or not. */
+	const followTo = (seconds: number) => {
+		const index = setCues && stepIndexForAudioTime(plan.steps, setCues, seconds);
+		if (index !== null) setStepIndex(index);
+	};
+
 	const goNextStep = () => {
 		if (clampedStepIndex < plan.steps.length - 1) jumpToStep(clampedStepIndex + 1);
 		else onBackToToday();
@@ -159,7 +169,7 @@ export function useRosary({ initialSet, month, eastertide, onBackToToday, initia
 
 	return {
 		setId, setUserSetId, language, setLang, positions, menuOpen, setMenuOpen, audioCatalog,
-		voiceId, chooseVoice, activeVoice: voiceCues === undefined ? null : activeVoice, audioRef, setCues, extraLabel, handleAudioTimeUpdate,
+		voiceId, chooseVoice, activeVoice: voiceCues === undefined ? null : activeVoice, audioRef, setCues, extraLabel, handleAudioTimeUpdate, followTo,
 		plan, clampedStepIndex, step, part, set, painting, pastDecades, jumpToStep, goNextStep,
 		goPrevStep, skipToNextPart, primaryLabel, canSkipPart, skipLabel
 	};

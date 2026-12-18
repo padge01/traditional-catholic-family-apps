@@ -1,0 +1,10 @@
+{
+	"fine": ["15px", "20px"],
+	"label": ["17px", "22px"],
+	"lead": ["19px", "29px"],
+	"reading": ["21px", "32px"],
+	"reading-lg": ["25px", "39px"],
+	"section": ["23px", "27px"],
+	"heading": ["30px", "34px"],
+	"display": ["38px", "42px"]
+}

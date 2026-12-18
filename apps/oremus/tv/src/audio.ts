@@ -63,6 +63,13 @@ export function loadRosaryAudioCatalog(): Promise<RosaryAudioCatalog | null> {
 	return catalogPromise;
 }
 
+/** The recordings, the one to start with, and its bead times: all a page needs to show its player at once. */
+export async function loadRecordings() {
+	const catalog = await loadRosaryAudioCatalog();
+	const voiceId = (catalog && defaultVoiceId(catalog)) || null;
+	return { catalog, voiceId, cues: voiceId ? await loadVoiceCues(voiceId) : undefined };
+}
+
 /** Loads optional bead timestamp cues for a voice (`audio/cues/<voiceId>.json`); returns null when absent. */
 export function loadVoiceCues(voiceId: string): Promise<VoiceCues | null> {
 	const bundled = PUBLIC_ROSARIES.find((voice) => voice.id === voiceId);

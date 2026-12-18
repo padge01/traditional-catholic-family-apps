@@ -10,6 +10,7 @@ module.exports = {
 				sans: ['Alagard'],
 				reading: ['Literata']
 			},
+			fontSize: require('./src/type-scale.json'),
 			colors: {
 				background: 'var(--background)',
 				foreground: 'var(--foreground)',

@@ -1,4 +1,3 @@
-import { useMemo } from 'react';
 import { View } from 'react-native';
 import {
 	LAMB_OF_GOD,
@@ -67,7 +66,7 @@ function PrayerParagraphs({
 	);
 }
 
-function AfterPageView({ blocks, lang }: { blocks: Block[]; lang: Lang }) {
+function AfterPageView({ blocks, lang, text: size }: { blocks: Block[]; lang: Lang; text: string }) {
 	return (
 		<View className="gap-3" {...inLanguage(lang)}>
 			{blocks.map((block, idx) => {
@@ -75,7 +74,7 @@ function AfterPageView({ blocks, lang }: { blocks: Block[]; lang: Lang }) {
 					return (
 						<View key={idx} className="gap-2">
 							{block.lines.map((l, j) => (
-								<Text key={j} className={cn('text-[21px] leading-[30px] text-foreground', l.gap && j > 0 && 'mt-1.5')}>
+								<Text key={j} className={cn(size, 'text-foreground', l.gap && j > 0 && 'mt-1.5')}>
 									{l.role !== 'all' && <Text className="text-rubric">{MARK[l.role]} </Text>}
 									{l.text[lang]}
 								</Text>
@@ -87,14 +86,14 @@ function AfterPageView({ blocks, lang }: { blocks: Block[]; lang: Lang }) {
 				const text = block.text[lang];
 				if (lead && text.startsWith(lead)) {
 					return (
-						<Text key={idx} className="text-[21px] leading-[30px] text-foreground">
+						<Text key={idx} className={cn(size, 'text-foreground')}>
 							<Text className="text-rubric">{lead}</Text>
 							{text.slice(lead.length)}
 						</Text>
 					);
 				}
 				return (
-					<Text key={idx} className="text-[21px] leading-[30px] text-foreground">
+					<Text key={idx} className={cn(size, 'text-foreground')}>
 						{lead ? <Text className="text-rubric">{lead} </Text> : null}
 						{text}
 					</Text>
@@ -104,12 +103,12 @@ function AfterPageView({ blocks, lang }: { blocks: Block[]; lang: Lang }) {
 	);
 }
 
-function LitanyPageView({ litany, pageIndex, lang, responsive }: { responsive: boolean; litany: Litany; pageIndex: number; lang: Lang }) {
+function LitanyPageView({ litany, pageIndex, lang, text }: { /** The phone and web size; the TV's fits its page. */ text?: string; litany: Litany; pageIndex: number; lang: Lang }) {
 	const pages = paginateLitany(litany);
 	const page = pages[Math.min(pageIndex, pages.length - 1)];
 
 	if (page.kind === 'closing') {
-		const type = closingType(litany, lang).text;
+		const type = text ?? closingType(litany, lang).text;
 		return (
 			<View className="gap-3.5" {...inLanguage(lang)}>
 				<View className="gap-1.5">
@@ -139,7 +138,7 @@ function LitanyPageView({ litany, pageIndex, lang, responsive }: { responsive: b
 	}
 
 	const rows: { call: Bi; resp?: Bi }[] = page.includeOpening ? [...LITANY_OPENING, ...page.items] : page.items;
-	const cols = responsive ? [rows] : litanyColumns(rows, page.columns, lang);
+	const cols = text ? [rows] : litanyColumns(rows, page.columns, lang);
 
 	return (
 		<View className="flex-row gap-4" {...inLanguage(lang)}>
@@ -150,7 +149,7 @@ function LitanyPageView({ litany, pageIndex, lang, responsive }: { responsive: b
 							key={ri}
 							className={cn(
 								'text-foreground',
-								responsive ? 'text-[19px] leading-[28px]' : LITANY_TYPE[page.columns].text
+								text ?? LITANY_TYPE[page.columns].text
 							)}
 						>
 							{r.call[lang]}
@@ -163,261 +162,200 @@ function LitanyPageView({ litany, pageIndex, lang, responsive }: { responsive: b
 	);
 }
 
-/**
- * Visual Rosary decade strand: Our Father bead — 10 Hail Mary beads — Glory Be diamond bead.
- * The active bead is distinguished by shape (double-ringed with contrasting core dot) AND explicit text label,
- * so colour is never the only sign in either Evening or Day mode.
- */
-function DecadeBeadStrand({ step, responsive }: { responsive: boolean; step: Extract<RosaryStep, { mysteryIndex: number }> }) {
-	const isOF = step.kind === 'decade-our-father';
-	const hmBead = step.kind === 'decade-hail-mary' ? step.bead : step.kind === 'decade-glory-fatima' ? 11 : 0;
-	const isGB = step.kind === 'decade-glory-fatima';
-
-	const label = isOF ? 'Our Father' : isGB ? 'Glory Be & Fatima' : `Hail Mary ${step.bead} of 10`;
-
+/** A bead: the open one ringed with a light centre, those said filled, those to come empty, so colour is never the only sign. */
+function Bead({ state, big }: { state: 'open' | 'said' | 'to come'; big?: boolean }) {
 	return (
-		<View className="gap-2 border-y border-border py-3">
-			<View className={responsive ? 'items-center gap-2' : 'flex-row items-center justify-between'}>
-				<View className="flex-row items-center">
-					{/* Large Our Father bead */}
-					<View
-						className={cn(
-							'h-6 w-6 items-center justify-center rounded-full border-2',
-							isOF ? 'border-foreground bg-gold' : 'border-gold bg-gold opacity-80'
-						)}
-					>
-						{isOF && <View className="h-2 w-2 rounded-full bg-background" />}
-					</View>
-					<View className={cn('h-[1px] bg-gold opacity-55', responsive ? 'w-1.5' : 'w-3.5')} />
+		<View className={cn('items-center justify-center rounded-full border-2', big && state === 'open' ? 'h-6 w-6' : 'h-[18px] w-[18px]',
+			state === 'open' ? 'border-foreground bg-primary' : state === 'said' ? 'border-rubric bg-rubric' : 'border-rubric bg-transparent opacity-60')}>
+			{state === 'open' && <View className="h-2 w-2 rounded-full bg-primary-foreground" />}
+		</View>
+	);
+}
 
-					{/* Ten Hail Mary beads */}
-					<View className={responsive ? 'flex-row items-center gap-1' : 'flex-row items-center gap-2'}>
-						{Array.from({ length: 10 }, (_, idx) => idx + 1).map((n) => {
-							const active = step.kind === 'decade-hail-mary' && n === step.bead;
-							const done = hmBead > n;
-							return (
-								<View
-									key={n}
-									className={cn(
-										'items-center justify-center rounded-full border-2',
-										responsive && 'h-[18px] w-[18px]',
-										active
-											? cn('border-foreground bg-primary', !responsive && 'h-6 w-6')
-											: done
-												? 'h-[18px] w-[18px] border-rubric bg-rubric'
-												: 'h-[18px] w-[18px] border-rubric bg-transparent opacity-60'
-									)}
-								>
-									{active && <View className="h-2 w-2 rounded-full bg-primary-foreground" />}
-								</View>
-							);
-						})}
-					</View>
-
-					<View className={cn('h-[1px] bg-gold opacity-55', responsive ? 'w-1.5' : 'w-3.5')} />
-
-					{/* Glory Be & Fatima closing diamond bead */}
-					<View
-						className={cn(
-							'h-5 w-5 rotate-45 items-center justify-center border-2',
-							isGB ? 'border-foreground bg-gold' : 'border-gold bg-transparent opacity-70'
-						)}
-					>
-						{isGB && <View className="h-1.5 w-1.5 bg-background" />}
-					</View>
-				</View>
-
-				<Text className="text-[19px] text-rubric">{label}</Text>
+/** The Our Father bead, the ten Hail Marys and the Glory Be's diamond; or the opening's three Hail Marys. */
+export function BeadStrand({ step, responsive }: { responsive: boolean; step: RosaryStep }) {
+	if (!beadName(step)) return null;
+	if (step.kind === 'opening-hail-mary') {
+		return (
+			<View className="flex-row items-center gap-3">
+				{[1, 2, 3].map((n) => <Bead key={n} big state={n === step.bead ? 'open' : n < step.bead ? 'said' : 'to come'} />)}
+			</View>
+		);
+	}
+	const isOF = step.kind === 'decade-our-father';
+	const isGB = step.kind === 'decade-glory-fatima';
+	const bead = step.kind === 'decade-hail-mary' ? step.bead : isGB ? 11 : 0;
+	const cord = <View className={cn('h-[1px] bg-gold opacity-55', responsive ? 'w-1.5' : 'w-3.5')} />;
+	return (
+		<View className="flex-row items-center">
+			<View className={cn('h-6 w-6 items-center justify-center rounded-full border-2', isOF ? 'border-foreground bg-gold' : 'border-gold bg-gold opacity-80')}>
+				{isOF && <View className="h-2 w-2 rounded-full bg-background" />}
+			</View>
+			{cord}
+			<View className={cn('flex-row items-center', responsive ? 'gap-1' : 'gap-2')}>
+				{Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+					<Bead key={n} big={!responsive} state={n === bead ? 'open' : n < bead ? 'said' : 'to come'} />
+				))}
+			</View>
+			{cord}
+			<View className={cn('h-5 w-5 rotate-45 items-center justify-center border-2', isGB ? 'border-foreground bg-gold' : 'border-gold bg-transparent opacity-70')}>
+				{isGB && <View className="h-1.5 w-1.5 bg-background" />}
 			</View>
 		</View>
 	);
 }
 
-/** Opening three Hail Marys strand (for faith, hope, and charity). */
-function OpeningBeadStrand({ bead }: { bead: number }) {
-	const virtues = ['Faith', 'Hope', 'Charity'] as const;
+/** The TV's strand, between rules with the bead named beside it. The phone and web name it under the title instead. */
+function TVStrand({ step }: { step: RosaryStep }) {
 	return (
 		<View className="flex-row items-center justify-between border-y border-border py-3">
-			<View className="flex-row items-center gap-3">
-				{([1, 2, 3] as const).map((n) => {
-					const active = n === bead;
-					return (
-						<View
-							key={n}
-							className={cn(
-								'items-center justify-center rounded-full border-2',
-								active
-									? 'h-6 w-6 border-foreground bg-primary'
-									: n < bead
-										? 'h-[18px] w-[18px] border-rubric bg-rubric'
-										: 'h-[18px] w-[18px] border-rubric bg-transparent opacity-60'
-							)}
-						>
-							{active && <View className="h-2 w-2 rounded-full bg-primary-foreground" />}
-						</View>
-					);
-				})}
-			</View>
-			<Text className="shrink text-right text-[19px] text-rubric">
-				Hail Mary {bead} of 3 · for {virtues[bead - 1]}
-			</Text>
+			<BeadStrand step={step} responsive={false} />
+			<Text className="shrink text-right text-[19px] text-rubric">{beadName(step)}</Text>
 		</View>
 	);
 }
 
-export function RosaryReading({ date, step, language, setId, responsive = false }: {
+const VIRTUES = ['Faith', 'Hope', 'Charity'] as const;
+
+/** The open bead, in words; nothing where no bead is told. */
+export function beadName(step: RosaryStep): string | undefined {
+	if (step.kind === 'opening-hail-mary') return `Hail Mary ${step.bead} of 3 · for ${VIRTUES[step.bead - 1]}`;
+	return 'mysteryIndex' in step ? step.label : undefined;
+}
+
+/** What a step is called, and the line under it. */
+export function rosaryHeading(step: RosaryStep, language: RosaryLanguage, setId: RosarySetId): { title: string; line?: string } {
+	switch (step.kind) {
+		case 'opening-creed': return { title: 'The opening prayers', line: 'Sign of the Cross & Apostles’ Creed' };
+		case 'opening-our-father': return { title: 'Our Father', line: 'Opening prayers · for the intentions of the Sovereign Pontiff' };
+		case 'opening-hail-mary': return { title: 'Three Hail Marys', line: 'For an increase of Faith, Hope, and Charity' };
+		case 'opening-glory-be': return { title: 'Glory Be', line: 'Concluding the opening prayers' };
+		case 'salve-page': return { title: 'Hail Holy Queen', line: step.pageIndex === 0 ? 'Salve Regina (1 of 2)' : 'Versicle & Closing Prayer (2 of 2)' };
+		case 'after-page': return { title: step.prayer.litany ? step.prayer.litany.title[language] : step.prayer.title, line: step.note };
+		default: {
+			const i = step.mysteryIndex;
+			if (language === 'en') return { title: ROSARY_SETS[setId].mysteries[i].title };
+			return { title: buildScript(ROSARY_SETS[setId]).find((s) => s.id === `m${i + 1}:of`)!.lines[0][language] };
+		}
+	}
+}
+
+/**
+ * The words of one step of the Rosary. The TV fits each step to one screen without scrolling, with sizes of its own. With
+ * `text`, the phone and web set every prayer in that size, under the heading and beads their page has already given.
+ */
+export function RosaryReading({ date, step, language, setId, text }: {
 	date: string;
 	step: RosaryStep;
 	language: RosaryLanguage;
 	setId: RosarySetId;
-	responsive?: boolean;
+	text?: string;
 }) {
 	const set = ROSARY_SETS[setId];
-	const script = useMemo(() => buildScript(set), [set]);
 	const adjective = setId[0].toUpperCase() + setId.slice(1);
+	const heading = rosaryHeading(step, language, setId);
+	const prayer = (id: Parameters<typeof rosaryPrayer>[0], tvSize: string, dropCap = !!text) =>
+		<PrayerParagraphs dropCap={dropCap} lines={rosaryPrayer(id, language)} sizeClass={text ?? tvSize} />;
+	const tvHeading = (rest?: string) => !text && (
+		<View className={rest ? 'gap-0.5' : 'gap-1'}>
+			<Text className="font-heading text-[34px] text-foreground">{heading.title}</Text>
+			{heading.line ? <Text className={cn('text-[18px] text-rubric', rest)}>{heading.line}</Text> : null}
+		</View>
+	);
 
+	if (step.kind === 'opening-creed') return (
+		<View className="gap-3">
+			{tvHeading()}
+			{prayer('sign', 'text-[19px] leading-[27px]')}
+			<Separator />
+			{prayer('creed', 'text-[18px] leading-[26px]', false)}
+		</View>
+	);
+	if (step.kind === 'opening-our-father') return <View className="gap-4">{tvHeading()}{prayer('ourFather', 'text-[22px] leading-[33px]')}</View>;
+	if (step.kind === 'opening-glory-be') return <View className="gap-4">{tvHeading()}{prayer('gloryBe', 'text-[23px] leading-[35px]')}</View>;
+	if (step.kind === 'opening-hail-mary') {
+		return (
+			<View className="gap-4">
+				{tvHeading()}
+				{!text && <TVStrand step={step} />}
+				{prayer('hailMary', 'text-[22px] leading-[33px]')}
+			</View>
+		);
+	}
+	if (step.kind === 'salve-page') return (
+		<View className="gap-4">
+			{tvHeading()}
+			{step.pageIndex === 0 ? prayer('salveRegina', 'text-[22px] leading-[32px]', true) : prayer('closing', 'text-[22px] leading-[32px]', false)}
+		</View>
+	);
+	if (step.kind === 'after-page') return (
+		<View className="gap-3">
+			{tvHeading('text-[17px]')}
+			{step.prayer.litany
+				? <LitanyPageView text={text} litany={step.prayer.litany} pageIndex={step.pageIndex} lang={language} />
+				: <AfterPageView text={text ?? 'text-[21px] leading-[30px]'} blocks={step.prayer.pages[step.pageIndex] ?? []} lang={language} />}
+		</View>
+	);
+
+	const i = step.mysteryIndex;
+	const m = set.mysteries[i];
+	const meditation = meditationFor(setId, i, date);
+	const note = text ? 'text-lead' : undefined;
+	const fruit = (
+		<Text className={cn('text-[19px] text-foreground', note)}>
+			<Text className="text-rubric">Fruit: </Text>
+			{m.fruit}
+			<Text className="text-muted-foreground"> · {m.verse}</Text>
+		</Text>
+	);
 	return (
-		<>
-			{/* OPENING PRAYERS */}
-			{step.kind === 'opening-creed' && (
+		<View className={text ? 'gap-5' : 'gap-3.5'}>
+			{!text && <>
+				<View className="gap-1">
+					<Text className="font-heading text-[33px] leading-[38px] text-foreground">
+						{language === 'en' ? `The ${ORDINALS[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}` : heading.title}
+					</Text>
+					{fruit}
+				</View>
+				<TVStrand step={step} />
+			</>}
+
+			{step.kind === 'decade-our-father' && (
 				<View className="gap-3">
-					<View className="gap-1">
-						<Text className="font-heading text-[34px] text-foreground">The opening prayers</Text>
-						<Text className="text-[18px] text-rubric">Sign of the Cross & Apostles’ Creed</Text>
-					</View>
-					<PrayerParagraphs dropCap={responsive} lines={rosaryPrayer('sign', language)} sizeClass="text-[19px] leading-[27px]" />
+					<Text className={cn('text-[17px] leading-[25px] text-foreground', note)}>
+						<Text className="text-rubric">Meditation: </Text>
+						{meditation.text}
+						{meditation.ref && <Text className="text-muted-foreground"> ({meditation.ref})</Text>}
+					</Text>
+					{prayer('ourFather', 'text-[20px] leading-[28px]')}
+				</View>
+			)}
+
+			{step.kind === 'decade-hail-mary' && (
+				<View className="gap-3.5">
+					{prayer('hailMary', 'text-[22px] leading-[33px]')}
 					<Separator />
-					<PrayerParagraphs lines={rosaryPrayer('creed', language)} sizeClass="text-[18px] leading-[26px]" />
+					<Text className={cn('text-[18px] leading-[26px] text-muted-foreground', note)}>
+						<Text className="text-rubric">For the children: </Text>
+						{childLineFor(setId, i, date)} {m.lookFor}
+					</Text>
 				</View>
 			)}
 
-			{step.kind === 'opening-our-father' && (
-				<View className="gap-4">
-					<View className="gap-1">
-						<Text className="font-heading text-[34px] text-foreground">Our Father</Text>
-						<Text className="text-[18px] text-rubric">Opening prayers · for the intentions of the Sovereign Pontiff</Text>
-					</View>
-					<PrayerParagraphs dropCap={responsive} lines={rosaryPrayer('ourFather', language)} sizeClass="text-[22px] leading-[33px]" />
-				</View>
-			)}
-
-			{step.kind === 'opening-hail-mary' && (
-				<View className="gap-4">
-					<View className="gap-1">
-						<Text className="font-heading text-[34px] text-foreground">Three Hail Marys</Text>
-						<Text className="text-[18px] text-rubric">For an increase of Faith, Hope, and Charity</Text>
-					</View>
-					<OpeningBeadStrand bead={step.bead} />
-					<PrayerParagraphs dropCap={responsive} lines={rosaryPrayer('hailMary', language)} sizeClass="text-[22px] leading-[33px]" />
-				</View>
-			)}
-
-			{step.kind === 'opening-glory-be' && (
-				<View className="gap-4">
-					<View className="gap-1">
-						<Text className="font-heading text-[34px] text-foreground">Glory Be</Text>
-						<Text className="text-[18px] text-rubric">Concluding the opening prayers</Text>
-					</View>
-					<PrayerParagraphs dropCap={responsive} lines={rosaryPrayer('gloryBe', language)} sizeClass="text-[23px] leading-[35px]" />
-				</View>
-			)}
-
-			{'mysteryIndex' in step && (() => {
-				const i = step.mysteryIndex;
-				const m = set.mysteries[i];
-				const meditation = meditationFor(setId, i, date);
-				const announce = script.find((s) => s.id === `m${i + 1}:of`)!.lines[0];
-				const heading =
-					language === 'en' ? `The ${ORDINALS[i]} ${adjective} Mystery: ${m.title.replace(/^The /, '')}` : announce[language];
-
-				return (
-					<View className="gap-3.5">
-						<View className="gap-1">
-							<Text className={cn('font-heading text-foreground', responsive ? 'text-[30px] leading-[33px]' : 'text-[33px] leading-[38px]')}>{heading}</Text>
-							<Text className="text-[19px] text-foreground">
-								<Text className="text-rubric">Fruit: </Text>
-								{m.fruit}
-								<Text className="text-muted-foreground"> · {m.verse}</Text>
-							</Text>
-						</View>
-
-						<DecadeBeadStrand responsive={responsive} step={step} />
-
-						{step.kind === 'decade-our-father' && (
-							<View className="gap-3">
-								<Text className="text-[17px] leading-[25px] text-foreground">
-									<Text className="text-rubric">Meditation: </Text>
-									{meditation.text}
-									{meditation.ref && <Text className="text-muted-foreground"> ({meditation.ref})</Text>}
-								</Text>
-								<PrayerParagraphs dropCap={responsive} lines={rosaryPrayer('ourFather', language)} sizeClass="text-[20px] leading-[28px]" />
-							</View>
-						)}
-
-						{step.kind === 'decade-hail-mary' && (
-							<View className="gap-3.5">
-								<PrayerParagraphs dropCap={responsive} lines={rosaryPrayer('hailMary', language)} sizeClass="text-[22px] leading-[33px]" />
-								<Separator />
-								<Text className="text-[18px] leading-[26px] text-muted-foreground">
-									<Text className="text-rubric">For the children: </Text>
-									{childLineFor(setId, i, date)} {m.lookFor}
-								</Text>
-							</View>
-						)}
-
-						{step.kind === 'decade-glory-fatima' && (
-							<View className="gap-3">
-								<View className="gap-1">
-									<Text className="font-heading text-[24px] text-rubric">Glory Be</Text>
-									<PrayerParagraphs dropCap={responsive} lines={rosaryPrayer('gloryBe', language)} sizeClass="text-[21px] leading-[30px]" />
-								</View>
-								<Separator />
-								<View className="gap-1">
-									<Text className="font-heading text-[24px] text-rubric">O my Jesus (Fatima Prayer)</Text>
-									<PrayerParagraphs dropCap={responsive} lines={rosaryPrayer('fatima', language)} sizeClass="text-[21px] leading-[30px]" />
-								</View>
-							</View>
-						)}
-					</View>
-				);
-			})()}
-
-			{/* HAIL HOLY QUEEN */}
-			{step.kind === 'salve-page' && (
-				<View className="gap-4">
-					<View className="gap-1">
-						<Text className="font-heading text-[34px] text-foreground">Hail Holy Queen</Text>
-						<Text className="text-[18px] text-rubric">
-							{step.pageIndex === 0 ? 'Salve Regina (1 of 2)' : 'Versicle & Closing Prayer (2 of 2)'}
-						</Text>
-					</View>
-					{step.pageIndex === 0 ? (
-						<PrayerParagraphs lines={rosaryPrayer('salveRegina', language)} dropCap sizeClass="text-[22px] leading-[32px]" />
-					) : (
-						<PrayerParagraphs lines={rosaryPrayer('closing', language)} sizeClass="text-[22px] leading-[32px]" />
-					)}
-				</View>
-			)}
-
-			{/* AFTER THE ROSARY */}
-			{step.kind === 'after-page' && (
+			{step.kind === 'decade-glory-fatima' && (
 				<View className="gap-3">
-					<View className="gap-0.5">
-						<Text className="font-heading text-[34px] text-foreground">
-							{step.prayer.litany ? step.prayer.litany.title[language] : step.prayer.title}
-						</Text>
-						{step.note ? <Text className="text-[17px] text-rubric">{step.note}</Text> : null}
+					<View className="gap-1">
+						<Text className={cn('font-heading text-[24px] text-rubric', text && 'text-section')}>Glory Be</Text>
+						{prayer('gloryBe', 'text-[21px] leading-[30px]')}
 					</View>
-
-					{step.prayer.litany ? (
-						<LitanyPageView responsive={responsive} litany={step.prayer.litany} pageIndex={step.pageIndex} lang={language} />
-					) : (
-						<View className="gap-3">
-							<AfterPageView blocks={step.prayer.pages[step.pageIndex] ?? []} lang={language} />
-						</View>
-					)}
+					<Separator />
+					<View className="gap-1">
+						<Text className={cn('font-heading text-[24px] text-rubric', text && 'text-section')}>O my Jesus (Fatima Prayer)</Text>
+						{prayer('fatima', 'text-[21px] leading-[30px]')}
+					</View>
 				</View>
 			)}
-		</>
+			{text && fruit}
+		</View>
 	);
 }

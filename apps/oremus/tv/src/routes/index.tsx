@@ -1,163 +1,142 @@
 import { JESSE_TREE, jesseDayForDate } from '@oremus/content/jesse-tree';
-import { COLORS, mysteriesFor, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
-import type { Picture } from '@oremus/content/schema';
-import * as Dialog from '@rn-primitives/dialog';
+import { COLORS, feastName, mysteriesFor, plain, RANKS, seasonLabel } from '@oremus/content/liturgy';
+import { HOURS } from '@oremus/content/office';
 import { useQuery } from '@tanstack/react-query';
-import { Link, router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { DateBar } from '../components/DateBar';
-import { DayRibbon, headerRow } from '../components/DayLine';
+import { Pressable, View } from 'react-native';
+import { DayRubric } from '../components/DayRubric';
 import { DropCapText } from '../components/DropCapText';
-import { Frame } from '../components/Frame';
 import { MissalBlock } from '../components/MissalBlock';
-import { PageScroll } from '../components/PageScroll';
-import { PaperBackground } from '../components/Paper';
+import { ReadingPage, Waiting } from '../components/Page';
 import { PixelIcon } from '../components/PixelIcon';
-import { action, ReadingChoices, ReadingControls } from '../components/ReadingControls';
-import { ReadingDialog } from '../components/ReadingDialog';
-import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
-import { TodaySections } from '../components/TodaySections';
-import { GoldRule, Separator } from '../components/ui/separator';
+import { ReadingChoices } from '../components/ReadingChoices';
+import { ReadingText } from '../components/ReadingPreferences';
+import { Action, FOCUS } from '../components/ui/action';
+import { Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { dayMediaUri, todayIso, validIso } from '../content';
 import { todayQuery, type TodayPage } from '../data';
-import { useWide } from '../lib/layout';
+import { useLayout } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate, watchLocalDay } from '../local-day';
 
-type Page = TodayPage;
-
-function Painting({ art, wide }: { art: Picture; wide: boolean }) {
-	const { width, height } = useWindowDimensions();
-	const uri = dayMediaUri(art.file);
-	return (
-		<Dialog.Root style={wide ? { flex: 0.95 } : { height: Math.min(height * 0.53, (width - 60) * art.h / art.w + 96) }}>
-			<Dialog.Trigger accessibilityLabel="View painting" className="flex-1 rounded border-2 border-transparent focus:border-ring">
-				<Frame wrapCaption uri={uri} width={art.w} height={art.h} title={art.title} subtitle={art.by} />
-			</Dialog.Trigger>
-			<ReadingDialog full title={art.title} description={art.by}>
-				<Image source={{ uri }} resizeMode="contain" accessibilityLabel={art.title} className="m-2 flex-1" />
-				<ScrollView className="mx-auto max-h-[25%] w-full max-w-[840px] grow-0" contentContainerClassName="gap-2 px-4 pb-4">
-					<ReadingText>
-						{!!art.caption && <Text className="text-[18px] leading-7">{art.caption}</Text>}
-						{!!art.kept && <Text className="text-[16px] text-muted-foreground">{art.kept}</Text>}
-					</ReadingText>
-				</ScrollView>
-			</ReadingDialog>
-		</Dialog.Root>
-	);
-}
-
-function Reading({ data, wide }: { data: Page; wide: boolean }) {
+function Reading({ data }: { data: TodayPage }) {
+	const { columns } = useLayout();
 	const [tab, setTab] = useState('Story');
 	const { art, story, gospel, collect, day } = data;
 	const jesse = jesseDayForDate(day.date);
-	const observances = [day.holyDay && 'US Holy Day of Obligation', day.fast && 'Fast', day.abstinence && 'Abstinence'].filter(Boolean);
+	const text = columns ? 'text-reading-lg' : 'text-reading';
 
 	return (
-		<View className="gap-5">
-			<View className="gap-2">
-				<Text className="text-[18px] text-muted-foreground">{seasonLabel(day)}</Text>
-				<Text role="heading" aria-level={1} className={cn('font-heading', wide ? 'text-[44px] leading-[47px]' : 'text-[35px] leading-[38px]')}>
-					{feastName(day)}
-				</Text>
-				{/* The phone's ribbon is too small for its colour's name. */}
-				<Text className="text-[17px] text-rubric">{[...(wide ? [] : [COLORS[day.color]]), RANKS[day.rank], ...observances].join(' · ')}</Text>
-				{day.title ? <Text className="text-[18px] text-muted-foreground">{day.title}</Text> : null}
+		<>
+			<View className="flex-row flex-wrap items-center gap-x-4 gap-y-2">
+				<ReadingChoices label="Reading" options={['Story', 'Gospel'].map(value => ({ value, label: value }))} value={tab} onChange={setTab} />
+				<Text className="shrink text-label text-muted-foreground">{[seasonLabel(day), day.title].filter(Boolean).join(' · ')}</Text>
 			</View>
-			{!wide && art && <Painting art={art} wide={false} />}
-			{jesse !== null && (
-				<Link href={{ pathname: '/jesse-tree', params: { date: day.date } }} asChild>
-					<Pressable className={cn(action, 'self-start')}>
-						<PixelIcon name="tree" className="bg-rubric" />
-						<Text className="shrink text-[17px]"><Text className="text-rubric">Jesse Tree · Day {jesse} </Text>{JESSE_TREE[jesse - 1].title}</Text>
-						<PixelIcon name="right" scale={1} />
-					</Pressable>
-				</Link>
-			)}
-			<ReadingChoices label="Reading" options={['Story', 'Gospel'].map(value => ({ value, label: value }))} value={tab} onChange={setTab} />
 			<ReadingText>
 				{tab === 'Story' ? (
 					<>
-						{story && <DropCapText text={story} size={60} className={wide ? 'text-[21px] leading-[34px]' : 'text-[19px] leading-[32px]'} />}
+						{story && <DropCapText text={story} size={60} className={text} />}
 						{art?.note && <>
 							<Separator />
-							<Text className="text-[18px] leading-[29px]"><Text className="text-rubric">Look closely: </Text>{art.note}</Text>
+							<Text className="text-lead"><Text className="text-rubric">Look closely: </Text>{art.note}</Text>
 						</>}
 					</>
 				) : (
 					<>
 						{gospel ? <>
-							<Text className="text-[17px] leading-6 text-rubric">{gospel.announce} · {gospel.reference}</Text>
-							<MissalBlock lines={gospel.lines} withInitial />
-						</> : <Text className="text-[18px]">No Gospel is available for this date.</Text>}
+							<Text className="text-label text-rubric">{gospel.announce} · {gospel.reference}</Text>
+							<MissalBlock lines={gospel.lines} withInitial text={text} />
+						</> : <Text className="text-lead">No Gospel is available for this date.</Text>}
 						{collect && <>
 							<Separator />
-							<Text className="text-[17px] text-rubric">The Collect of the day</Text>
-							<MissalBlock lines={collect} />
+							<Text className="text-label text-rubric">The Collect of the day</Text>
+							<MissalBlock lines={collect} text={text} />
 						</>}
 						{gospel && (
 							<Link href={{ pathname: '/mass', params: { date: day.date } }} asChild>
-								<Pressable className={cn(action, 'self-start')}>
-									<Text className="text-[17px]">Read the Mass propers</Text>
-									<PixelIcon name="right" scale={1} />
-								</Pressable>
+								<Action end="right" className="self-start">Read the Mass propers</Action>
 							</Link>
 						)}
 					</>
 				)}
 			</ReadingText>
+			{jesse !== null && (
+				<Link href={{ pathname: '/jesse-tree', params: { date: day.date } }} asChild>
+					<Action icon="tree" iconClass="bg-rubric" end="right" className="min-h-12 justify-start">
+						<Text className="flex-1"><Text className="text-rubric">Jesse Tree · Day {jesse} </Text>{JESSE_TREE[jesse - 1].title}</Text>
+					</Action>
+				</Link>
+			)}
 			{day.commemorations.length > 0 && <>
 				<Separator />
-				<Text className="text-[17px] leading-6">Commemoration · {day.commemorations.map(plain).join(' · ')}</Text>
+				<Text className="text-label">Commemoration · {day.commemorations.map(plain).join(' · ')}</Text>
 			</>}
-		</View>
+		</>
+	);
+}
+
+/** Tomorrow's feast, its colour and class: at the foot on a computer, under the reading on a phone. */
+function Tomorrow({ day, end }: { day: NonNullable<TodayPage['next']>; end?: boolean }) {
+	return (
+		<Link href={{ pathname: '/', params: { date: day.date } }} asChild>
+			<Pressable className={cn('min-h-11 shrink justify-center rounded border border-transparent px-1 hover:bg-muted', FOCUS, end && 'ml-auto items-end')}>
+				<Text className="text-label text-muted-foreground"><Text className="text-rubric">Tomorrow </Text>{COLORS[day.color]} · {RANKS[day.rank]}</Text>
+				<Text numberOfLines={end ? 1 : undefined} className="font-heading text-section">{feastName(day)}</Text>
+			</Pressable>
+		</Link>
+	);
+}
+
+/** Where the day leads: its Rosary first, then its Mass and the Office. */
+function Foot({ data, date }: { data: TodayPage; date: string }) {
+	const { full, columns } = useLayout();
+	const params = { date };
+	const grow = !full && 'flex-1 px-1';
+	return (
+		<>
+			<Link href={{ pathname: '/rosary', params }} asChild>
+				<Action variant="primary" icon="beads" className={full ? 'min-h-12 px-5' : 'flex-[1.4] px-1'}>
+					{full ? 'Pray the ' + mysteriesFor(date, data.day.season).name : 'Rosary'}
+				</Action>
+			</Link>
+			<Link href={{ pathname: '/mass', params }} asChild><Action className={cn('min-h-12', grow)}>{full ? 'Mass of the day' : 'Mass'}</Action></Link>
+			{full
+				? <Link href={{ pathname: '/office', params }} asChild><Action className="min-h-12">{HOURS[1].name}</Action></Link>
+				: <Link href={{ pathname: '/prayers', params }} asChild><Action className={cn('min-h-12', grow)}>Prayers</Action></Link>}
+			{columns && data.next && <Tomorrow day={data.next} end />}
+		</>
 	);
 }
 
 export default function Today() {
-	const { dark } = useReadingPreferences();
-	const wide = useWide();
+	const { full, columns } = useLayout();
 	const params = useLocalSearchParams<{ date?: string }>();
-	const pinned = validIso(params.date);
-	const setPinned = (date: string | null) => router.setParams({ date: date ?? undefined });
 	const [today, setToday] = useState(todayIso);
 	useEffect(() => watchLocalDay('Today', setToday), []);
-	const date = openDate(pinned, today);
-	const home = openDate(null, today);
+	const date = openDate(validIso(params.date), today);
 	const { data, isError, refetch } = useQuery(todayQuery(date));
+	if (!data) return <ReadingPage date={date} waiting={<Waiting error={isError && 'This day could not be loaded.'} retry={refetch} />} />;
+	const { day, art, next } = data;
 	return (
-		<PaperBackground>
-			<SafeAreaView className="flex-1">
-				<StatusBar style={dark ? 'light' : 'dark'} />
-				<View className={cn(headerRow(wide), 'gap-2', wide && 'flex-row items-center justify-between')}>
-					<DayRibbon date={date} />
-					<View className={cn('flex-row items-center justify-between', wide && 'flex-1')}>
-						<Text className="font-heading text-[38px] leading-[46px] text-rubric">Oremus</Text>
-						<ReadingControls />
-					</View>
-					<DateBar date={date} home={home} wide={wide} onChange={target => setPinned(target === home ? null : target)} />
+		<ReadingPage date={date} keep="today" place={date} foot={<Foot data={data} date={date} />}
+			art={art && {
+				uri: dayMediaUri(art.file), w: art.w, h: art.h, title: art.title, by: art.by, open: 'View painting',
+				details: <>
+					{!!art.caption && <Text className="text-lead">{art.caption}</Text>}
+					{!!art.kept && <Text className="text-label text-muted-foreground">{art.kept}</Text>}
+				</>
+			}}
+			// The full header names the feast already.
+			head={!full && (
+				<View className="items-center gap-1">
+					<Text role="heading" aria-level={1} className="text-center font-heading text-heading">{feastName(day)}</Text>
+					<DayRubric day={day} color className="justify-center" />
 				</View>
-				<GoldRule />
-				{data ? (
-					<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
-						{wide && data.art && <Painting art={data.art} wide />}
-						<PageScroll key={date} keep="today" place={date} className="flex-1" contentContainerClassName="pb-12 pt-4">
-							<Reading data={data} wide={wide} />
-						</PageScroll>
-					</View>
-				) : (
-					<View className="flex-1 items-center justify-center gap-4">
-						<Text className="text-[20px]">{isError ? 'This day could not be loaded.' : 'Oremus…'}</Text>
-						{isError && <Pressable role="button" className={action} onPress={() => void refetch()}><Text>Try again</Text></Pressable>}
-					</View>
-				)}
-				<GoldRule />
-				<TodaySections date={date} mysteries={data && mysteriesFor(date, data.day.season).name} />
-			</SafeAreaView>
-		</PaperBackground>
+			)}>
+			<Reading data={data} />
+			{!columns && next && <><Separator /><Tomorrow day={next} /></>}
+		</ReadingPage>
 	);
 }

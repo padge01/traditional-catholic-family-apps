@@ -50,18 +50,23 @@ pnpm pages:check       # that site as Pages serves it: TV and Roku files by SHA-
 ```
 
 The public site serves Oremus from a folder (`OREMUS_BASE_PATH=/oremus/`); every
-other build serves it at `/`. Links go through React Router and file addresses through `import.meta.env.BASE_URL`,
-never a path starting with `/`. Hosting and releases: `apps/oremus/tv/UPDATES.md`.
+other build serves it at `/`. Links go through Expo Router and file addresses through `src/content.ts`, never a path
+written by hand. Hosting and releases: `apps/oremus/tv/UPDATES.md`.
 
 ## Visual & layout invariants
 
-- **Two fonts** in `apps/oremus/web/app/assets`: Jacquard (`font-heading`) for the name, feasts, and titles; Alagard
-  (`font-sans`) for everything else. Icons are `PixelIcon` (`components/pixel-icon.tsx`), drawn on the same pixel grid.
-- **One scale:** every size in the screens is in rem (never `text-[19px]`), and `html` in `app.css` sets the scale:
-  112.5% from 640px wide, the browser's own 16px on a phone. The computer layout (`wide:`) starts at 1080px. Pixel art
-  (the gilded initial, `PixelIcon`) keeps whole screen pixels.
-- **Zero movement:** the header stays one height on every day and every page, and no scrollbar is drawn
-  (`scrollbar-width: none` on `html`, not `scrollbar-gutter`), so nothing shifts sideways and the header's gold line
-  runs edge to edge (`e2e/header.spec.ts` checks all three).
-- **Navigation:** `SECTIONS` in `apps/oremus/web/app/lib/sections.ts` lists built pages in menu order. Keep the
-  seasonal Jesse Tree link on Today.
+Phone and web screens are `apps/oremus/tv/src/routes/*.tsx`, all built on `components/Page.tsx`; the TV's are
+`src/screens`.
+
+- **Two fonts:** Jacquard (`font-heading`) for the name, feasts and titles; Alagard (`font-sans`) for everything else,
+  or Literata for the words to read (`ReadingText`) when the reader chooses it. Icons are `PixelIcon`.
+- **One scale:** the named text sizes in `src/type-scale.json` (`text-label`, `text-reading`, `text-heading`…), never
+  `text-[19px]` in a phone or web screen. Colours and rules are theme tokens.
+- **One of each control:** `ui/action.tsx` for buttons and links that look like them, `ui/chooser.tsx` for a choice
+  behind its own button, `ReadingChoices` for a few side by side, `ui/range.tsx` for sliders, `OrderList` for the order.
+- **Three layouts** (`lib/layout.ts`): one bar and a menu under 768px; the full header from there; the painting beside
+  the words, with the whole order under it, from 950px. A phone on its side has no header bar.
+- **Zero movement:** the header keeps one height on every day and page, the date's arrows stay where they are, and Next
+  stays in one place from part to part.
+- **Navigation:** `SECTIONS` in `components/SiteHeader.tsx` lists the pages in menu order. Keep the seasonal Jesse Tree
+  link on Today.

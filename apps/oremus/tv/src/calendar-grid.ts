@@ -1,8 +1,6 @@
-/**
- * The month grid for the calendar: Sunday-to-Saturday weeks for any month in the bundled years.
- * Pure date arithmetic in UTC, so the grid never shifts with the device's time zone.
- */
+/** The month grid for the calendar: Sunday-to-Saturday weeks for any month in the bundled years. */
 
+import { format, getDay, getDaysInMonth } from 'date-fns';
 import { FIRST_YEAR, LAST_YEAR } from '@oremus/content/range';
 
 export type YearMonth = { year: number; month: number };
@@ -15,34 +13,20 @@ export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as con
 /** Rows the screen always draws, so the grid keeps one height whatever the month. */
 export const GRID_ROWS = 6;
 
-const MONTH_NAMES = [
-	'January',
-	'February',
-	'March',
-	'April',
-	'May',
-	'June',
-	'July',
-	'August',
-	'September',
-	'October',
-	'November',
-	'December'
-] as const;
-
-const pad2 = (n: number) => String(n).padStart(2, '0');
 const serial = ({ year, month }: YearMonth) => year * 12 + (month - 1);
 const fromSerial = (n: number): YearMonth => ({ year: Math.floor(n / 12), month: (n % 12) + 1 });
 
-export const isoOf = (year: number, month: number, day: number) => `${year}-${pad2(month)}-${pad2(day)}`;
+const dateOf = ({ year, month }: YearMonth, day = 1) => new Date(year, month - 1, day);
+
+export const isoOf = (year: number, month: number, day: number) => format(dateOf({ year, month }, day), 'yyyy-MM-dd');
 
 export const monthOf = (iso: string): YearMonth => ({ year: Number(iso.slice(0, 4)), month: Number(iso.slice(5, 7)) });
 
 export const sameMonth = (a: YearMonth, b: YearMonth) => a.year === b.year && a.month === b.month;
 
-export const daysInMonth = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).getUTCDate();
+export const daysInMonth = (year: number, month: number) => getDaysInMonth(dateOf({ year, month }));
 
-export const monthLabel = ({ year, month }: YearMonth) => `${MONTH_NAMES[month - 1]} ${year}`;
+export const monthLabel = (ym: YearMonth) => format(dateOf(ym), 'MMMM yyyy');
 
 /** Keeps a month inside the bundled calendar. */
 export function clampMonth(ym: YearMonth): YearMonth {
@@ -61,7 +45,7 @@ export const canShiftMonth = (ym: YearMonth, delta: number) => !sameMonth(shiftM
  */
 export function monthWeeks(ym: YearMonth): (string | null)[][] {
 	const { year, month } = clampMonth(ym);
-	const lead = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+	const lead = getDay(dateOf({ year, month }));
 	const count = daysInMonth(year, month);
 	const slots: (string | null)[] = [
 		...Array.from({ length: lead }, () => null),

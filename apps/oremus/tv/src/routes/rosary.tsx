@@ -1,30 +1,26 @@
 import { mysteriesFor } from '@oremus/content/liturgy';
-import { setName, type RosaryLanguage, type RosarySetId } from '@oremus/content/rosary';
+import { PRAYER_LANGUAGES } from '@oremus/content/prayers';
+import { type RosaryLanguage, type RosarySetId } from '@oremus/content/rosary';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { audioTimeForStep } from '../audio';
-import { DayLine, DayRibbon, headerRow } from '../components/DayLine';
-import { Frame } from '../components/Frame';
-import { PageScroll } from '../components/PageScroll';
-import { PaperBackground } from '../components/Paper';
-import { PixelIcon } from '../components/PixelIcon';
-import { action, ReadingControls } from '../components/ReadingControls';
-import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
-import { RosaryAudioBar } from '../components/RosaryAudioBar';
-import { RosaryOptions } from '../components/RosaryOptions';
-import { RosaryReading } from '../components/RosaryReading';
-import { buttonVariants } from '../components/ui/button';
-import { GoldRule } from '../components/ui/separator';
+import { View } from 'react-native';
+import { audioTimeForStep, loadRecordings } from '../audio';
+import { OrderButton, OrderList } from '../components/OrderList';
+import { Page, ReadingPage, Waiting } from '../components/Page';
+import { ReadingChoices } from '../components/ReadingChoices';
+import { ReadingText } from '../components/ReadingPreferences';
+import { PlayButton, Position, RecordingName, RosaryPlayer } from '../components/RosaryPlayer';
+import { beadName, BeadStrand, RosaryReading, rosaryHeading } from '../components/RosaryReading';
+import { Action } from '../components/ui/action';
+import { Chooser } from '../components/ui/chooser';
 import { Text } from '../components/ui/text';
 import { eastertide, loadDay, rosaryMediaUri, todayIso, validIso } from '../content';
+import { inLanguage } from '../lib/language';
+import { useLayout } from '../lib/layout';
 import { savedRosary, saveRosary } from '../lib/rosary-session';
-import { useRosary } from '../lib/use-rosary';
-import { WIDE } from '../lib/layout';
+import { SET_OPTIONS, useRosary } from '../lib/use-rosary';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
 import { buildRosaryPlan } from '../rosary-steps';
@@ -32,7 +28,7 @@ import { buildRosaryPlan } from '../rosary-steps';
 const LANGUAGE = 'rosary-lang';
 
 async function loadSession(date: string, requestedSet?: string, requestedPart?: string) {
-	const [day, language] = await Promise.all([loadDay(date), AsyncStorage.getItem(LANGUAGE).catch(() => null)]);
+	const [day, language, recordings] = await Promise.all([loadDay(date), AsyncStorage.getItem(LANGUAGE).catch(() => null), loadRecordings()]);
 	if (!day) throw new Error('Day unavailable');
 	const initialLanguage: RosaryLanguage = language === 'ga' || language === 'la' ? language : 'en';
 	const daySet = mysteriesFor(date, day.season);
@@ -46,7 +42,7 @@ async function loadSession(date: string, requestedSet?: string, requestedPart?: 
 		const starts = buildRosaryPlan(month, easter).partStartIndex;
 		if (Object.hasOwn(starts, requestedPart)) initialPositions[initialSet] = starts[requestedPart];
 	}
-	return { date, daySet, initialSet, month, eastertide: easter, initialPositions, initialLanguage };
+	return { date, daySet, initialSet, month, eastertide: easter, initialPositions, initialLanguage, recordings };
 }
 
 function backToToday(date: string) {
@@ -54,94 +50,103 @@ function backToToday(date: string) {
 	else router.replace({ pathname: '/', params: { date } });
 }
 
+const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
+
 function PrayerRoom({ session }: { session: Awaited<ReturnType<typeof loadSession>> }) {
-	const { width, height } = useWindowDimensions();
-	const wide = width >= WIDE;
+	const { width, sideways, full, columns } = useLayout();
 	const focused = useIsFocused();
 	const { date, daySet } = session;
 	const rosary = useRosary({ ...session, onBackToToday: () => backToToday(date) });
-	const { step, set, setId, positions, language, painting, pastDecades, activeVoice, clampedStepIndex } = rosary;
+	const { step, set, setId, plan, positions, language, painting, pastDecades, activeVoice, clampedStepIndex, setCues, audioCatalog, voiceId } = rosary;
 	const first = clampedStepIndex === 0;
-	const final = clampedStepIndex === rosary.plan.steps.length - 1;
+	const final = clampedStepIndex === plan.steps.length - 1;
+	const after = step.kind === 'after-page';
 
 	useEffect(() => { saveRosary(date, { set: setId, positions }); }, [date, setId, positions]);
 	useEffect(() => { void AsyncStorage.setItem(LANGUAGE, language).catch(() => undefined); }, [language]);
 
-	const art = (
-		<View style={wide ? { flex: 0.94 } : { height: Math.min(height * 0.6, (width - 60) * painting.h / painting.w + 96) }}>
-			<Frame wrapCaption uri={rosaryMediaUri(painting.art)} width={painting.w} height={painting.h}
-				title={painting.title} subtitle={painting.artCredit} faded={pastDecades} />
-		</View>
+	const { title, line } = rosaryHeading(step, language, setId);
+	const bead = beadName(step);
+	const strand = <BeadStrand responsive step={step} />;
+	const mystery = SET_OPTIONS.find(option => option.value === setId)!.label;
+	const order = {
+		label: 'The order of the Rosary',
+		items: plan.parts.map((part, i) => 'mysteryIndex' in part ? `${i} · ${set.mysteries[part.mysteryIndex].title}` : part.label),
+		active: step.partIndex,
+		onSelect: (i: number) => rosary.jumpToStep(plan.partStartIndex[plan.parts[i].id])
+	};
+	const recordings = audioCatalog && [{ value: 'off', label: 'Silent' }, ...audioCatalog.voices.map(v => ({ value: v.id, label: v.label }))];
+	const options = !columns && (
+		<OrderButton {...order} title="The Rosary" description={full ? 'Order' : 'Options'} button={full ? 'Order' : 'Options'} variant={full ? undefined : 'ghost'}
+			open={rosary.menuOpen} onOpenChange={rosary.setMenuOpen}>
+			{!full && (
+				<View className="gap-2 border-b border-border p-3">
+					<ReadingChoices label="Mysteries" value={setId} options={SET_OPTIONS} onChange={rosary.setUserSetId} />
+					<ReadingChoices label="Prayer language" options={PRAYER_LANGUAGES} value={language} onChange={rosary.setLang} />
+					{recordings && <ReadingChoices label="Rosary recording" options={recordings} value={voiceId} onChange={rosary.chooseVoice} />}
+					{!after && <View className="flex-row"><Position /></View>}
+				</View>
+			)}
+		</OrderButton>
 	);
 
+	const foot = <>
+		<View className={cn('flex-row items-center gap-3', columns ? 'mr-8 flex-[0.9]' : width >= 600 ? 'shrink' : 'shrink-0')}>
+			<PlayButton word={width >= 600} disabled={after} />
+			{columns ? !after && <Position /> : width >= 600 && <RecordingName />}
+		</View>
+		<View className="min-w-0 flex-1 flex-row items-center gap-2">
+			<Action icon="left" className="px-2" onPress={rosary.goPrevStep} accessibilityLabel={first ? 'Today' : 'Previous bead'} />
+			<Action variant="primary" end="right" className={cn('flex-1', full && 'min-h-12')} onPress={rosary.goNextStep} accessibilityLabel={rosary.primaryLabel}>
+				{final ? 'Finish' : rosary.primaryLabel}
+			</Action>
+			{full && (
+				<Action disabled={!rosary.canSkipPart} accessibilityLabel={rosary.canSkipPart ? 'Skip to ' + rosary.skipLabel : 'Skip'} onPress={rosary.skipToNextPart}>Skip</Action>
+			)}
+		</View>
+	</>;
+
 	return (
-		<>
-			<View className={cn(headerRow(wide), 'gap-2', wide && 'flex-row items-center gap-10')}>
-				<DayRibbon date={date} />
-				<View className={cn('flex-row items-center justify-between', wide && 'flex-[0.94]')}>
-					<Pressable role="button" accessibilityLabel="Back to Today" onPress={() => backToToday(date)}
-						className="min-h-11 flex-row items-center rounded border border-transparent focus:border-ring">
-						<PixelIcon name="left" className="bg-rubric" />
-						<Text className="font-heading text-[34px] leading-[46px] text-rubric">Rosary</Text>
-					</Pressable>
-					<ReadingControls />
-				</View>
-				<View className={cn('flex-row items-center justify-between gap-2', wide && 'flex-1')}>
-					<Text role="heading" aria-level={1} className={cn('shrink font-heading text-rubric', wide ? 'text-[30px]' : 'text-[23px]')}>
-						{setName(set, language)}
-					</Text>
-					<RosaryOptions rosary={rosary} daySet={daySet.name} />
-				</View>
-			</View>
-			<DayLine date={date} />
-			<GoldRule />
-			<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
-				{wide && art}
-				<PageScroll key={setId + step.kind + step.partId + ('pageIndex' in step ? step.pageIndex : '')}
-					className="flex-1" contentContainerClassName="gap-5 pb-8 pt-4">
-					<ReadingText>
-						<RosaryReading responsive date={date} step={step} language={language} setId={setId} />
-					</ReadingText>
-					{!wide && art}
-				</PageScroll>
-			</View>
-			<GoldRule />
-			<View className={cn('mx-auto w-full gap-2 py-2', wide ? 'max-w-[1320px] flex-row items-center gap-10 px-8' : 'max-w-[680px] px-3')}>
-				<View className={cn('h-12 justify-center', wide && 'flex-[0.94]')}>
-					{activeVoice && step.kind !== 'after-page' ? (
-						<RosaryAudioBar key={activeVoice.id + setId} ref={rosary.audioRef} responsive voice={activeVoice}
-							setId={setId} isActive={focused} extraLabel={rosary.extraLabel} initialTime={audioTimeForStep(step, rosary.setCues) ?? 0}
-							onTimeUpdate={rosary.handleAudioTimeUpdate} onFirstPlay={() => rosary.setLang(activeVoice.lang)}
-							onOpenVoiceMenu={() => rosary.setMenuOpen(true)} />
-					) : (
-						<Pressable role="button" className={action} onPress={() => rosary.setMenuOpen(true)}>
-							<PixelIcon name="mute" scale={1} />
-							<Text>{step.kind === 'after-page' ? 'After the Rosary · Read' : rosary.audioCatalog && rosary.voiceId === 'off' ? 'Silent · Choose recording' : 'Recordings…'}</Text>
-						</Pressable>
+		<RosaryPlayer ref={rosary.audioRef} voice={activeVoice} setId={setId} isActive={focused && !after} lockScreen
+			initialTime={audioTimeForStep(step, setCues) ?? 0} knownDuration={setCues?.duration} extraLabel={rosary.extraLabel}
+			followTo={rosary.followTo} onTimeUpdate={rosary.handleAudioTimeUpdate} onFirstPlay={() => { if (activeVoice) rosary.setLang(activeVoice.lang); }}>
+			<ReadingPage date={date} foot={foot} artLast menuOnly place={setId + step.kind + step.partId + ('pageIndex' in step ? step.pageIndex : '')}
+				art={{ uri: rosaryMediaUri(painting.art), w: painting.w, h: painting.h, title: painting.title, by: painting.artCredit, faded: pastDecades }}
+				aside={<OrderList {...order} columns />}
+				head={<>
+					{full && (
+						<View className="flex-row flex-wrap gap-2">
+							<Chooser label="Mysteries" value={setId} onChange={rosary.setUserSetId}
+								options={SET_OPTIONS.map(option => ({ ...option, note: option.value === daySet.id ? 'for this day' : undefined }))} />
+							<Chooser label="Prayer language" options={PRAYER_LANGUAGES} value={language} onChange={rosary.setLang} />
+							{recordings && <Chooser label="Rosary recording" icon={voiceId === 'off' ? 'mute' : 'volume'} options={recordings} value={voiceId} onChange={rosary.chooseVoice} />}
+							{options}
+						</View>
 					)}
-				</View>
-				<View className={cn('flex-row items-center gap-2', wide && 'flex-1')}>
-					<Pressable role="button" className={action} onPress={rosary.goPrevStep} accessibilityLabel={first ? 'Today' : 'Previous bead'}>
-						<PixelIcon name="left" />
-						{wide && <Text>{first ? 'Today' : 'Previous'}</Text>}
-					</Pressable>
-					<Pressable role="button" className={cn(buttonVariants({ variant: 'default' }), 'min-h-12 flex-1 px-2 focus:border-ring active:opacity-80')}
-						onPress={rosary.goNextStep} accessibilityLabel={rosary.primaryLabel}>
-						<Text className="shrink text-center text-[17px] text-primary-foreground">{final ? 'Finish' : rosary.primaryLabel}</Text>
-						<PixelIcon name="right" scale={1} className="bg-primary-foreground" />
-					</Pressable>
-					<Pressable role="button" className={cn(action, !rosary.canSkipPart && 'opacity-40')} disabled={!rosary.canSkipPart}
-						accessibilityLabel={rosary.canSkipPart ? 'Skip to ' + rosary.skipLabel : 'Skip'} onPress={rosary.skipToNextPart}>
-						<Text>Skip</Text>
-					</Pressable>
-				</View>
-			</View>
-		</>
+					<View className={sideways ? undefined : 'gap-1'}>
+						<Text role="heading" aria-level={1} {...inLanguage('mysteryIndex' in step ? language : 'en')}
+							className={cn('font-heading', columns ? 'text-display' : 'text-heading', sideways && 'pr-12 text-section')}>
+							{title}
+						</Text>
+						<View className="flex-row items-center justify-between gap-3">
+							<Text accessibilityLiveRegion="polite" className="shrink text-label text-rubric">
+								{'mysteryIndex' in step && full ? `${ORDINALS[step.mysteryIndex]} ${mystery} Mystery · ${bead}` : bead ?? line}
+							</Text>
+							{sideways && strand}
+							{!full && options}
+						</View>
+					</View>
+					{!sideways && bead && strand}
+				</>}>
+				<ReadingText>
+					<RosaryReading text={columns ? 'text-reading-lg' : 'text-reading'} date={date} step={step} language={language} setId={setId} />
+				</ReadingText>
+			</ReadingPage>
+		</RosaryPlayer>
 	);
 }
 
 export default function Rosary() {
-	const { dark } = useReadingPreferences();
 	const params = useLocalSearchParams<{ date?: string; set?: string; step?: string }>();
 	const [today] = useState(todayIso);
 	const date = openDate(validIso(params.date), today);
@@ -149,20 +154,6 @@ export default function Rosary() {
 		queryKey: ['rosary', date, params.set, params.step], queryFn: () => loadSession(date, params.set, params.step),
 		gcTime: 0, staleTime: Infinity, retry: 1
 	});
-	return (
-		<PaperBackground>
-			<SafeAreaView className="flex-1">
-				<StatusBar style={dark ? 'light' : 'dark'} />
-				{data ? <PrayerRoom key={JSON.stringify([date, params.set, params.step])} session={data} /> : (
-					<View className="flex-1 items-center justify-center gap-4">
-						<Text className="text-[20px]">{isError ? 'This day could not be loaded.' : 'Oremus…'}</Text>
-						{isError && <>
-							<Pressable role="button" className={action} onPress={() => void refetch()}><Text>Try again</Text></Pressable>
-							<Pressable role="button" className={action} onPress={() => backToToday(date)}><Text>Back to Today</Text></Pressable>
-						</>}
-					</View>
-				)}
-			</SafeAreaView>
-		</PaperBackground>
-	);
+	if (data) return <PrayerRoom key={JSON.stringify([date, params.set, params.step])} session={data} />;
+	return <Page date={date}><Waiting error={isError && 'This day could not be loaded.'} retry={refetch} /></Page>;
 }

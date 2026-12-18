@@ -1,12 +1,12 @@
 import type { PrayerSound } from '@oremus/content/prayers';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useRef } from 'react';
-import { Pressable } from 'react-native';
 import { usePlaybackError } from '../lib/use-playback-error';
 import { bundledAssetUri } from '../lib/bundled-assets';
 import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
-import { Button, action } from './ui/button';
+import { Action } from './ui/action';
+import { Button } from './ui/button';
 import { Text } from './ui/text';
 
 /**
@@ -43,10 +43,7 @@ export function PrayerSoundButton({ sound, responsive }: { sound: PrayerSound; r
 	const label = failed ? 'Retry bells' : playing ? 'Stop the bells' : sound.label;
 	if (responsive) {
 		return (
-			<Pressable role="button" className={action} onPress={toggle} accessibilityLabel={label}>
-				<PixelIcon name={playing ? 'mute' : 'volume'} />
-				<Text className="text-[18px]">{label}</Text>
-			</Pressable>
+			<Action icon={playing ? 'mute' : 'volume'} className="self-start" onPress={toggle}>{label}</Action>
 		);
 	}
 	return (

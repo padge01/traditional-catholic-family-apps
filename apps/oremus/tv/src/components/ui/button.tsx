@@ -5,7 +5,7 @@ import { DefaultFocus, SpatialNavigationFocusableView } from 'react-tv-space-nav
 import { cn } from '../../lib/utils';
 import { Text, TextClassContext } from './text';
 
-export const buttonVariants = cva('flex-row items-center justify-center gap-2 rounded-[4px] border', {
+const buttonVariants = cva('flex-row items-center justify-center gap-2 rounded-[4px] border', {
 	variants: {
 		variant: {
 			default: 'border-primary bg-primary',
@@ -25,10 +25,7 @@ export const buttonVariants = cva('flex-row items-center justify-center gap-2 ro
 	}
 });
 
-export const action = cn(buttonVariants({ variant: 'outline', size: 'sm' }),
-	'min-h-11 min-w-11 px-2.5 focus:border-ring focus:bg-focus-bg active:bg-secondary');
-
-export const buttonTextVariants = cva('font-sans', {
+const buttonTextVariants = cva('font-sans', {
 	variants: {
 		variant: {
 			default: 'text-primary-foreground',

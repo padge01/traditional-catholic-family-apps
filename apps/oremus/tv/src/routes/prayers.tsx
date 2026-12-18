@@ -1,89 +1,73 @@
 import { PRAYER_CATEGORIES, PRAYER_LANGUAGES, prayerReading, prayersInCategory, type FamilyPrayer } from '@oremus/content/prayers';
 import { useQuery } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
 import { useMemo, useState } from 'react';
-import { Image, Pressable, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Frame } from '../components/Frame';
+import { Image, Pressable, View } from 'react-native';
+import { Page, ReadingPage, Waiting } from '../components/Page';
 import { PageScroll } from '../components/PageScroll';
-import { PaperBackground } from '../components/Paper';
-import { PixelIcon } from '../components/PixelIcon';
 import { PrayerSoundButton } from '../components/PrayerSoundButton';
 import { PrayerStanza, splitCredit } from '../components/PrayerStanza';
-import { action, ReadingChoices } from '../components/ReadingControls';
-import { ReadingHeader } from '../components/ReadingHeader';
+import { ReadingChoices } from '../components/ReadingChoices';
 import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
-import { GoldRule, Separator } from '../components/ui/separator';
+import { Action, FOCUS } from '../components/ui/action';
+import { Chooser } from '../components/ui/chooser';
+import { Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { prayerMediaUri, todayIso, validIso } from '../content';
 import { dayQuery } from '../data';
 import { inLanguage } from '../lib/language';
-import { WIDE } from '../lib/layout';
+import { useLayout } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
 import { prayerNeighbours, seasonPrayers } from '../sequence';
 
 const categories = PRAYER_CATEGORIES.map(({ id, label }) => ({ value: id, label }));
 
-function Prayer({ prayer, list }: { prayer: FamilyPrayer; list: FamilyPrayer[] }) {
-	const { width, height } = useWindowDimensions();
-	const wide = width >= WIDE;
+function Prayer({ date, prayer, list, onAll }: { date: string; prayer: FamilyPrayer; list: FamilyPrayer[]; onAll: () => void }) {
+	const { columns, sideways } = useLayout();
 	const { prayerLanguage, setPrayerLanguage } = useReadingPreferences();
 	const reading = prayerReading(prayer, prayerLanguage);
 	const credit = splitCredit(prayer.artCredit);
 	const { previous, next } = prayerNeighbours(list, prayer.id) ?? { previous: prayer, next: prayer };
-	const art = (
-		<View style={wide ? { flex: 0.94 } : { height: Math.min(height * 0.49, (width - 60) * prayer.h / prayer.w + 100) }}>
-			<Frame wrapCaption uri={prayerMediaUri(prayer.art)} width={prayer.w} height={prayer.h}
-				title={credit.work} subtitle={[credit.by, credit.kept].filter(Boolean).join(' · ')} />
-		</View>
-	);
 	return (
-		<>
-			<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
-				{wide && art}
-				<PageScroll className="flex-1" contentContainerClassName="gap-4 pb-10 pt-4">
-					<ReadingChoices compact label="Prayer language" options={reading.options} value={reading.language} onChange={setPrayerLanguage} />
-					<View className="gap-1">
-						<Text className="text-[17px] text-rubric">{prayer.when}</Text>
-						<Text role="heading" aria-level={1} className="font-heading text-[38px] leading-[42px]">{prayer.title}</Text>
-						{prayer.seasonNote && <Text className="text-[17px] text-rubric">{prayer.seasonNote}</Text>}
-					</View>
-					{prayer.sound && <PrayerSoundButton responsive sound={prayer.sound} />}
-					{!wide && art}
-					<ReadingText>
-						<Text className="text-[17px] leading-[27px] text-muted-foreground">{prayer.note}</Text>
-						<Separator />
-						{reading.notice && <Text className="text-[17px] text-rubric">{reading.notice}</Text>}
-						<View className="gap-4 border-l-2 border-gold pl-3" {...inLanguage(reading.language)}>
-							{reading.text.trim().split(/\n{2,}/).map((stanza, i) => (
-								<PrayerStanza key={i} stanza={stanza.trim()} dropCap={i === 0} />
-							))}
-						</View>
-					</ReadingText>
-					{prayer.sound && <Text className="text-[15px] text-muted-foreground">{prayer.sound.credit}</Text>}
-				</PageScroll>
-			</View>
-			<GoldRule />
-			<View className="mx-auto w-full max-w-[780px] flex-row gap-2 px-3 py-2">
-				{[previous, next].map((target, i) => (
-					<Pressable key={i} role="button" accessibilityLabel={(i ? 'Next: ' : 'Previous: ') + target.title}
-						className={cn(action, 'flex-1')} onPress={() => router.setParams({ id: target.id })}>
-						{i === 0 && <PixelIcon name="left" scale={1} />}
-						<Text className="shrink text-center text-[17px]">{target.title}</Text>
-						{i === 1 && <PixelIcon name="right" scale={1} />}
-					</Pressable>
-				))}
-			</View>
-		</>
+		<ReadingPage date={date} place={prayer.id}
+			art={{ uri: prayerMediaUri(prayer.art), w: prayer.w, h: prayer.h, title: credit.work, by: [credit.by, credit.kept].filter(Boolean).join(' · ') }}
+			foot={[previous, next].map((target, i) => (
+				<Action key={i} icon={i ? undefined : 'left'} end={i ? 'right' : undefined} className="flex-1 px-2" accessibilityLabel={(i ? 'Next: ' : 'Previous: ') + target.title}
+					onPress={() => router.setParams({ id: target.id })}>
+					{target.title}
+				</Action>
+			))}
+			head={<>
+				<View className="flex-row flex-wrap items-center gap-2">
+					<Action icon="left" className="pl-1" onPress={onAll}>All prayers</Action>
+					<Chooser label="Prayer language" options={reading.options} value={reading.language} onChange={setPrayerLanguage} />
+				</View>
+				<View className="gap-1">
+					<Text role="heading" aria-level={1} className={cn('font-heading', columns ? 'text-display' : 'text-heading')}>{prayer.title}</Text>
+					<Text className="text-label text-rubric">{[prayer.when, prayer.seasonNote].filter(Boolean).join(' · ')}</Text>
+				</View>
+				{prayer.sound && <PrayerSoundButton responsive sound={prayer.sound} />}
+			</>}>
+			<ReadingText>
+				<Text className="text-lead text-muted-foreground">{prayer.note}</Text>
+				<Separator />
+				{reading.notice && <Text className="text-label text-rubric">{reading.notice}</Text>}
+				<View className={cn('gap-4', !sideways && 'border-l-2 border-gold pl-3')} {...inLanguage(reading.language)}>
+					{reading.text.trim().split(/\n{2,}/).map((stanza, i) => (
+						<PrayerStanza key={i} stanza={stanza.trim()} dropCap={i === 0} text={columns ? 'text-reading-lg' : 'text-reading'} />
+					))}
+				</View>
+			</ReadingText>
+			{prayer.sound && <Text className="text-fine text-muted-foreground">{prayer.sound.credit}</Text>}
+		</ReadingPage>
 	);
 }
 
 export default function Prayers() {
-	const { width } = useWindowDimensions();
-	const columns = width >= 1180 ? 5 : width >= WIDE ? 4 : width >= 680 ? 3 : 2;
-	const { dark, prayerLanguage, setPrayerLanguage } = useReadingPreferences();
+	const { width, full, columns: wide } = useLayout();
+	const columns = width >= 1180 ? 5 : wide ? 4 : width >= 680 ? 3 : 2;
+	const { prayerLanguage, setPrayerLanguage } = useReadingPreferences();
 	const params = useLocalSearchParams<{ date?: string; category?: string; id?: string }>();
 	const [today] = useState(todayIso);
 	const date = openDate(validIso(params.date), today);
@@ -93,56 +77,42 @@ export default function Prayers() {
 	const visible = prayersInCategory(data ?? [], category);
 	const active = data?.find(prayer => prayer.id === params.id);
 
-	function goBack() {
-		if (router.canGoBack()) router.back();
-		else if (active) router.setParams({ id: undefined });
-		else router.replace({ pathname: '/', params: { date } });
+	if (!data) return <Page date={date}><Waiting error={isError && 'These prayers could not be loaded.'} retry={refetch} /></Page>;
+	if (active) {
+		return <Prayer date={date} prayer={active} list={visible.includes(active) ? visible : data}
+			onAll={() => { if (router.canGoBack()) router.back(); else router.setParams({ id: undefined }); }} />;
 	}
-
 	return (
-		<PaperBackground>
-			<SafeAreaView className="flex-1">
-				<StatusBar style={dark ? 'light' : 'dark'} />
-				<ReadingHeader date={date} prayer={!!active} onBack={goBack} />
-				{!data ? (
-					<View className="flex-1 items-center justify-center gap-4">
-						<Text className="text-[20px]">{isError ? 'These prayers could not be loaded.' : 'Oremus…'}</Text>
-						{isError && <Pressable role="button" className={action} onPress={() => void refetch()}><Text>Try again</Text></Pressable>}
+		<Page date={date}>
+			<PageScroll key={category} keep="prayers" place={category} className="flex-1" contentContainerClassName="pb-10">
+				<View className={cn('mx-auto w-full max-w-[1320px] gap-4 pt-4', full ? 'px-8' : 'px-3')}>
+					<View className="flex-row items-center justify-between">
+						<Text role="heading" aria-level={1} className={cn('font-heading', full ? 'text-display' : 'text-heading')}>Daily Prayers</Text>
+						<Text className="text-label text-muted-foreground">{visible.length} prayers</Text>
 					</View>
-				) : active ? (
-					<Prayer key={active.id} prayer={active} list={visible.includes(active) ? visible : data} />
-				) : (
-					<PageScroll key={category} keep="prayers" place={category} className="flex-1" contentContainerClassName="pb-10">
-						<View className="mx-auto w-full max-w-[1320px] gap-4 px-3 pt-4">
-							<View className="flex-row items-center justify-between">
-								<Text role="heading" aria-level={1} className="font-heading text-[38px]">Daily Prayers</Text>
-								<Text className="text-[17px] text-muted-foreground">{visible.length} prayers</Text>
+					<View className="flex-row flex-wrap justify-between gap-3">
+						<ReadingChoices label="Prayer category" options={categories} value={category}
+							onChange={value => router.setParams({ category: value, id: undefined })} />
+						<ReadingChoices label="Prayer language" options={PRAYER_LANGUAGES} value={prayerLanguage} onChange={setPrayerLanguage} />
+					</View>
+					<Separator />
+					<View className="-mx-1 flex-row flex-wrap">
+						{visible.map(prayer => (
+							<View key={prayer.id} style={{ width: `${100 / columns}%` }} className="p-1">
+								<Link push href={{ pathname: '/prayers', params: { date, category, id: prayer.id } }} asChild>
+									<Pressable accessibilityLabel={prayer.title} className={cn('flex-1 gap-2 rounded-md border border-border bg-card p-2 hover:bg-muted active:bg-secondary', FOCUS)}>
+										<View className="aspect-[4/3] w-full overflow-hidden rounded-sm border border-gold">
+											<Image accessible={false} source={{ uri: prayerMediaUri(prayer.art) }} resizeMode="cover" className="h-full w-full" />
+										</View>
+										<Text className="font-heading text-section">{prayer.title}</Text>
+										<Text className="text-fine text-muted-foreground">{prayer.when}</Text>
+									</Pressable>
+								</Link>
 							</View>
-							<View className={cn('gap-3', width >= WIDE && 'flex-row flex-wrap justify-between')}>
-								<ReadingChoices compact label="Prayer category" options={categories} value={category}
-									onChange={value => router.setParams({ category: value, id: undefined })} />
-								<ReadingChoices compact label="Prayer language" options={PRAYER_LANGUAGES} value={prayerLanguage} onChange={setPrayerLanguage} />
-							</View>
-							<Separator />
-							<View className="flex-row flex-wrap">
-								{visible.map(prayer => (
-									<View key={prayer.id} style={{ width: `${100 / columns}%` }} className="p-1">
-										<Link push href={{ pathname: '/prayers', params: { date, category, id: prayer.id } }} asChild>
-											<Pressable accessibilityLabel={prayer.title} className="flex-1 gap-2 rounded-md border-2 border-border bg-card p-2 focus:border-ring active:bg-secondary">
-												<View className="aspect-[4/3] w-full overflow-hidden rounded-sm border border-gold">
-													<Image accessible={false} source={{ uri: prayerMediaUri(prayer.art) }} resizeMode="cover" className="h-full w-full" />
-												</View>
-												<Text className="font-heading text-[23px] leading-[25px]">{prayer.title}</Text>
-												<Text className="text-[15px] leading-[19px] text-muted-foreground">{prayer.when}</Text>
-											</Pressable>
-										</Link>
-									</View>
-								))}
-							</View>
-						</View>
-					</PageScroll>
-				)}
-			</SafeAreaView>
-		</PaperBackground>
+						))}
+					</View>
+				</View>
+			</PageScroll>
+		</Page>
 	);
 }

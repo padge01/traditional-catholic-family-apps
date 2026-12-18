@@ -3,7 +3,7 @@ import { chosen, mainMassIndex, massName } from '@oremus/content/mass';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LiturgicalReader, useReadingDay } from '../components/LiturgicalReader';
-import { ReadingChoices } from '../components/ReadingControls';
+import { Chooser } from '../components/ui/chooser';
 import { massQuery, type MassView } from '../data';
 import { massForm, samePart } from '../reading';
 
@@ -43,9 +43,9 @@ export default function Mass() {
 			title={day ? feastName(day) : ''} subtitle={mass?.masses.length === 1 ? mass.title : undefined}
 			pending={!!day?.mass && isPending} retry={day?.mass ? () => void refetch() : undefined}
 			unavailable={!day?.mass ? 'Not in Oremus yet' : view === 'full' ? 'Full Mass unavailable' : 'Mass propers unavailable'}>
-			{day?.mass && <ReadingChoices compact label="Mass text" value={view} options={views} onChange={chooseView} />}
+			{day?.mass && <Chooser label="Mass text" value={view} options={views} onChange={chooseView} />}
 			{mass && selected && mass.masses.length > 1 && (
-				<ReadingChoices compact label="Which Mass" value={String(selected.index + 1)} onChange={chooseForm}
+				<Chooser label="Which Mass" value={String(selected.index + 1)} onChange={chooseForm}
 					options={mass.masses.map(({ name }, i) => ({ value: String(i + 1), label: massName(name) }))} />
 			)}
 		</LiturgicalReader>

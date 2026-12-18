@@ -1,10 +1,11 @@
 import { View } from 'react-native';
 import type { Line } from '@oremus/content/schema';
+import { cn } from '../lib/utils';
 import { DropCapText } from './DropCapText';
 import { Text } from './ui/text';
 
 /** One printed Missal line's words, with `{{ }}` set in red (in a rubric, set in ink). */
-export function RichLine({ text, rubric }: { text: string; rubric?: boolean }) {
+function RichLine({ text, rubric }: { text: string; rubric?: boolean }) {
 	const parts = text.split(/\{\{(.*?)\}\}/);
 	return (
 		<>
@@ -23,9 +24,10 @@ export function RichLine({ text, rubric }: { text: string; rubric?: boolean }) {
 
 /**
  * Prints Missal lines as Divinum Officium gives them (text, headings, rubrics, ℣./℟. marks, lines set apart), shared by
- * Today's Gospel and the Mass of the Day. `withInitial` opens the first plain line with the gilded initial.
+ * Today's Gospel and the Mass of the Day. `withInitial` opens the first plain line with the gilded
+ * initial. `text` sets the size of the words.
  */
-export function MissalBlock({ lines, withInitial }: { lines: Line[]; withInitial?: boolean }) {
+export function MissalBlock({ lines, withInitial, text = 'text-[21px] leading-[31px]' }: { lines: Line[]; withInitial?: boolean; text?: string }) {
 	const firstBodyIndex = withInitial
 		? lines.findIndex((l) => typeof l === 'string' || (Array.isArray(l) && l[0] === 'i'))
 		: -1;
@@ -39,10 +41,10 @@ export function MissalBlock({ lines, withInitial }: { lines: Line[]; withInitial
 				if (l === 0) return null;
 				if (typeof l === 'string') {
 					if (i === firstTextIndex) {
-						return <DropCapText key={i} text={l} className="text-[21px] leading-[31px]" />;
+						return <DropCapText key={i} text={l} className={text} />;
 					}
 					return (
-						<Text key={i} className="text-[21px] leading-[31px] text-foreground">
+						<Text key={i} className={cn(text, 'text-foreground')}>
 							<RichLine text={l} />
 						</Text>
 					);
@@ -56,7 +58,7 @@ export function MissalBlock({ lines, withInitial }: { lines: Line[]; withInitial
 				}
 				if (l[0] === 'm') {
 					return (
-						<Text key={i} className="text-[21px] leading-[31px] text-foreground">
+						<Text key={i} className={cn(text, 'text-foreground')}>
 							<Text className="text-rubric">{l[1]} </Text>
 							<RichLine text={l[2]} />
 						</Text>
@@ -70,7 +72,7 @@ export function MissalBlock({ lines, withInitial }: { lines: Line[]; withInitial
 					);
 				}
 				return (
-					<Text key={i} className="text-[21px] leading-[31px] text-foreground">
+					<Text key={i} className={cn(text, 'text-foreground')}>
 						<RichLine text={l[1]} />
 					</Text>
 				);

@@ -17,7 +17,7 @@ export type TVSection = 'Today' | 'Rosary' | 'Mass' | 'Office' | 'Prayers' | 'Ca
 /** All TV routes, including seasonal screens (Jesse Tree) opened from Today in December. */
 export type TVRoute = TVSection | 'JesseTree';
 
-export const TV_SECTIONS: { id: TVSection; label: string }[] = [
+const TV_SECTIONS: { id: TVSection; label: string }[] = [
 	{ id: 'Today', label: 'Today' },
 	{ id: 'Rosary', label: 'Rosary' },
 	{ id: 'Mass', label: 'Mass' },

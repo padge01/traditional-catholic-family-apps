@@ -1,29 +1,21 @@
 import type { Part } from '@oremus/content/mass';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { dayMediaUri, todayIso, validIso } from '../content';
 import { readingDayQuery } from '../data';
 import { inLanguage } from '../lib/language';
-import { WIDE } from '../lib/layout';
+import { useLayout } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
-import { DateBar } from './DateBar';
-import { DayLine, DayRibbon, headerRow } from './DayLine';
-import { Frame } from './Frame';
-import { LiturgicalOrder } from './LiturgicalOrder';
 import { LiturgicalText, type Language } from './LiturgicalText';
-import { PageScroll } from './PageScroll';
-import { PaperBackground } from './Paper';
-import { PixelIcon } from './PixelIcon';
-import { action, ReadingChoices, ReadingControls } from './ReadingControls';
-import { useReadingPreferences } from './ReadingPreferences';
-import { buttonVariants } from './ui/button';
-import { GoldRule, Separator } from './ui/separator';
+import { OrderButton, OrderList } from './OrderList';
+import { ReadingPage, Waiting } from './Page';
+import { Action } from './ui/action';
+import { Chooser } from './ui/chooser';
+import { Separator } from './ui/separator';
 import { Text } from './ui/text';
 
 const languages: { value: Language; label: string }[] = [
@@ -34,13 +26,8 @@ export function useReadingDay() {
 	const { date: requested } = useLocalSearchParams<{ date?: string }>();
 	const [today] = useState(todayIso);
 	const date = openDate(validIso(requested), today);
-	const [initialDate] = useState(date);
 	const { data, isPending, isError, refetch } = useQuery(readingDayQuery(date));
-	function back() {
-		if (date === initialDate && router.canGoBack()) router.back();
-		else router.replace({ pathname: '/', params: { date } });
-	}
-	return { date, today, back, data, isPending, isError, refetch };
+	return { date, data, isPending, isError, refetch };
 }
 
 type ReaderProps = {
@@ -57,10 +44,9 @@ type ReaderProps = {
 };
 
 export function LiturgicalReader({ book, reader, title, subtitle, parts, active, pending, unavailable, retry, children }: ReaderProps) {
-	const { date, back, data } = reader;
-	const { width, height } = useWindowDimensions();
-	const wide = width >= WIDE;
-	const { dark } = useReadingPreferences();
+	const { date, data } = reader;
+	const { full, columns, sideways } = useLayout();
+	const [open, setOpen] = useState(false);
 	const { lang } = useLocalSearchParams<{ lang?: string }>();
 	const client = useQueryClient();
 	const storageKey = book.toLowerCase() + '-lang';
@@ -75,92 +61,64 @@ export function LiturgicalReader({ book, reader, title, subtitle, parts, active,
 		void AsyncStorage.setItem(storageKey, value).catch(() => undefined);
 		router.setParams({ date, lang: value });
 	}
-	function changeDate(target: string) {
-		router.setParams({ date: target, mass: undefined, part: undefined, section: undefined });
-	}
 	function select(i: number) {
 		router.setParams({ date, [book === 'Mass' ? 'part' : 'section']: i ? String(i + 1) : undefined });
 	}
 
-	const art = data?.art;
-	const painting = art && (
-		<View style={wide ? { flex: 1.35 } : { height: Math.min(height * 0.52, (width - 60) * art.h / art.w + 96) }}>
-			<Frame wrapCaption uri={dayMediaUri(art.file)} width={art.w} height={art.h} title={art.title} subtitle={art.by} />
-		</View>
-	);
+	if (!data || saved.isPending || pending) {
+		return <ReadingPage date={date} waiting={<Waiting error={reader.isError && 'This day could not be loaded.'} retry={reader.refetch} />} />;
+	}
+
+	const { art } = data;
 	const part = parts[active];
 	const previous = parts[active - 1];
 	const next = parts[active + 1];
-	const order = part && <LiturgicalOrder book={book} wide={wide} parts={parts} active={active} onSelect={select} />;
-	const loading = reader.isPending || saved.isPending || (data && pending);
+	const back = (button: ReactNode) => <Link href={{ pathname: '/', params: { date } }} asChild>{button}</Link>;
+	const progress = `${active + 1} of ${parts.length}`;
+	const order = { label: 'The order of the ' + book, items: parts.map(item => item.title), active, onSelect: select };
+	const orderTitle = book === 'Mass' ? 'Parts of Mass' : 'Sections of the Office';
+
+	const foot = part && <>
+		{/* On a computer the buttons stand under the words, where the Rosary has them. */}
+		{columns && <View className="mr-8 flex-[0.9]" />}
+		<View className="mx-auto max-w-[680px] flex-1 flex-row items-center gap-2">
+			{previous
+				? <Action icon="left" className="px-2" onPress={() => select(active - 1)} accessibilityLabel={'Previous: ' + previous.title} />
+				: back(<Action icon="left" className="px-2" accessibilityLabel="Back to the day" />)}
+			{!columns && <OrderButton {...order} title={orderTitle} button={progress} description={part.title} open={open} onOpenChange={setOpen} />}
+			{next
+				? <Action variant="primary" end="right" className={cn('flex-1', full && 'min-h-12')} onPress={() => select(active + 1)} accessibilityLabel={'Next: ' + next.title}>{'Next: ' + next.title}</Action>
+				: back(<Action variant="primary" end="right" className={cn('flex-1', full && 'min-h-12')}>Back to the day</Action>)}
+		</View>
+	</>;
+
 	return (
-		<PaperBackground>
-			<SafeAreaView className="flex-1">
-				<StatusBar style={dark ? 'light' : 'dark'} />
-				<View className={cn(headerRow(wide), 'gap-2', wide && 'flex-row items-center justify-between')}>
-					<DayRibbon date={date} />
-					<View className={cn('flex-row items-center justify-between', wide && 'flex-1')}>
-						<Pressable role="button" accessibilityLabel="Back to Today" onPress={back}
-							className="min-h-11 flex-row items-center rounded border border-transparent focus:border-ring">
-							<PixelIcon name="left" className="bg-rubric" />
-							<Text className="font-heading text-[34px] leading-[46px] text-rubric">{book}</Text>
-						</Pressable>
-						<ReadingControls />
-					</View>
-					<DateBar date={date} home={openDate(null, reader.today)} wide={wide} onChange={changeDate} />
+		<ReadingPage date={date} foot={foot} place={date + ':' + active} artLast
+			art={art && { uri: dayMediaUri(art.file), w: art.w, h: art.h, title: art.title, by: art.by }}
+			aside={part && (
+				<>
+					<Text className="pb-1 text-label text-rubric">{orderTitle} · {progress}</Text>
+					<OrderList {...order} columns />
+				</>
+			)}
+			head={<>
+				<View className="flex-row flex-wrap gap-2">
+					{children}
+					{part && <Chooser label="Language" options={languages} value={language} onChange={chooseLanguage} />}
 				</View>
-				<DayLine date={date} feast={book !== 'Mass'} />
-				<GoldRule />
-				{loading ? <View className="flex-1 items-center justify-center"><Text>Oremus…</Text></View> : (
-					<View className={cn('mx-auto w-full flex-1', wide ? 'max-w-[1320px] flex-row gap-10 px-8 py-5' : 'max-w-[680px] px-4')}>
-						{wide && (art || part) && <View className="flex-[0.85] gap-5">{painting}{order}</View>}
-						<PageScroll key={date + ':' + active} className="flex-1" contentContainerClassName="gap-4 pb-10 pt-4">
-							{data && <>
-								<View className="gap-1">
-									<Text className="text-[17px] text-rubric">{book === 'Office' ? 'Divine Office · Roman calendar' : 'Mass of the day'}</Text>
-									<Text role="heading" aria-level={1} className="font-heading text-[38px] leading-[42px]">{title}</Text>
-									{subtitle && <Text {...inLanguage('la')} className="text-[17px] leading-6 text-muted-foreground">{subtitle}</Text>}
-								</View>
-								<View className="flex-row flex-wrap gap-3">
-									{children}
-									{part && <ReadingChoices compact label="Language" options={languages} value={language} onChange={chooseLanguage} />}
-								</View>
-							</>}
-							<Separator />
-							{part ? <LiturgicalText part={part} language={language} wide={wide} /> : (
-								<View className="items-start gap-4">
-									<Text role="heading" aria-level={2} className="font-heading text-[30px]">
-										{reader.isError ? 'This day could not be loaded.' : unavailable}
-									</Text>
-									{(reader.isError || retry) && (
-										<Pressable role="button" className={action} onPress={reader.isError ? () => void reader.refetch() : retry}>
-											<Text>Try again</Text>
-										</Pressable>
-									)}
-									<Pressable role="button" className={action} onPress={back}><Text>Back to the day</Text></Pressable>
-								</View>
-							)}
-							{!wide && painting}
-						</PageScroll>
-					</View>
-				)}
-				{part && <>
-					<GoldRule />
-					<View className="mx-auto w-full max-w-[780px] flex-row gap-2 px-3 py-2">
-						<Pressable role="button" className={cn(action, wide && 'flex-1')} onPress={previous ? () => select(active - 1) : back}
-							accessibilityLabel={previous ? 'Previous: ' + previous.title : 'Back to the day'}>
-							<PixelIcon name="left" scale={wide ? 1 : 2} />
-							{wide && <Text numberOfLines={1} className="shrink text-[17px]">{previous?.title ?? 'Back to the day'}</Text>}
-						</Pressable>
-						{!wide && order}
-						<Pressable role="button" className={cn(buttonVariants({ variant: 'default' }), 'min-h-11 flex-1 px-2 focus:border-ring active:opacity-80')}
-							onPress={next ? () => select(active + 1) : back} accessibilityLabel={next ? 'Next: ' + next.title : 'Back to the day'}>
-							<Text numberOfLines={1} className="shrink text-[17px] text-primary-foreground">{next ? 'Next: ' + next.title : 'Back to the day'}</Text>
-							<PixelIcon name="right" scale={1} className="bg-primary-foreground" />
-						</Pressable>
-					</View>
-				</>}
-			</SafeAreaView>
-		</PaperBackground>
+				<View className="gap-1">
+					<Text role="heading" aria-level={1} className={cn('font-heading', columns ? 'text-display' : 'text-heading')}>{title}</Text>
+					{subtitle && <Text {...inLanguage('la')} className="text-label text-muted-foreground">{subtitle}</Text>}
+				</View>
+				{!sideways && <Separator />}
+			</>}>
+			{part ? <LiturgicalText part={part} language={language} /> : (
+				<View className="items-start gap-4">
+					<Text role="heading" aria-level={2} className="font-heading text-heading">{unavailable}</Text>
+					{retry && <Action onPress={retry}>Try again</Action>}
+					{back(<Action>Back to the day</Action>)}
+				</View>
+			)}
+		</ReadingPage>
 	);
 }
