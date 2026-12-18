@@ -2,9 +2,12 @@
 // The universal preview can be built alongside them without replacing an installed TV app.
 module.exports = ({ config }) => {
 	if (process.env.EXPO_PUBLIC_UNIVERSAL !== '1') return config;
+	const baseUrl = (process.env.OREMUS_BASE_PATH || '/').replace(/\/+$/, '');
 	return {
 		...config,
 		slug: 'oremus-preview',
+		web: { ...config.web, output: process.env.NODE_ENV === 'production' ? 'static' : 'single' },
+		experiments: { ...config.experiments, baseUrl },
 		scheme: 'oremus-preview',
 		orientation: 'default',
 		userInterfaceStyle: 'automatic',

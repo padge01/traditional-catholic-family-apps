@@ -7,7 +7,8 @@ import { PUBLIC_CHANT } from '@oremus/content/chant';
 import { basePath } from '../base-path.ts';
 
 const web = resolve(import.meta.dirname, '..');
-const stage = join(web, '.release-public');
+const expo = process.argv[2] === 'stage-expo';
+const stage = join(web, expo ? '../tv/dist/preview-assets' : '.release-public');
 const client = join(web, 'build/client');
 const SECTIONS = ['rosary', 'mass', 'office', 'prayers', 'calendar', 'about', 'jesse-tree'];
 const icons = ['apple-touch-icon.png', 'favicon.ico', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
@@ -45,17 +46,23 @@ function placePages() {
 	rmSync(join(client, base.split('/')[1]), { recursive: true });
 }
 
-if (process.argv[2] === 'stage') {
+if (process.argv[2] === 'stage' || expo) {
+	basePath();
 	rmSync(stage, { recursive: true, force: true });
-	mkdirSync(stage);
+	mkdirSync(stage, { recursive: true });
 	for (const name of [...icons, 'initials', 'content', 'licenses', 'media']) {
 		const source = name === 'media' ? join(web, '../content/media') : join(web, 'public', name);
 		cpSync(source, join(stage, name), { recursive: true, filter: (file) => !file.endsWith('/.DS_Store') });
 	}
 	writeFileSync(join(stage, 'chant.json'), JSON.stringify(PUBLIC_CHANT));
 	assertPublic(stage, false);
+	if (expo) {
+		// Expo copies public symlinks verbatim. Use the checked files and an empty local voice catalogue.
+		writeFileSync(join(stage, 'rosary-audio.json'), 'null');
+		cpSync(join(web, '../tv/node_modules/@expo-google-fonts/literata/LICENSE_FONT'), join(stage, 'licenses/Literata.txt'));
+	}
 } else if (process.argv[2] === 'finish' || process.argv[2] === 'verify') {
 	if (process.argv[2] === 'finish') placePages();
 	assertPublic(client, true);
 	for (const name of ['index.html', ...SECTIONS.map(section => `${section}/index.html`), '__spa-fallback.html', 'sw.js', 'manifest.webmanifest', ...icons]) readFileSync(join(client, name));
-} else throw new Error('Expected stage, finish or verify');
+} else throw new Error('Expected stage, stage-expo, finish or verify');

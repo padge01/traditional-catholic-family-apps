@@ -103,8 +103,16 @@ pnpm check-assets:public
 
 ## Expo Router preview
 
-Run `pnpm --filter @oremus/tv today` and open `http://localhost:5295/`. This opts into Today, the Rosary and Daily Prayers
-in Expo Router with `EXPO_PUBLIC_UNIVERSAL=1`. Ordinary TV builds keep their existing navigation.
+Run `pnpm --filter @oremus/tv today` and open `http://localhost:5295/`. This opts into the responsive
+Expo Router screens with `EXPO_PUBLIC_UNIVERSAL=1`. Ordinary TV builds keep their remote navigation.
+On a phone, More opens Mass, Divine Office, Calendar and About. On larger screens those links sit
+alongside Rosary and Prayers. Select the painting to enlarge it. During the Jesse Tree days the
+reading pane links to the day's ornament, painting and story.
+
+Chant stays active between sections. Select a recording to loop it, or choose Silence. Guided
+prayer and the Angelus bells take turns with chant. The player uses `expo-audio` for lock-screen
+controls. The volume setting is stored locally on devices that support in-app volume control.
+
 The preview uses the same paintings, calendar, stories, Gospel and Collect as Today. The Aa control
 switches reading text between the original Alagard and Literata. It remembers the choice locally.
 Literata is bundled through @expo-google-fonts/literata under the [SIL Open Font License](https://github.com/google/fonts/blob/main/ofl/literata/OFL.txt).
@@ -117,5 +125,23 @@ lock-screen play, pause and seeking while the app is in the background.
 Daily Prayers opens the picture library. Try `/prayers?date=2026-12-17&id=angelus` and
 `/prayers?date=2026-04-06&id=angelus` to check the seasonal forms and the bells.
 
-Run `pnpm --filter @oremus/web exec playwright test --config playwright.today.config.ts` for the
-responsive preview tests. Native preview builds require the staged content and OremusAssets module.
+Mass starts at the propers. Try `/mass?date=2026-12-25&view=full&mass=1&lang=both` for the
+midnight Mass and `/office?date=2026-12-24&hour=vespers&lang=la` for first Vespers. The readers
+use the existing books. Missing Mass dates remain unlinked.
+
+### Local checks
+
+From the repository root, the following commands test the preview, build a standalone local copy
+under the public path and check its links, readings and audio in Chrome.
+
+```sh
+pnpm --filter @oremus/web exec playwright test --config playwright.today.config.ts
+OREMUS_BASE_PATH=/oremus/ pnpm --filter @oremus/tv export:preview
+pnpm --filter @oremus/web exec playwright test --config playwright.expo-static.config.ts
+```
+
+The web export uses the public content and audio checks and writes real files into
+`dist/preview-web`. Omit `OREMUS_BASE_PATH` for a site served from the root. This is a preview.
+The live website still provides the installable, offline web app. Native previews require the
+staged content and OremusAssets module. Test background audio on a phone and remote focus on TV
+before switching the release builds.

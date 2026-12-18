@@ -6,9 +6,8 @@ import { audioTrackUri, formatAudioTime, type RosaryVoice } from '../audio';
 import { usePlaybackError } from '../lib/use-playback-error';
 import { useChant } from './ChantContext';
 import { cn } from '../lib/utils';
-import { action as control } from './ReadingControls';
 import { PixelIcon } from './PixelIcon';
-import { Button } from './ui/button';
+import { Button, action as control } from './ui/button';
 import { Text } from './ui/text';
 
 export interface RosaryAudioHandle {

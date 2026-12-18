@@ -35,6 +35,9 @@ importers:
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
         version: 2.2.0(react-native-tvos@0.88.1-0)
+      '@react-native-community/slider':
+        specifier: 5.2.1
+        version: 5.2.1
       '@react-native-tvos/config-tv':
         specifier: ^0.1.7
         version: 0.1.7(expo@58.1.4)
@@ -2083,6 +2086,9 @@ packages:
     resolution: {integrity: sha512-gvRvjR5JAaUZF8tv2Kcq/Gbt3JHwbKFYfmb445rhOj6NUMx3qPLixmDx5pZAyb9at1bYvJ4/eTUipU5aki45xw==}
     peerDependencies:
       react-native: ^0.0.0-0 || >=0.65 <1.0
+
+  '@react-native-community/slider@5.2.1':
+    resolution: {integrity: sha512-HBDPRFRIN47hRtd5tdDWZp3kkVN1z98jGbK9wHOfUfVO+PbBDZzD7xjiiyBqNpg6Rom2QPFOpBZzsB2bHy4yAQ==}
 
   '@react-native-tvos/config-tv@0.1.7':
     resolution: {integrity: sha512-DOBHl/zlHRNHIZZFllb4a3DkTPZ36RXgzHdl/tT38z3mMB3+8HmKm5+4Id1u0pUq1RZTXkPEXqZHnPFa3mlqQg==}
@@ -8313,6 +8319,8 @@ snapshots:
     dependencies:
       merge-options: 3.0.4
       react-native: react-native-tvos@0.88.1-0(@babel/core@7.29.16)(@react-native/metro-config@0.88.1(@babel/core@7.29.16))(@types/react@19.3.3)(react-native-tvos@0.88.1-0)(react@19.3.1)
+
+  '@react-native-community/slider@5.2.1': {}
 
   '@react-native-tvos/config-tv@0.1.7(expo@58.1.4)':
     dependencies:

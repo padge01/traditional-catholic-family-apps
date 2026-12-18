@@ -3,11 +3,10 @@ import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { useEffect, useRef } from 'react';
 import { Pressable } from 'react-native';
 import { usePlaybackError } from '../lib/use-playback-error';
-import { action } from './ReadingControls';
 import { bundledAssetUri } from '../lib/bundled-assets';
 import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
-import { Button } from './ui/button';
+import { Button, action } from './ui/button';
 import { Text } from './ui/text';
 
 /**

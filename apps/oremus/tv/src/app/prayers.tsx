@@ -12,7 +12,8 @@ import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { PrayerSoundButton } from '../components/PrayerSoundButton';
 import { PrayerStanza, splitCredit } from '../components/PrayerStanza';
-import { action, ReadingChoices, ReadingControls } from '../components/ReadingControls';
+import { action, ReadingChoices } from '../components/ReadingControls';
+import { ReadingHeader } from '../components/ReadingHeader';
 import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
@@ -109,15 +110,7 @@ export default function Prayers() {
 		<PaperBackground>
 			<SafeAreaView className="flex-1">
 				<StatusBar style={dark ? 'light' : 'dark'} />
-				<View className="mx-auto w-full max-w-[1320px] flex-row items-center justify-between px-3 py-2">
-					<Pressable role="button" accessibilityLabel={active ? 'All Prayers' : 'Back to Today'} onPress={goBack}
-						className="min-h-11 flex-row items-center rounded border border-transparent focus:border-ring">
-						<PixelIcon name="left" className="bg-rubric" />
-						<Text className="font-heading text-[32px] leading-[46px] text-rubric">{active ? 'Prayers' : 'Today'}</Text>
-					</Pressable>
-					<ReadingControls />
-				</View>
-				<GoldRule />
+				<ReadingHeader date={date} prayer={!!active} onBack={goBack} />
 				{!data ? (
 					<View className="flex-1 items-center justify-center gap-4">
 						<Text className="text-[20px]">{isError ? 'These prayers could not be loaded.' : 'Oremus…'}</Text>

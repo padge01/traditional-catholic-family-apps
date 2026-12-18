@@ -1,19 +1,23 @@
+import { JESSE_TREE, jesseDayForDate } from '@oremus/content/jesse-tree';
 import { COLORS, mysteriesFor, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
 import { collectOf, gospelOf } from '@oremus/content/readings';
 import type { Picture } from '@oremus/content/schema';
+import * as Dialog from '@rn-primitives/dialog';
 import { useQuery } from '@tanstack/react-query';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
 import { MissalBlock } from '../components/MissalBlock';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
-import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
 import { action, ReadingChoices, ReadingControls } from '../components/ReadingControls';
+import { ReadingDialog } from '../components/ReadingDialog';
+import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
+import { TodaySections } from '../components/TodaySections';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { FIRST_ISO, LAST_ISO, dayMediaUri, formatLongDate, loadDay, loadMass, loadPicture, loadStory, shiftIso, todayIso, validIso } from '../content';
@@ -32,10 +36,22 @@ type Page = Awaited<ReturnType<typeof readDay>>;
 
 function Painting({ art, wide }: { art: Picture; wide: boolean }) {
 	const { width, height } = useWindowDimensions();
+	const uri = dayMediaUri(art.file);
 	return (
-		<View style={wide ? { flex: 0.95 } : { height: Math.min(height * 0.53, (width - 60) * art.h / art.w + 96) }}>
-			<Frame wrapCaption uri={dayMediaUri(art.file)} width={art.w} height={art.h} title={art.title} subtitle={art.by} />
-		</View>
+		<Dialog.Root style={wide ? { flex: 0.95 } : { height: Math.min(height * 0.53, (width - 60) * art.h / art.w + 96) }}>
+			<Dialog.Trigger accessibilityLabel="View painting" className="flex-1 rounded border-2 border-transparent focus:border-ring">
+				<Frame wrapCaption uri={uri} width={art.w} height={art.h} title={art.title} subtitle={art.by} />
+			</Dialog.Trigger>
+			<ReadingDialog full title={art.title} description={art.by}>
+				<Image source={{ uri }} resizeMode="contain" accessibilityLabel={art.title} className="m-2 flex-1" />
+				<ScrollView className="mx-auto max-h-[25%] w-full max-w-[840px] grow-0" contentContainerClassName="gap-2 px-4 pb-4">
+					<ReadingText>
+						{!!art.caption && <Text className="text-[18px] leading-7">{art.caption}</Text>}
+						{!!art.kept && <Text className="text-[16px] text-muted-foreground">{art.kept}</Text>}
+					</ReadingText>
+				</ScrollView>
+			</ReadingDialog>
+		</Dialog.Root>
 	);
 }
 
@@ -52,6 +68,7 @@ function DayArrow({ before, date, onChange }: { before?: boolean; date: string; 
 function Reading({ data, wide }: { data: Page; wide: boolean }) {
 	const [tab, setTab] = useState('Story');
 	const { art, story, gospel, collect, day } = data;
+	const jesse = jesseDayForDate(day.date);
 	const swatch = LITURGICAL_SWATCH[day.color];
 	const observances = [day.holyDay && 'US Holy Day of Obligation', day.fast && 'Fast', day.abstinence && 'Abstinence'].filter(Boolean);
 
@@ -69,6 +86,15 @@ function Reading({ data, wide }: { data: Page; wide: boolean }) {
 				{day.title ? <Text className="text-[18px] text-muted-foreground">{day.title}</Text> : null}
 			</View>
 			{!wide && art && <Painting art={art} wide={false} />}
+			{jesse !== null && (
+				<Link href={{ pathname: '/jesse-tree', params: { date: day.date } }} asChild>
+					<Pressable className={cn(action, 'self-start')}>
+						<PixelIcon name="tree" className="bg-rubric" />
+						<Text className="shrink text-[17px]"><Text className="text-rubric">Jesse Tree · Day {jesse} </Text>{JESSE_TREE[jesse - 1].title}</Text>
+						<PixelIcon name="right" scale={1} />
+					</Pressable>
+				</Link>
+			)}
 			<ReadingChoices label="Reading" options={['Story', 'Gospel'].map(value => ({ value, label: value }))} value={tab} onChange={setTab} />
 			<ReadingText>
 				{tab === 'Story' ? (
@@ -90,6 +116,14 @@ function Reading({ data, wide }: { data: Page; wide: boolean }) {
 							<Text className="text-[17px] text-rubric">The Collect of the day</Text>
 							<MissalBlock lines={collect} />
 						</>}
+						{gospel && (
+							<Link href={{ pathname: '/mass', params: { date: day.date } }} asChild>
+								<Pressable className={cn(action, 'self-start')}>
+									<Text className="text-[17px]">Read the Mass propers</Text>
+									<PixelIcon name="right" scale={1} />
+								</Pressable>
+							</Link>
+						)}
 					</>
 				)}
 			</ReadingText>
@@ -148,21 +182,7 @@ export default function Today() {
 					</View>
 				)}
 				<GoldRule />
-				<View className="mx-auto w-full max-w-[680px] flex-row justify-center gap-2 px-3 py-2">
-					<Link href={{ pathname: '/rosary', params: { date } }} asChild>
-						<Pressable accessibilityLabel="Rosary" className={cn(action, 'flex-1')}>
-							<PixelIcon name="beads" className="bg-rubric" />
-							<Text className="text-[19px]">Rosary</Text>
-							{width >= 540 && <Text className="text-[16px] text-muted-foreground">{data && mysteriesFor(date, data.day.season).name}</Text>}
-						</Pressable>
-					</Link>
-					<Link href={{ pathname: '/prayers', params: { date } }} asChild>
-						<Pressable accessibilityLabel="Daily Prayers" className={cn(action, width >= 540 ? 'px-8' : 'flex-1')}>
-							<PixelIcon name="cross" className="bg-rubric" />
-							<Text className="text-[19px]">Prayers</Text>
-						</Pressable>
-					</Link>
-				</View>
+				<TodaySections date={date} mysteries={data && mysteriesFor(date, data.day.season).name} />
 			</SafeAreaView>
 		</PaperBackground>
 	);

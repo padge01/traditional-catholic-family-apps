@@ -1,0 +1,31 @@
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
+import { PixelIcon } from './PixelIcon';
+import { ReadingControls } from './ReadingControls';
+import { GoldRule } from './ui/separator';
+import { Text } from './ui/text';
+
+export function ReadingHeader({ date, onBack, prayer = false }: {
+	date: string | null;
+	onBack?: () => void;
+	prayer?: boolean;
+}) {
+	function back() {
+		if (onBack) onBack();
+		else if (router.canGoBack()) router.back();
+		else router.replace({ pathname: '/', params: date ? { date } : {} });
+	}
+	return (
+		<>
+			<View className="mx-auto w-full max-w-[1320px] flex-row items-center justify-between px-3 py-2">
+				<Pressable role="button" accessibilityLabel={prayer ? 'All Prayers' : 'Back to Today'} onPress={back}
+					className="min-h-11 flex-row items-center rounded border border-transparent focus:border-ring">
+					<PixelIcon name="left" className="bg-rubric" />
+					<Text className="font-heading text-[32px] leading-[46px] text-rubric">{prayer ? 'Prayers' : 'Today'}</Text>
+				</Pressable>
+				<ReadingControls />
+			</View>
+			<GoldRule />
+		</>
+	);
+}

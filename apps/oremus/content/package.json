@@ -12,6 +12,7 @@
     "./check-chant": "./src/check-chant.mjs",
     "./liturgy": "./src/liturgy.ts",
     "./readings": "./src/readings.ts",
+    "./sources": "./src/sources.ts",
     "./stories": "./src/stories.ts",
     "./rosary": "./src/rosary/index.ts",
     "./jesse-tree": "./src/jesse-tree.ts",

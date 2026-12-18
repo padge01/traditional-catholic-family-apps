@@ -16,7 +16,7 @@ export const saveAudio = async (_signal: AbortSignal, _progress: (done: number, 
 
 /** Returns a URI for an image, initial, or optional audio track inside Oremus's asset tree. */
 export function bundledAssetUri(relPath: string): string {
-	return `/${normalizePath(relPath)}`;
+	return `${process.env.EXPO_BASE_URL ?? ''}/${normalizePath(relPath)}`;
 }
 
 /** Reads a JSON file from Oremus's asset tree, returning `null` when absent. */

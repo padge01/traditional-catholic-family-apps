@@ -25,6 +25,9 @@ export const buttonVariants = cva('flex-row items-center justify-center gap-2 ro
 	}
 });
 
+export const action = cn(buttonVariants({ variant: 'outline', size: 'sm' }),
+	'min-h-11 min-w-11 px-2.5 focus:border-ring focus:bg-focus-bg active:bg-secondary');
+
 export const buttonTextVariants = cva('font-sans', {
 	variants: {
 		variant: {

@@ -1,3 +1,5 @@
+import { IRISH_SOURCES } from '@oremus/content/sources';
+
 export function meta() {
 	return [{ title: 'About · Oremus' }];
 }
@@ -5,19 +7,6 @@ export function meta() {
 const BY_SA_3 = 'https://creativecommons.org/licenses/by-sa/3.0/';
 const COPYLEFT = 'https://www.verbumgloriae.es/licencia-copyleft/';
 const licence = (file: string) => `${import.meta.env.BASE_URL}licenses/${file}`;
-
-const IRISH_SOURCES = [
-	'Na Paidreacha Coitianta (Irish bishops, 1955)',
-	'Muire (Irish bishops, 2024)',
-	'The Order of Mass in Irish (Missal, 2017)',
-	'Fr Peadar Ua Laoghaire’s catechism (1920)',
-	'Prayers after Low Mass (Irish bishops, 1957)',
-	'An Choróin Mhuire Naofa (1979)',
-	'Urnaí na hOíche, an tAthair Colmcille (1974)',
-	'Let us pray (Veritas, 2004)',
-	'Paidreacha as Gaeilge (Diocese of Raphoe)',
-	'Cumann na Sagart'
-];
 
 export default function About() {
 	return (

@@ -1,20 +1,22 @@
 import * as Toggle from '@rn-primitives/toggle-group';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { cn } from '../lib/utils';
 import { PixelIcon } from './PixelIcon';
 import { useReadingPreferences } from './ReadingPreferences';
-import { buttonVariants } from './ui/button';
+import { ChantLibrary } from './ChantLibrary';
+import { action } from './ui/button';
 import { Text } from './ui/text';
 
-export const action = cn(buttonVariants({ variant: 'outline', size: 'sm' }),
-	'min-h-11 min-w-11 px-2.5 focus:border-ring focus:bg-focus-bg active:bg-secondary');
+export { action } from './ui/button';
 
 export function ReadingControls() {
+	const { width } = useWindowDimensions();
 	const { dark, toggleTheme, literata, toggleFont } = useReadingPreferences();
 	return (
 		<View className="flex-row items-center gap-2">
-			<Pressable role="button" className={cn(action, 'min-w-28')} accessibilityLabel="Literata reading font" aria-pressed={literata} onPress={toggleFont}>
-				<Text className="text-[17px]">Aa · {literata ? 'Literata' : 'Original'}</Text>
+			<ChantLibrary />
+			<Pressable role="button" className={cn(action, width >= 390 && 'min-w-28', literata && 'bg-secondary')} accessibilityLabel="Literata reading font" aria-pressed={literata} onPress={toggleFont}>
+				<Text className={cn('text-[17px]', width < 390 && literata && 'font-reading')}>Aa{width >= 390 && (literata ? ' · Literata' : ' · Original')}</Text>
 			</Pressable>
 			<Pressable role="button" className={action} accessibilityLabel={dark ? 'Day' : 'Evening'} onPress={toggleTheme}>
 				<PixelIcon name={dark ? 'sun' : 'moon'} />

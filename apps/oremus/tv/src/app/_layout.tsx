@@ -27,7 +27,7 @@ export default function Layout() {
 	return (
 		<QueryClientProvider client={client}>
 			<ReadingPreferences>
-				<ChantProvider>
+				<ChantProvider responsive>
 					<Slot />
 					<PortalHost />
 				</ChantProvider>
