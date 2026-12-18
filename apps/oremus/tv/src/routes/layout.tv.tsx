@@ -18,7 +18,7 @@ import { initializeDelivery } from '../lib/bundled-assets';
 import { configureTVRemote, emitRemoteAction, type RemoteAction } from '../lib/remote';
 import { cn } from '../lib/utils';
 import { openDate, watchLocalDay } from '../local-day';
-import { FONTS, type Mode } from '../theme';
+import { FONTS, PREVIEW_FRAME, type Mode } from '../theme';
 import { TVStateContext, previewParams, routeOfPath, type TVState } from '../tv/state';
 
 configureTVRemote();
@@ -63,7 +63,7 @@ export default function TVLayout() {
 		}
 		if (typeof document === 'undefined') return;
 		document.documentElement.style.setProperty('-webkit-font-smoothing', 'none');
-		document.body.style.backgroundColor = '#0e0911';
+		document.body.style.backgroundColor = PREVIEW_FRAME.page;
 		document.documentElement.classList.toggle('dark', mode === 'dark');
 	}, [mode]);
 
@@ -156,17 +156,17 @@ export default function TVLayout() {
 		<Pressable
 			key={label}
 			onPress={() => emitRemoteAction(action)}
-			className="rounded-[4px] border border-[#3a2b42] bg-[#1c1220] px-2.5 py-1"
+			className="rounded-[4px] border border-preview-edge bg-preview-key px-2.5 py-1"
 		>
-			<Text className="text-[14px] text-[#eadfc8]">{label}</Text>
+			<Text className="text-[14px] text-preview-ink">{label}</Text>
 		</Pressable>
 	);
 
 	return (
-		<View className="flex-1 items-center justify-center gap-2.5 bg-[#0e0911] p-2.5">
+		<View className="flex-1 items-center justify-center gap-2.5 bg-preview-page p-2.5">
 			<View
 				style={{ width: scaledW, height: scaledH }}
-				className="overflow-hidden rounded-[4px] border border-[#3a2b42] bg-background"
+				className="overflow-hidden rounded-[4px] border border-preview-edge bg-background"
 			>
 				<View
 					ref={(node) => setStageEl(node as unknown as HTMLElement | null)}
@@ -187,7 +187,7 @@ export default function TVLayout() {
 			</View>
 
 			<View className="flex-row flex-wrap items-center justify-center gap-1.5">
-				<Text className="mr-1.5 text-[14px] text-[#b9a88c]">
+				<Text className="mr-1.5 text-[14px] text-preview-muted">
 					Oremus TV · 16:9 Preview (Arrows · Enter = OK · Esc = Back)
 				</Text>
 				{remoteBtn('←', 'left')}

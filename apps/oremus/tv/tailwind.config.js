@@ -42,7 +42,9 @@ module.exports = {
 				'focus-bg': 'var(--focus-bg)',
 				rubric: 'var(--rubric)',
 				gold: 'var(--gold)',
-				overlay: 'var(--overlay)'
+				overlay: 'var(--overlay)',
+				// The browser preview's frame around the TV stage (src/theme.ts PREVIEW_FRAME).
+				preview: { page: '#0e0911', key: '#1c1220', edge: '#3a2b42', ink: '#eadfc8', muted: '#b9a88c' }
 			}
 		}
 	},

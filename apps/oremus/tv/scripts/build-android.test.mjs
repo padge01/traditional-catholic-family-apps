@@ -30,7 +30,7 @@ it('requires an explicit target and never falls back to an unsigned build', () =
 it('builds the home APK for one architecture, streaming from the home server and never from the published copy', () => {
 	const home = { OREMUS_HOME_MEDIA_URL: 'http://oremus.example:8075' };
 	const plan = buildPlan(['home'], home);
-	expect(plan).toMatchObject({ target: 'home', unsigned: false, architectures: 'armeabi-v7a', stage: '--home', base: home.OREMUS_HOME_MEDIA_URL, cleartext: true,
+	expect(plan).toMatchObject({ target: 'home', unsigned: false, architectures: 'armeabi-v7a,arm64-v8a', stage: '--home', base: home.OREMUS_HOME_MEDIA_URL, cleartext: true,
 		task: ':app:assembleRelease' });
 	expect(plan.output).toContain('/home/oremus-home.apk');
 	expect(buildPlan(['home', '--abi=arm64-v8a'], home).output).toContain('/home/oremus-home-arm64-v8a.apk');
@@ -42,7 +42,8 @@ it('builds the home APK for one architecture, streaming from the home server and
 	for (const args of [['home', '--abi=x86'], ['home', '--abi=arm64-v8a', '--abi=arm64-v8a'], ['play', '--abi=arm64-v8a', '--unsigned']]) {
 		expect(() => buildPlan(args, home)).toThrow('Usage');
 	}
-	expect(buildPlan(['fire', '--unsigned'], {}).architectures).toBe('armeabi-v7a');
+	expect(buildPlan(['fire', '--unsigned'], {}).architectures).toBe('armeabi-v7a,arm64-v8a');
+	expect(buildPlan(['fire', '--unsigned'], {}).output).toContain('/unsigned/oremus-fire-unsigned.apk');
 	expect(buildPlan(['fire', '--unsigned', '--abi=arm64-v8a'], {}).output).toContain('/unsigned/oremus-fire-arm64-v8a-unsigned.apk');
 	expect(buildPlan(['play', '--unsigned'], {}).architectures).toBe('armeabi-v7a,arm64-v8a,x86,x86_64');
 });

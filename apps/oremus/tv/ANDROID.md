@@ -48,10 +48,11 @@ No separate prebuild is needed. Run the commands **one at a time**: they share `
 generated `android` project. Do not hand-edit that project or distribute raw Gradle outputs.
 
 - Play uses `:app:bundleRelease` with ARM and x86, 32- and 64-bit. It requires Android TV Leanback.
-- Fire OS uses `:app:assembleRelease` with 32-bit ARM (`armeabi-v7a`), which every Fire TV runs; `--abi=arm64-v8a`
-  builds a 64-bit copy for testing. It requires `amazon.hardware.fire_tv` instead of Leanback. Select compatible
+- Fire OS uses `:app:assembleRelease` with 32- and 64-bit ARM, so the one APK installs on every Fire TV and on
+  64-bit-only Android TV boxes; `--abi=armeabi-v7a` or `--abi=arm64-v8a` builds a single-architecture copy.
+  It requires `amazon.hardware.fire_tv` instead of Leanback. Select compatible
   Fire TV devices only in the store. This is not a Vega OS package.
-- Home (`pnpm build:home`, see the [home build](README.md#home-build)) uses `:app:assembleRelease` for one ABI,
+- Home (`pnpm build:home`, see the [home build](README.md#home-build)) uses `:app:assembleRelease` with the same two ABIs,
   requires Leanback like Play, and allows plain HTTP to the home server's host only.
 - Both retain `MAIN` with `LAUNCHER` and `LEANBACK_LAUNCHER`, a TV banner and icon, and optional touch
   input. The runner checks the merged release manifest, native libraries, JS bundle, staged asset names

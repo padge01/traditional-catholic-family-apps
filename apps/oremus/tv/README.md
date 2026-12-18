@@ -77,9 +77,8 @@ OREMUS_HOME_MEDIA_URL=http://oremus.example:8075 pnpm build:home
 `$OREMUS_MEDIA/audio` (default `~/.cache/family-tv-media/oremus/audio`): the chants named in `CHANT_TRACKS` and the
 voices in its `rosary.json` whose three files and `cues/<id>.json` are present. It records each file's size and SHA-256,
 so the folder the server mounts at `/media/audio` must hold the same files. Change either, and rebuild. Plain HTTP is
-allowed to that one host only. The result, `dist/android/home/oremus-home.apk`, is 32-bit ARM and signed with the
-generated project's Android debug key: for sideloading on the family's own TV, never for a store. Add
-`--abi=arm64-v8a` (`node scripts/build-android.mjs home --abi=arm64-v8a`) for an emulator or a 64-bit-only device. A
+allowed to that one host only. The result, `dist/android/home/oremus-home.apk`, carries 32- and 64-bit ARM and is signed with the
+generated project's Android debug key: for sideloading on the family's own TV, never for a store. A
 home build never checks for content updates. Get permission before installing it.
 
 ## Public build checklist

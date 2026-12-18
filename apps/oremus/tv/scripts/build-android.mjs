@@ -12,6 +12,7 @@ const android = join(root, 'android');
 const java = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin') : '';
 const signingVariables = ['OREMUS_ANDROID_KEYSTORE', 'OREMUS_ANDROID_STORE_PASSWORD', 'OREMUS_ANDROID_KEY_ALIAS', 'OREMUS_ANDROID_KEY_PASSWORD'];
 
+const SIDELOAD_ABIS = 'armeabi-v7a,arm64-v8a';
 const usage = 'Usage: node scripts/build-android.mjs <play|fire|home> [--unsigned] [--abi=arm64-v8a]';
 
 export function buildPlan(args, env) {
@@ -32,9 +33,10 @@ export function buildPlan(args, env) {
 		throw new Error('Refusing to sign with a placeholder content host.');
 	}
 	const fire = target === 'fire';
-	// Play delivers each device its own libraries; a sideloaded Fire build carries 32-bit ARM, which every Fire TV runs.
-	const architectures = fire ? abi ?? 'armeabi-v7a' : 'armeabi-v7a,arm64-v8a,x86,x86_64';
-	const file = `oremus-${target}${abi && abi !== 'armeabi-v7a' ? `-${abi}` : ''}${unsigned ? '-unsigned' : ''}.${fire ? 'apk' : 'aab'}`;
+	// Play delivers each device its own libraries. A sideloaded APK carries 32- and 64-bit ARM, so it installs on every
+	// Fire TV and on 64-bit-only Android TV boxes; Android picks the one the device runs.
+	const architectures = fire ? abi ?? SIDELOAD_ABIS : 'armeabi-v7a,arm64-v8a,x86,x86_64';
+	const file = `oremus-${target}${abi ? `-${abi}` : ''}${unsigned ? '-unsigned' : ''}.${fire ? 'apk' : 'aab'}`;
 	return {
 		target, unsigned, architectures, stage: '--public',
 		task: fire ? ':app:assembleRelease' : ':app:bundleRelease',
@@ -47,12 +49,12 @@ export function buildPlan(args, env) {
  * The family's own build, for sideloading onto its TV: texts, pictures and bells inside, every other recording from the
  * home server. Signed with the generated project's Android debug key, which is never used for a store build.
  */
-function homePlan(env, unsigned, abi = 'armeabi-v7a') {
+function homePlan(env, unsigned, abi) {
 	if (env.OREMUS_CONTENT_URL) throw new Error('A home build streams from OREMUS_HOME_MEDIA_URL; unset OREMUS_CONTENT_URL.');
 	const base = validateHomeOrigin(env.OREMUS_HOME_MEDIA_URL);
-	const file = `oremus-home${abi === 'armeabi-v7a' ? '' : `-${abi}`}${unsigned ? '-unsigned' : ''}.apk`;
+	const file = `oremus-home${abi ? `-${abi}` : ''}${unsigned ? '-unsigned' : ''}.apk`;
 	return {
-		target: 'home', unsigned, architectures: abi, stage: '--home', base,
+		target: 'home', unsigned, architectures: abi ?? SIDELOAD_ABIS, stage: '--home', base,
 		cleartext: new URL(base).protocol === 'http:',
 		task: ':app:assembleRelease',
 		archive: join(android, 'app/build/outputs/apk/release/app-release-unsigned.apk'),

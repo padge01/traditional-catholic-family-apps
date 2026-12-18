@@ -12,6 +12,15 @@ export const LITURGICAL_SWATCH: Record<Day['color'], { bg: string; ink: string; 
 	niger: { bg: '#1f1a1a', ink: '#efe6d6', bordered: true }
 };
 
+/** The browser preview's frame around the TV stage: always dark, whatever pages are open on the TV. */
+export const PREVIEW_FRAME = {
+	page: '#0e0911',
+	key: '#1c1220',
+	edge: '#3a2b42',
+	ink: '#eadfc8',
+	muted: '#b9a88c'
+} as const;
+
 export const FONTS = {
 	heading: 'Jacquard',
 	sans: 'Alagard'
