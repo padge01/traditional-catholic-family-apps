@@ -33,8 +33,8 @@ export default function Layout() {
 		void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
 		initializeDelivery().catch(() => undefined).finally(() => setReady(true));
 	}, []);
-	if (error) throw error;
-	if (!loaded || !ready) return null;
+	// A font that fails to load leaves the system's in its place, never an empty page.
+	if (!(loaded || error) || !ready) return null;
 	return (
 		<QueryClientProvider client={client}>
 			<ReadingPreferences>

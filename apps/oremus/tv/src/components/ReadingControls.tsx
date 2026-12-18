@@ -11,12 +11,14 @@ export { action } from './ui/button';
 
 export function ReadingControls() {
 	const { width } = useWindowDimensions();
+	// Below this width the font's name would crowd the page's title beside the ribbon.
+	const named = width >= 420;
 	const { dark, toggleTheme, literata, toggleFont } = useReadingPreferences();
 	return (
 		<View className="flex-row items-center gap-2">
 			<ChantLibrary />
-			<Pressable role="button" className={cn(action, width >= 390 && 'min-w-28', literata && 'bg-secondary')} accessibilityLabel="Literata reading font" aria-pressed={literata} onPress={toggleFont}>
-				<Text className={cn('text-[17px]', width < 390 && literata && 'font-reading')}>Aa{width >= 390 && (literata ? ' · Literata' : ' · Original')}</Text>
+			<Pressable role="button" className={cn(action, named && 'min-w-28', literata && 'bg-secondary')} accessibilityLabel="Literata reading font" aria-pressed={literata} onPress={toggleFont}>
+				<Text className={cn('text-[17px]', !named && literata && 'font-reading')}>Aa{named && (literata ? ' · Literata' : ' · Original')}</Text>
 			</Pressable>
 			<Pressable role="button" className={action} accessibilityLabel={dark ? 'Day' : 'Evening'} onPress={toggleTheme}>
 				<PixelIcon name={dark ? 'sun' : 'moon'} />

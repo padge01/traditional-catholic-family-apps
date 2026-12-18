@@ -16,17 +16,23 @@ for (const width of [320, 390, 1024, 1440]) {
 		test.slow();
 		const errors = watchErrors(page);
 		await page.setViewportSize({ width, height: 844 });
-		// A long name, and a short one.
+		// The longest name, an ordinary weekday, and a short one.
 		for (const [date, feast, colour, season] of [
-			['2026-07-28', 'Sts. Nazarius and Celsus', 'Red', 'Third class · '], ['2026-12-11', 'St. Damasus', 'White', 'Third class · Friday after the Second Sunday of Advent']
+			['2026-07-28', 'Sts. Nazarius and Celsus', 'Red', 'Third class · '], ['2026-12-10', 'Thursday after the Second Sunday of Advent', 'Violet', 'Third class · Advent'],
+			['2026-12-11', 'St. Damasus', 'White', 'Third class · Friday after the Second Sunday of Advent']
 		] as const) {
 			for (const section of SECTIONS) {
 				await page.goto(`/${section}?date=${date}`);
 				const line = page.getByRole('group', { name: 'The day' });
-				await expect(line.getByText(colour, { exact: true })).toBeVisible({ timeout: 25000 });
+				await expect(page.getByRole('img', { name: `${colour}: liturgical colour of the day` })).toBeInViewport({ timeout: 25000 });
+				// A phone's ribbon is too small for the colour's name, so the line writes it; a computer's has it woven in.
+				if (width < 950) await expect(line).toContainText(`${colour} · `);
+				else await expect(page.getByRole('img', { name: `${colour}: liturgical colour` })).toHaveText(colour);
 				await expect(line).toContainText(section === 'mass' ? season : feast);
 				await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-				expect((await line.boundingBox())!.height).toBe(36);
+				expect((await line.boundingBox())!.height).toBe(width < 950 ? 44 : 36);
+				// Every word of an ordinary day's name shows.
+				if (date === '2026-12-10') expect(await line.locator('[dir=auto]').last().evaluate(el => el.scrollHeight - el.clientHeight), section).toBeLessThanOrEqual(1);
 				// Nothing runs past the page's side.
 				expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll('#main, #main *')].filter(el => el.checkVisibility()).map(el => el.getBoundingClientRect().right)) - innerWidth), section).toBeLessThanOrEqual(1);
 			}

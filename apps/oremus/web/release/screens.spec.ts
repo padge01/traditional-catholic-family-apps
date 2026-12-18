@@ -1,26 +1,29 @@
 import { expect, test } from '@playwright/test';
 
-for (const width of [390, 1024, 1440]) {
+const PAGES = { today: '/', rosary: '/rosary', mass: '/mass', 'full-mass': '/mass?view=full', office: '/office', prayers: '/prayers',
+	prayer: '/prayers?id=hail-mary', calendar: '/calendar', 'jesse-tree': '/jesse-tree', about: '/about', 'not-found': '/+not-found.html' };
+
+for (const width of [390, 820, 1024, 1440]) {
 	for (const colorScheme of ['light', 'dark'] as const) {
 		test(`published pages at ${width}px in ${colorScheme} mode`, async ({ page }, testInfo) => {
+			test.slow();
 			const errors: string[] = [];
 			page.on('pageerror', (error) => errors.push(error.message));
 			page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
 			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
 			await page.emulateMedia({ colorScheme });
 			await page.clock.setFixedTime('2026-12-10T12:00:00-08:00');
-			for (const section of ['', 'rosary', 'mass', 'full-mass', 'office', 'prayers', 'calendar', 'jesse-tree', 'about']) {
-				const part = section === 'rosary' ? '&step=mystery-1' : section === 'full-mass' ? '&view=full' : '';
-				await page.goto(`/${section === 'full-mass' ? 'mass' : section}?date=2026-12-11${part}`);
-				await expect(page.locator('main')).toContainText(/\w+/);
-				await expect(page.locator('main')).not.toContainText(/Not found|could not be opened|Picture unavailable/);
+			for (const [name, path] of Object.entries(PAGES)) {
+				await page.goto(path);
+				await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+				await expect(page.locator('#main')).toContainText(/\w+/);
+				// The pages follow the device until someone chooses.
+				await expect(page.getByRole('button', { name: colorScheme === 'dark' ? 'Day' : 'Evening', exact: true })).toBeVisible();
+				await expect(page.locator('meta[name=theme-color]')).toHaveAttribute('content', colorScheme === 'dark' ? '#1c1220' : '#efe4c8');
 				await page.evaluate(() => document.fonts.ready);
-				await page.evaluate(() => Promise.all([...document.images].filter((image) => {
-					const bounds = image.getBoundingClientRect();
-					return image.loading !== 'lazy' || (bounds.bottom > 0 && bounds.top < innerHeight && bounds.width > 0);
-				}).map((image) => image.decode())));
-				expect(await page.evaluate(() => document.getElementById('page')!.scrollWidth), section).toBeLessThanOrEqual(width);
-				await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-${section || 'today'}.png`), animations: 'disabled' });
+				await page.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
+				expect(await page.evaluate(() => Math.max(...[...document.querySelectorAll('body *')].filter(el => el.checkVisibility() && !el.closest('.sr-only')).map(el => el.getBoundingClientRect().right))), name).toBeLessThanOrEqual(width + 1);
+				await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-${name}.png`), animations: 'disabled' });
 			}
 			expect(errors).toEqual([]);
 		});

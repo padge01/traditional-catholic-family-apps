@@ -1,5 +1,5 @@
 import { JESSE_TREE, jesseDayForDate } from '@oremus/content/jesse-tree';
-import { mysteriesFor, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
+import { COLORS, mysteriesFor, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
 import type { Picture } from '@oremus/content/schema';
 import * as Dialog from '@rn-primitives/dialog';
 import { useQuery } from '@tanstack/react-query';
@@ -9,7 +9,7 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DateBar } from '../components/DateBar';
-import { ColourName } from '../components/DayLine';
+import { DayRibbon, headerRow } from '../components/DayLine';
 import { DropCapText } from '../components/DropCapText';
 import { Frame } from '../components/Frame';
 import { MissalBlock } from '../components/MissalBlock';
@@ -64,10 +64,8 @@ function Reading({ data, wide }: { data: Page; wide: boolean }) {
 				<Text role="heading" aria-level={1} className={cn('font-heading', wide ? 'text-[44px] leading-[47px]' : 'text-[35px] leading-[38px]')}>
 					{feastName(day)}
 				</Text>
-				<View className="flex-row flex-wrap items-center gap-2">
-					<ColourName color={day.color} />
-					<Text className="text-[17px] text-rubric">{[RANKS[day.rank], ...observances].join(' · ')}</Text>
-				</View>
+				{/* The phone's ribbon is too small for its colour's name. */}
+				<Text className="text-[17px] text-rubric">{[...(wide ? [] : [COLORS[day.color]]), RANKS[day.rank], ...observances].join(' · ')}</Text>
 				{day.title ? <Text className="text-[18px] text-muted-foreground">{day.title}</Text> : null}
 			</View>
 			{!wide && art && <Painting art={art} wide={false} />}
@@ -135,7 +133,8 @@ export default function Today() {
 		<PaperBackground>
 			<SafeAreaView className="flex-1">
 				<StatusBar style={dark ? 'light' : 'dark'} />
-				<View className={cn('mx-auto w-full max-w-[1320px] gap-2 py-2', wide ? 'flex-row items-center justify-between px-8' : 'px-3')}>
+				<View className={cn(headerRow(wide), 'gap-2', wide && 'flex-row items-center justify-between')}>
+					<DayRibbon date={date} />
 					<View className={cn('flex-row items-center justify-between', wide && 'flex-1')}>
 						<Text className="font-heading text-[38px] leading-[46px] text-rubric">Oremus</Text>
 						<ReadingControls />

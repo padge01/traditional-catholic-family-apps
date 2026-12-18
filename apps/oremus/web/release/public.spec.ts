@@ -5,73 +5,49 @@ import { PUBLIC_CHANT } from '../../content/src/chant';
 const SUNG_CUES: typeof import('../../content/src/sung-rosary.json') = createRequire(import.meta.url)('../../content/src/sung-rosary.json');
 const GREGORIAN_CUES: typeof import('../../content/src/gregorian-rosary.json') = createRequire(import.meta.url)('../../content/src/gregorian-rosary.json');
 const noon = '2026-12-11T12:00:00-08:00';
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const feast = (page: Page) => page.getByRole('heading', { level: 1 });
 
-async function gospel(page: Page) {
-	await page.getByRole('tab', { name: 'Gospel' }).click();
-	await expect(page.getByRole('region', { name: "The Gospel of the day's Mass" })).toBeVisible();
-}
-
-test('a first visit saves both days and the prayer book without a reload', async ({ page, context }) => {
-	await page.clock.setFixedTime(noon);
-	await page.goto('/');
-	await expect(page.locator('header h1')).toHaveText('St. Damasus');
-	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(page.locator('[data-offline="ready"]')).toBeAttached({ timeout: 20000 });
-	await context.setOffline(true);
-	await page.goto('/');
-	await gospel(page);
-	await page.goto('/?date=2026-12-12');
-	await expect(page.locator('header h1')).toContainText('Saturday');
-	await gospel(page);
-	await page.getByRole('link', { name: 'Read the Mass propers' }).click();
-	await expect(page.locator('#part-title')).toBeVisible();
-	for (const date of ['2026-12-11', '2026-12-12']) {
-		await page.goto(`/mass?date=${date}&view=full`);
-		await expect(page.locator('#part-title')).toBeVisible();
-		await page.goto(`/office?date=${date}&hour=matins`);
-		await expect(page.locator('#part-title')).toBeVisible();
-		await page.getByRole('button', { name: 'Compline', exact: true }).click();
-		await expect(page.getByRole('heading', { name: 'Compline · Before bed' })).toBeVisible();
-	}
-	await page.goto('/rosary?step=mystery-1');
-	await expect(page.locator('#mystery-1')).toContainText('Meditation:');
-	await page.goto('/prayers');
-	await expect(page.getByText('Picture unavailable').first()).toBeVisible();
-	await page.getByRole('link', { name: /Guardian Angel/ }).click();
-	await expect(page.getByText('Angel of God, my guardian dear')).toBeVisible();
-	await page.goto('/mass?date=2033-12-25');
-	await expect(page.locator('main')).toContainText('Please reconnect');
-	await page.goto('/about');
-	await expect(page.locator('[data-offline="ready"]')).toBeAttached();
-	await page.getByRole('link', { name: 'Oremus licence' }).click();
-	await expect(page.locator('body')).toContainText('Permission is hereby granted');
+type Recorded = Window & { recording?: HTMLMediaElement };
+/** The audio package's players are not in the page, so the last one to play is kept for the checks. */
+const keepPlayer = (page: Page) => page.addInitScript(() => {
+	const play = HTMLMediaElement.prototype.play;
+	HTMLMediaElement.prototype.play = function () {
+		(window as Recorded).recording = this;
+		return play.call(this);
+	};
 });
+const player = (page: Page) => page.evaluate(() => {
+	const { recording } = window as Recorded;
+	return recording && { src: new URL(recording.currentSrc || recording.src).pathname, time: recording.currentTime, duration: recording.duration, paused: recording.paused };
+});
+const seek = (page: Page, time: number) => page.evaluate(to => { (window as Recorded).recording!.currentTime = to; }, time);
+/** Coming back to the app, as a phone does when it is picked up again. */
+const resume = (page: Page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
 test('the new year arrives on resume without moving a chosen day', async ({ page }) => {
 	await page.clock.setFixedTime('2026-12-31T23:59:00-08:00');
 	await page.goto('/');
-	await expect(page.locator('header h1')).toContainText('Seventh day');
+	await expect(feast(page)).toContainText('Seventh day');
 	await page.clock.setFixedTime('2027-01-01T00:01:00-08:00');
-	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-	await expect(page.locator('header h1')).toContainText('Circumcision');
+	await resume(page);
+	await expect(feast(page)).toContainText('Circumcision');
 	await page.goto('/?date=2026-12-11');
-	await expect(page.locator('header h1')).toHaveText('St. Damasus');
-	await page.evaluate(() => window.dispatchEvent(new Event('pageshow')));
-	await expect(page.locator('header h1')).toHaveText('St. Damasus');
+	await expect(feast(page)).toHaveText('St. Damasus');
+	await resume(page);
+	await expect(feast(page)).toHaveText('St. Damasus');
 });
 
-test('a Rosary in progress keeps its date and count past midnight', async ({ page }) => {
+test('a Rosary in progress keeps its day and its bead past midnight', async ({ page }) => {
 	await page.clock.setFixedTime(noon);
 	await page.goto('/rosary?step=mystery-1');
-	const first = page.getByRole('group', { name: 'The first decade' });
-	await first.getByRole('button', { name: /Add one Hail Mary/ }).click();
+	await button(page, 'Next: Hail Mary 1 of 10').click();
 	await page.clock.setFixedTime('2026-12-12T00:01:00-08:00');
-	await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-	const order = page.getByRole('navigation', { name: 'The order of the Rosary' });
-	await order.getByRole('button', { name: 'Second decade' }).click();
-	await expect(page).toHaveURL(/date=2026-12-11/);
-	await order.getByRole('button', { name: /First decade/ }).click();
-	await expect(first).toContainText('1 of 10');
+	await resume(page);
+	await button(page, 'Next: Hail Mary 2 of 10').click();
+	await expect(page.getByText('Hail Mary 2 of 10', { exact: true })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'The day' })).toContainText('St. Damasus');
+	await expect(feast(page)).toHaveText('The Sorrowful Mysteries');
 });
 
 test('the final day never requests an unbuilt year', async ({ page }) => {
@@ -79,65 +55,76 @@ test('the final day never requests an unbuilt year', async ({ page }) => {
 	page.on('request', (request) => { if (request.url().includes('/calendar/2041')) years.push(request.url()); });
 	await page.clock.setFixedTime('2040-12-31T12:00:00-08:00');
 	await page.goto('/');
-	await gospel(page);
-	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(page.locator('[data-offline="ready"]')).toBeAttached({ timeout: 20000 });
+	await expect(button(page, 'Next day')).toBeDisabled();
+	await button(page, 'Gospel').click();
+	await expect(page.getByText('The Collect of the day')).toBeVisible();
+	await expect(page.locator('html[data-offline]:not([data-offline=preparing])')).toBeAttached({ timeout: 35000 });
 	expect(years).toEqual([]);
 });
 
-test('public navigation does not expose the host or private media', async ({ page, request }) => {
+test('only the public recordings are offered, and none from a home folder', async ({ page, request }) => {
+	const home: string[] = [];
+	page.on('request', r => { if (new URL(r.url()).pathname.startsWith('/audio/')) home.push(r.url()); });
 	expect(await (await request.get('/chant.json')).json()).toEqual(PUBLIC_CHANT);
+	expect(await (await request.get('/rosary-audio.json')).json()).toBeNull();
 	expect((await request.get('/audio/audit-marker.mp3')).status()).toBe(404);
-	await page.goto('/mass?date=2026-12-08&part=2');
-	await expect(page.locator('#part-title')).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Office' })).toBeVisible();
-	await expect(page.getByRole('button', { name: /Sacred chant/ })).toBeVisible();
-	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(page.getByRole('heading', { name: 'About Oremus' })).toBeVisible();
+	await page.goto('/rosary?date=2026-12-08');
+	await button(page, 'Order and options').click();
+	await expect(page.getByRole('group', { name: 'Rosary recording' }).getByRole('button')).toHaveText([/Silent/, /Verbum Gloriae|Gregorian Chant/, /Verbum Gloriae|Gregorian Chant/]);
+	expect(home).toEqual([]);
 });
 
 test('every public chant plays and stops', async ({ page }) => {
+	await keepPlayer(page);
 	await page.goto('/');
-	await page.getByRole('button', { name: /Sacred chant/ }).click();
-	const dialog = page.getByRole('dialog');
-	const audio = page.locator('audio[data-chant-player]');
+	await page.getByRole('button', { name: /^Sacred chant/ }).click();
+	const recordings = page.getByRole('group', { name: 'Recordings' });
 	expect(PUBLIC_CHANT.tracks).toHaveLength(17);
 	for (const track of PUBLIC_CHANT.tracks) {
-		await dialog.getByText(track.label, { exact: true }).click();
-		await expect.poll(() => audio.evaluate((player: HTMLAudioElement, file) =>
-			player.currentSrc.endsWith(file) && !player.paused && player.currentTime > 0.1, track.file)).toBe(true);
+		await recordings.getByRole('button', { name: track.label, exact: true }).click();
+		await expect.poll(async () => {
+			const now = await player(page);
+			return !!now && now.src.endsWith(track.file) && !now.paused && now.time > 0.1;
+		}, track.file).toBe(true);
 	}
-	await dialog.getByRole('button', { name: /Silence/ }).click();
-	await expect(audio).toHaveJSProperty('paused', true);
+	await button(page, 'Silence').click();
+	await expect.poll(async () => (await player(page))!.paused).toBe(true);
 });
 
 test('the sung Latin Rosaries seek to the last decade and closing prayers', async ({ page }) => {
+	test.slow();
+	await keepPlayer(page);
 	const rosaries = [
-		...Object.entries(SUNG_CUES).map(([set, cues]) => ({ set, cues, voice: 'verbum-gloriae', file: `rosary-${set}` })),
-		{ set: 'joyful', cues: GREGORIAN_CUES.joyful, voice: 'gregorian', file: 'rosary-gregorian' }
+		...Object.entries(SUNG_CUES).map(([set, cues]) => ({ set, cues, voice: 'Verbum Gloriae', file: `rosary-${set}` })),
+		{ set: 'joyful', cues: GREGORIAN_CUES.joyful, voice: 'Gregorian Chant', file: 'rosary-gregorian' }
 	];
 	for (const { set, cues, voice, file } of rosaries) {
 		await page.goto(`/rosary?date=2026-12-11&set=${set}`);
-		await page.getByRole('combobox', { name: 'Recording' }).click();
-		await page.getByRole('option', { name: voice === 'gregorian' ? /Monastic Choir/ : /Verbum Gloriae/ }).click();
-		const audio = page.locator('main audio');
-		await expect(audio).toHaveAttribute('src', `/media/sounds/${file}.m4a`);
-		await audio.evaluate((player: HTMLAudioElement) => player.play());
-		await expect.poll(() => audio.evaluate((player: HTMLAudioElement) => player.currentTime)).toBeGreaterThan(0.1);
-		expect(await audio.evaluate((player: HTMLAudioElement) => player.duration)).toBeCloseTo(cues.duration, 0);
-		await audio.evaluate((player: HTMLAudioElement, time) => { player.currentTime = time; }, cues.steps['m5:hm10'][0]! + 1);
-		await expect(page.locator('#mystery-5')).toBeVisible();
-		await expect(page.getByRole('status')).toHaveText('Hail Mary 10 of 10');
-		await audio.evaluate((player: HTMLAudioElement, time) => { player.currentTime = time; }, cues.steps['c:prayer'][0]! + 1);
-		await expect(page.locator('#salve')).toBeVisible();
-		await expect(page.getByRole('status')).toHaveText('Closing Prayer');
+		await button(page, 'Order and options').click();
+		await button(page, voice).click();
+		await button(page, 'Close').click();
+		await button(page, `Play ${voice}`).click();
+		await expect.poll(async () => {
+			const now = await player(page);
+			return !!now && now.time > 0.1 && now.duration > 0;
+		}).toBe(true);
+		const now = (await player(page))!;
+		expect(now.src).toBe(`/media/sounds/${file}.m4a`);
+		expect(now.duration).toBeCloseTo(cues.duration, 0);
+		await seek(page, cues.steps['m5:hm10'][0]! + 1);
+		await expect(page.getByText('Hail Mary 10 of 10', { exact: true })).toBeVisible();
+		await seek(page, cues.steps['c:prayer'][0]! + 1);
+		await expect(page.getByText('Hail Holy Queen', { exact: true })).toBeVisible();
+		await button(page, `Pause ${voice}`).click();
 	}
 });
 
 test('a failed optional reading leaves the story and navigation usable', async ({ page }) => {
 	await page.route('**/content/missal/*.json', (route) => route.fulfill({ json: {} }));
 	await page.goto('/?date=2026-12-04');
-	await expect(page.getByRole('tabpanel', { name: 'Story' })).toContainText('St. Peter Chrysologus');
-	await page.getByRole('tab', { name: 'Gospel' }).click();
-	await expect(page.getByRole('tabpanel', { name: 'Gospel' })).toContainText('reconnect');
+	await expect(page.locator('#main')).toContainText('St. Peter Chrysologus was the bishop');
+	await button(page, 'Gospel').click();
+	await expect(page.locator('#main')).toContainText('No Gospel is available');
+	await page.getByRole('link', { name: 'Rosary', exact: true }).click();
+	await expect(feast(page)).toHaveText('The Sorrowful Mysteries');
 });

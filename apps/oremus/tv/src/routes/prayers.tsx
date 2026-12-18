@@ -18,6 +18,7 @@ import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { prayerMediaUri, todayIso, validIso } from '../content';
 import { dayQuery } from '../data';
+import { inLanguage } from '../lib/language';
 import { WIDE } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
@@ -55,7 +56,7 @@ function Prayer({ prayer, list }: { prayer: FamilyPrayer; list: FamilyPrayer[] }
 						<Text className="text-[17px] leading-[27px] text-muted-foreground">{prayer.note}</Text>
 						<Separator />
 						{reading.notice && <Text className="text-[17px] text-rubric">{reading.notice}</Text>}
-						<View className="gap-4 border-l-2 border-gold pl-3" accessibilityLanguage={reading.language}>
+						<View className="gap-4 border-l-2 border-gold pl-3" {...inLanguage(reading.language)}>
 							{reading.text.trim().split(/\n{2,}/).map((stanza, i) => (
 								<PrayerStanza key={i} stanza={stanza.trim()} dropCap={i === 0} />
 							))}

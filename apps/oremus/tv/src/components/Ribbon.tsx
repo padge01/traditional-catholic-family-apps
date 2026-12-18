@@ -7,17 +7,21 @@ import { Text } from './ui/text';
 
 /**
  * Hanging silk bookmark ribbon in the day's liturgical colour with its name woven vertically
- * and a swallowtail notch at the foot — colour is never the only sign.
+ * and a swallowtail notch at the foot — colour is never the only sign. On a phone it is a short plain `tab`, too small
+ * for the name, which the page's header writes beside the feast instead.
  */
-export function Ribbon({ color }: { color: Day['color'] }) {
+export function Ribbon({ color, tab = false, className }: { color: Day['color']; tab?: boolean; className?: string }) {
 	const swatch = LITURGICAL_SWATCH[color];
 
 	return (
 		<View
+			role="img"
 			accessibilityLabel={`${COLORS[color]}: liturgical colour of the day`}
 			className={cn(
-				'absolute left-[26px] top-0 z-20 h-[112px] w-[34px] items-center pt-3',
-				swatch.bordered && 'border-x border-gold'
+				'absolute top-0 z-20 items-center',
+				tab ? 'left-2 h-11 w-5' : 'left-[26px] h-[112px] w-[34px] pt-3',
+				swatch.bordered && 'border-x border-gold',
+				className
 			)}
 			style={[
 				{ backgroundColor: swatch.bg },
@@ -33,7 +37,7 @@ export function Ribbon({ color }: { color: Day['color'] }) {
 				style={{ borderColor: swatch.ink }}
 			/>
 
-			{Platform.OS === 'web' ? (
+			{tab ? null : Platform.OS === 'web' ? (
 				<Text
 					className="font-sans text-[16px] tracking-[1.6px]"
 					style={{ color: swatch.ink, writingMode: 'vertical-rl' } as any}

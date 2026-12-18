@@ -8,7 +8,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { audioTimeForStep } from '../audio';
-import { DayLine } from '../components/DayLine';
+import { DayLine, DayRibbon, headerRow } from '../components/DayLine';
 import { Frame } from '../components/Frame';
 import { PageScroll } from '../components/PageScroll';
 import { PaperBackground } from '../components/Paper';
@@ -76,7 +76,8 @@ function PrayerRoom({ session }: { session: Awaited<ReturnType<typeof loadSessio
 
 	return (
 		<>
-			<View className={cn('mx-auto w-full max-w-[1320px] gap-2 py-2', wide ? 'flex-row items-center gap-10 px-8' : 'px-3')}>
+			<View className={cn(headerRow(wide), 'gap-2', wide && 'flex-row items-center gap-10')}>
+				<DayRibbon date={date} />
 				<View className={cn('flex-row items-center justify-between', wide && 'flex-[0.94]')}>
 					<Pressable role="button" accessibilityLabel="Back to Today" onPress={() => backToToday(date)}
 						className="min-h-11 flex-row items-center rounded border border-transparent focus:border-ring">

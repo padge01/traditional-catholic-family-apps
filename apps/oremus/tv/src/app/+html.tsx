@@ -1,6 +1,7 @@
 import { ScrollViewStyleReset, useServerDocumentContext } from 'expo-router/html';
 import type { PropsWithChildren } from 'react';
-import { PAPER, THEME_KEY, WEBSITE_THEME_KEY } from '../theme';
+import PAPER from '../paper.json';
+import { THEME_KEY, WEBSITE_THEME_KEY } from '../theme';
 
 /**
  * Before first paint: evening follows the device until someone picks one (here or on the old website), and the status

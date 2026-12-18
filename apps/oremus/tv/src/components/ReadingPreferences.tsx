@@ -3,7 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useColorScheme } from 'nativewind';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { PAPER, THEME_KEY as THEME, WEBSITE_THEME_KEY } from '../theme';
+import PAPER from '../paper.json';
+import { THEME_KEY as THEME, WEBSITE_THEME_KEY } from '../theme';
 import { TextClassContext } from './ui/text';
 
 const FONT = 'oremus.readingFont';

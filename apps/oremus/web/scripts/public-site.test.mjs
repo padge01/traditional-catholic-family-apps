@@ -34,7 +34,7 @@ test('public builds isolate local audio and reject unexpected or linked files', 
 		const fonts = join(root, 'tv/node_modules/@expo-google-fonts/literata');
 		mkdirSync(fonts, { recursive: true });
 		writeFileSync(join(fonts, 'LICENSE_FONT'), 'OFL');
-		const expo = join(root, 'tv/dist/preview-assets');
+		const expo = join(root, 'tv/dist/web-assets');
 		const stagedExpo = run('stage-expo');
 		expect(stagedExpo.status, stagedExpo.stderr).toBe(0);
 		expect(existsSync(join(expo, 'audio'))).toBe(false);

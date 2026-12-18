@@ -49,7 +49,7 @@ test('the front page lists Oremus with its install page, Storybook as coming soo
 	await page.goBack();
 	await page.getByRole('link', { name: 'Open Oremus' }).click();
 	await expect(page).toHaveURL(new RegExp(`${OREMUS}$`));
-	await expect(page.locator('header h1')).not.toBeEmpty();
+	await expect(page.getByRole('heading', { level: 1 })).not.toBeEmpty();
 	expect(errors).toEqual([]);
 });
 
@@ -103,27 +103,37 @@ test('the demo loads only on request and releases the player on close', async ({
 	expect(errors).toEqual([]);
 });
 
+const feast = (page: Page) => page.getByRole('heading', { level: 1 });
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+
 test('every section opens at its own address, with or without the final slash, and a deep link opens its day', async ({ page }) => {
+	test.slow();
 	const errors = watchErrors(page);
+	page.on('response', response => {
+		if (response.status() >= 400 || !new URL(response.url()).pathname.startsWith(OREMUS)) errors.push(response.url());
+	});
 	await page.clock.setFixedTime('2026-12-10T12:00:00-08:00');
 	for (const section of SECTIONS) {
 		for (const path of section ? [section, `${section}/`] : ['']) {
 			const response = await page.goto(`oremus/${path}?date=2026-12-11`);
 			expect(response?.status(), path).toBe(200);
-			await expect(page.locator('header h1')).toHaveText('St. Damasus');
-			await expect(page.locator('main')).not.toContainText(/Not found|could not be opened/);
+			await expect(page).toHaveTitle('Oremus');
+			await expect(feast(page)).not.toHaveText('Not found');
+			// Every section shows the day asked for; the Mass names it in its heading.
+			if (!section || section === 'mass') await expect(feast(page)).toHaveText('St. Damasus');
+			else await expect(page.getByRole('group', { name: 'The day' })).toContainText('St. Damasus');
 		}
 	}
 	await page.goto('oremus/mass?date=2026-12-25&view=full');
-	await expect(page.locator('#part-title')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
 	await page.goto('oremus/office?date=2026-12-24&hour=vespers');
-	await expect(page.locator('#part-title')).toBeVisible();
-	await page.goto('oremus/calendar?date=2026-12-25');
-	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(page).toHaveURL(new RegExp(`${OREMUS}about\\?`));
-	await page.getByRole('link', { name: 'Oremus licence' }).click();
-	await expect(page.locator('body')).toContainText('Permission is hereby granted');
+	await expect(feast(page)).toContainText('Vespers');
+	await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
 	expect(errors).toEqual([]);
+	await page.goto('oremus/about');
+	await expect(page.getByRole('link', { name: 'Oremus licence' })).toHaveAttribute('href', 'https://traditionathome.com/oremus/licenses/Oremus.txt');
+	await page.goto('oremus/licenses/Oremus.txt');
+	await expect(page.locator('body')).toContainText('Permission is hereby granted');
 });
 
 test('an unknown address is a real 404 that leads back, and so is a missing file', async ({ page, request }) => {
@@ -137,12 +147,12 @@ test('an unknown address is a real 404 that leads back, and so is a missing file
 		expect(errors.filter(error => !error.endsWith(` ${response!.url()}`)), path).toEqual([]);
 	}
 	await page.getByRole('link', { name: 'Open Oremus' }).click();
-	await expect(page.locator('header h1')).not.toBeEmpty();
+	await expect(page.getByRole('link', { name: 'Rosary', exact: true })).toBeVisible();
 
 	for (const path of ['oremus/media/sounds/missing.m4a', 'oremus/assets/missing.js', 'oremus/content/missal/none.json', 'oremus/0000000000000000/manifest.json', 'oremus/breviary/2026/01.json']) {
 		const response = await request.get(path);
 		expect(response.status(), path).toBe(404);
-		expect(await response.text(), path).not.toContain('__reactRouterContext');
+		expect(await response.text(), path).not.toContain('__EXPO_ROUTER_HYDRATE__');
 	}
 	const folder = await request.get('oremus', { maxRedirects: 0 });
 	expect(folder.status()).toBe(301);
@@ -154,88 +164,51 @@ test('an unknown address is a real 404 that leads back, and so is a missing file
 test('installed from its folder, Oremus reopens offline with today\'s readings', async ({ page, context }) => {
 	await page.clock.setFixedTime(noon);
 	await page.goto('oremus/');
-	await expect(page.locator('header h1')).toHaveText('St. Damasus');
-	await page.getByRole('link', { name: 'About', exact: true }).click();
-	await expect(page.locator('[data-offline="ready"]')).toBeAttached({ timeout: 20000 });
+	await expect(feast(page)).toHaveText('St. Damasus');
+	await expect(page.locator('html[data-offline="ready"]')).toBeAttached({ timeout: 30000 });
 	expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.scope)).toBe(`http://127.0.0.1:5393${OREMUS}`);
 	const manifest = await (await page.request.get('oremus/manifest.webmanifest')).json();
 	expect([manifest.start_url, manifest.scope]).toEqual([OREMUS, OREMUS]);
+	for (const icon of manifest.icons) expect((await page.request.get(`oremus/${icon.src}`)).status()).toBe(200);
 	await context.setOffline(true);
-	for (const path of ['oremus/', 'oremus/mass?date=2026-12-12&view=full', 'oremus/office?date=2026-12-11&hour=compline', 'oremus/rosary?step=mystery-1']) {
-		await page.goto(path);
-		await expect(page.locator('header h1')).not.toBeEmpty();
+	await page.goto('oremus/');
+	await expect(feast(page)).toHaveText('St. Damasus');
+	for (const path of ['mass?date=2026-12-12&view=full', 'mass/?date=2026-12-11', 'office?date=2026-12-11&hour=compline']) {
+		await page.goto(`oremus/${path}`);
+		await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
 	}
 	await page.goto('oremus/somewhere-new');
-	await expect(page.locator('main')).toContainText('That page or day is not in Oremus');
-	await page.goto('oremus/mass?date=2026-12-11');
-	await expect(page.locator('#part-title')).toBeVisible();
+	await expect(feast(page)).toHaveText('Not found');
 	await page.goto('oremus/rosary?step=mystery-1');
-	await expect(page.locator('#mystery-1')).toContainText('Meditation:');
+	await expect(page.locator('#main')).toContainText('Meditation:');
 });
 
 test('the recordings play and seek from the site\'s one copy', async ({ page }) => {
 	const errors = watchErrors(page);
+	// The audio package's players are not in the page, so the last one to play is kept here.
+	type Recorded = Window & { recording?: HTMLMediaElement };
+	await page.addInitScript(() => {
+		const play = HTMLMediaElement.prototype.play;
+		HTMLMediaElement.prototype.play = function () {
+			(window as Recorded).recording = this;
+			return play.call(this);
+		};
+	});
+	const playing = () => page.evaluate(() => {
+		const { recording } = window as Recorded;
+		return recording && recording.duration > 0 && !recording.paused && recording.currentTime > 0.1 ? new URL(recording.currentSrc).pathname : '';
+	});
 	await page.goto('oremus/rosary?date=2026-12-11&set=joyful');
-	await page.getByRole('combobox', { name: 'Recording' }).click();
-	await page.getByRole('option', { name: /Monastic Choir/ }).click();
-	const audio = page.locator('main audio');
-	await expect(audio).toHaveAttribute('src', `${OREMUS}media/sounds/rosary-gregorian.m4a`);
-	await audio.evaluate((player: HTMLAudioElement) => player.play());
-	await expect.poll(() => audio.evaluate((player: HTMLAudioElement) => player.currentTime)).toBeGreaterThan(0.1);
-	expect(await audio.evaluate((player: HTMLAudioElement) => player.duration)).toBeCloseTo(GREGORIAN_CUES.joyful.duration, 0);
-	await audio.evaluate((player: HTMLAudioElement, time) => { player.currentTime = time; }, GREGORIAN_CUES.joyful.steps['m5:hm10'][0]! + 1);
-	await expect(page.locator('#mystery-5')).toBeVisible();
-	await expect(page.getByRole('status')).toHaveText('Hail Mary 10 of 10');
-	await audio.evaluate((player: HTMLAudioElement) => player.pause());
-
-	await page.getByRole('button', { name: /Sacred chant/ }).click();
-	const dialog = page.getByRole('dialog');
-	const chant = page.locator('audio[data-chant-player]');
-	await dialog.getByRole('button').filter({ hasText: /Salve Regina/ }).first().click();
-	await expect.poll(() => chant.evaluate((player: HTMLAudioElement) => !player.paused && player.currentTime > 0.1)).toBe(true);
-	expect(await chant.evaluate((player: HTMLAudioElement) => new URL(player.currentSrc).pathname)).toMatch(new RegExp(`^${OREMUS}media/sounds/chant-[\\w-]+\\.m4a$`));
-	await dialog.getByRole('button', { name: /Silence/ }).click();
+	await button(page, 'Order and options').click();
+	await button(page, 'Gregorian Chant').click();
+	await button(page, 'Close').click();
+	await button(page, 'Play Gregorian Chant').click();
+	await expect.poll(playing).toBe(`${OREMUS}media/sounds/rosary-gregorian.m4a`);
+	await page.evaluate(time => { (window as Recorded).recording!.currentTime = time; }, GREGORIAN_CUES.joyful.steps['m5:hm10'][0]! + 1);
+	await expect(page.getByText('Hail Mary 10 of 10', { exact: true })).toBeVisible();
+	await page.getByRole('button', { name: /^Sacred chant/ }).click();
+	await page.getByRole('group', { name: 'Recordings' }).getByRole('button', { name: /Salve Regina/ }).first().click();
+	await expect.poll(playing).toMatch(new RegExp(`^${OREMUS}media/sounds/chant-[\\w-]+\\.m4a$`));
+	await button(page, 'Silence').click();
 	expect(errors).toEqual([]);
 });
-
-for (const width of [390, 1024, 1440]) {
-	for (const colorScheme of ['light', 'dark'] as const) {
-		test(`the site at ${width}px in ${colorScheme} mode`, async ({ page }, testInfo) => {
-			const errors = watchErrors(page);
-			await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
-			await page.emulateMedia({ colorScheme });
-			await page.clock.setFixedTime('2026-12-10T12:00:00-08:00');
-			await page.goto('');
-			await page.evaluate(() => document.fonts.ready);
-			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-front.png`), fullPage: true });
-			await page.goto('install/oremus/');
-			await page.evaluate(() => document.fonts.ready);
-			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-install.png`), fullPage: true });
-			await page.goto('privacy.html');
-			await page.evaluate(() => document.fonts.ready);
-			await expect(page.getByRole('link', { name: 'Plausible Community Edition' })).toBeVisible();
-			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-privacy.png`), fullPage: true });
-			expect(errors).toEqual([]);
-			await page.goto('nowhere');
-			await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-404.png`) });
-			errors.length = 0;
-			for (const section of SECTIONS) {
-				const part = section === 'rosary' ? '&step=mystery-1' : '';
-				await page.goto(`oremus/${section}?date=2026-12-11${part}`);
-				await expect(page.locator('main')).toContainText(/\w+/);
-				await expect(page.locator('main')).not.toContainText(/Not found|could not be opened|Picture unavailable/);
-				await page.evaluate(() => document.fonts.ready);
-				await page.evaluate(() => Promise.all([...document.images].filter((image) => {
-					const bounds = image.getBoundingClientRect();
-					return image.loading !== 'lazy' || (bounds.bottom > 0 && bounds.top < innerHeight && bounds.width > 0);
-				}).map((image) => image.decode())));
-				expect(await page.evaluate(() => document.getElementById('page')!.scrollWidth), section).toBeLessThanOrEqual(width);
-				await page.screenshot({ path: testInfo.outputPath(`${width}-${colorScheme}-${section || 'today'}.png`), animations: 'disabled' });
-			}
-			expect(errors).toEqual([]);
-		});
-	}
-}

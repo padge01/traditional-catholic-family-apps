@@ -133,17 +133,17 @@ use the existing books. Missing Mass dates remain unlinked.
 
 ### Local checks
 
-From the repository root, the following commands test the preview, build a standalone local copy
-under the public path and check its links, readings and audio in Chrome.
+From the repository root, the following commands test the phone and web screens in Chrome, then build the
+website and check that build: offline use, deep links, recordings, and every page at phone and computer widths.
 
 ```sh
 pnpm --filter @oremus/web exec playwright test --config playwright.today.config.ts
-OREMUS_BASE_PATH=/oremus/ pnpm --filter @oremus/tv export:preview
-pnpm --filter @oremus/web exec playwright test --config playwright.expo-static.config.ts
+pnpm oremus:build
+pnpm --filter @oremus/web test:release
 ```
 
-The web export uses the public content and audio checks and writes real files into
-`dist/preview-web`. Omit `OREMUS_BASE_PATH` for a site served from the root. This is a preview.
-The live website still provides the installable, offline web app. Native previews require the
+The build uses the public content and audio checks and writes real files into `dist/web`. Set
+`OREMUS_BASE_PATH=/oremus/` for a folder of a larger site. `PLAUSIBLE_EVENT_URL` adds the visit counter, which
+counts only on the public address. Native previews require the
 staged content and OremusAssets module. Test background audio on a phone and remote focus on TV
 before switching the release builds.

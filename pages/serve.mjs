@@ -3,14 +3,13 @@
  * index.html (and a redirect from a folder's address without its final slash), the 404 page with status 404 for anything else, byte ranges, `Cache-Control: max-age=600` and
  * `Access-Control-Allow-Origin: *` on every response, no other rewrites.
  *
- *   node pages/serve.mjs [--port 5393]
+ *   node pages/serve.mjs [--port 5393] [--root build/pages] [--base /]
  */
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { parseArgs } from 'node:util';
 
-const BASE = '/';
 const TYPES = {
 	'.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
 	'.json': 'application/json; charset=utf-8', '.webmanifest': 'application/manifest+json; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
@@ -18,7 +17,7 @@ const TYPES = {
 	'.ico': 'image/x-icon', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.zip': 'application/zip'
 };
 
-export function pagesServer(root) {
+export function pagesServer(root, base = '/') {
 	const site = resolve(root);
 	return createServer((request, response) => {
 		const headers = { 'Cache-Control': 'max-age=600', 'Access-Control-Allow-Origin': '*' };
@@ -57,9 +56,11 @@ export function pagesServer(root) {
 			return notFound();
 		}
 		// A folder asked for without its final slash moves to it, keeping the query, as Pages does.
-		if (`${pathname}/` === BASE) return response.writeHead(301, { ...headers, Location: BASE + search }).end();
-		if (!pathname.startsWith(BASE)) return response.writeHead(404, headers).end('Not found');
-		const file = normalize(join(site, pathname.slice(BASE.length)));
+		if (`${pathname}/` === base) return response.writeHead(301, { ...headers, Location: base + search }).end();
+		if (!pathname.startsWith(base)) return response.writeHead(404, headers).end('Not found');
+		// The Pages upload leaves out hidden files and folders.
+		if (/\/\./.test(pathname)) return notFound();
+		const file = normalize(join(site, pathname.slice(base.length)));
 		if (file !== site && !file.startsWith(site + sep)) return notFound();
 		const stat = existsSync(file) ? statSync(file) : undefined;
 		if (stat?.isDirectory()) {
@@ -71,10 +72,10 @@ export function pagesServer(root) {
 }
 
 if (import.meta.main) {
-	const { values } = parseArgs({ options: { port: { type: 'string', default: '5393' }, root: { type: 'string' } } });
+	const { values } = parseArgs({ options: { port: { type: 'string', default: '5393' }, root: { type: 'string' }, base: { type: 'string', default: '/' } } });
 	const root = values.root ?? join(import.meta.dirname, '../build/pages');
 	if (!existsSync(join(root, 'index.html'))) throw new Error(`Build the site first (pnpm pages:build): ${root}`);
-	pagesServer(root).listen(Number(values.port), '127.0.0.1', () => {
-		console.log(`GitHub Pages stand-in: http://127.0.0.1:${values.port}${BASE}`);
+	pagesServer(root, values.base).listen(Number(values.port), '127.0.0.1', () => {
+		console.log(`GitHub Pages stand-in: http://127.0.0.1:${values.port}${values.base}`);
 	});
 }

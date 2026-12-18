@@ -19,7 +19,8 @@ import { initializeDelivery } from '../lib/bundled-assets';
 import { configureTVRemote, emitRemoteAction, type RemoteAction } from '../lib/remote';
 import { cn } from '../lib/utils';
 import { openDate, watchLocalDay } from '../local-day';
-import { FONTS, PREVIEW_FRAME, type Mode } from '../theme';
+import PREVIEW_FRAME from '../preview-frame.json';
+import { FONTS, type Mode } from '../theme';
 import { TVStateContext, routeOfPath, type TVState } from '../tv/state';
 
 configureTVRemote();

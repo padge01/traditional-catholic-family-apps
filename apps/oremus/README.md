@@ -11,8 +11,8 @@ Traditional Catholic family prayer for each day of the 1962 calendar, from 2026 
 - **Calendar:** each month, with US holy days of obligation and the SSPX's fasting and abstinence marks.
 - **About** (web): sources and licences.
 
-The installable website (`web/`) and the native app targeting Android TV, Fire OS and Apple TV ([TV guide](tv/README.md))
-read the same content (`content/`). Mass and Office are in Latin and English, with a side-by-side option on the web.
+The installable website and the native app targeting Android TV, Fire OS and Apple TV are one Expo app
+([guide](tv/README.md)), reading the same content (`content/`). Mass and Office are in Latin and English, with a side-by-side option on the web.
 Prayers and Rosary also offer [Irish](content/data/irish-sources.md): all 20 prayer-book entries in every season (the
 Regina Caeli too, in Eastertide), and the whole Rosary with every prayer after it. Meditations and notes stay in English.
 
@@ -28,11 +28,11 @@ From the repository's root, with Node.js 24 and pnpm 10:
 ```bash
 pnpm install
 pnpm oremus:dev        # http://localhost:5173
-pnpm oremus:build      # a static site in web/build/client
+pnpm oremus:build      # a static site in tv/dist/web
 ```
 
 The calendar, Masses, Office, pictures and licensed recordings are checked in. The public build stages an allowlist
-and checks the resulting site, including recording hashes. Serve only `apps/oremus/web/build/client/`, never the development tree.
+and checks the resulting site, including recording hashes. Serve only `apps/oremus/tv/dist/web/`, never the development tree.
 The site expects to be served at the root of its address. For a folder, build with that folder:
 `OREMUS_BASE_PATH=/oremus/ pnpm oremus:build`, as the public site on GitHub Pages is.
 
@@ -92,8 +92,8 @@ pnpm oremus:release
 
 From the repository root, this checks web and TV types and unit tests, runs browser tests in Chrome, builds the
 public site, then exercises that build on loopback including offline, date changes, deep links and playback of
-the bundled recordings. Inspect `apps/oremus/web/test-results/` for the nine web views at 390,
-1024 and 1440 px in light and dark.
+the bundled recordings. Inspect `apps/oremus/web/test-results/` for every page at 390,
+820, 1024 and 1440 px in light and dark.
 
 `pnpm pages:build` then assembles the public GitHub Pages site, with Oremus in its folder and the TV and Roku
 editions beside it, and `pnpm pages:check` checks it as Pages serves it (see

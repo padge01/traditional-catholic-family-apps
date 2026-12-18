@@ -15,7 +15,7 @@ You need [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io) 10.
 ```bash
 pnpm install
 pnpm oremus:dev        # Oremus at http://localhost:5173
-pnpm oremus:build      # a static site in apps/oremus/web/build/client, to put on any web server
+pnpm oremus:build      # a static site in apps/oremus/tv/dist/web, to put on any web server
 ```
 
 Each app's own README says more, including how to run it on a home server.

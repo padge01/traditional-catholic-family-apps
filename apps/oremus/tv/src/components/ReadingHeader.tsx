@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
+import { useWide } from '../lib/layout';
+import { cn } from '../lib/utils';
 import { Pressable, View } from 'react-native';
-import { DayLine } from './DayLine';
+import { DayLine, DayRibbon, headerRow } from './DayLine';
 import { PixelIcon } from './PixelIcon';
 import { ReadingControls } from './ReadingControls';
 import { GoldRule } from './ui/separator';
@@ -12,6 +14,7 @@ export function ReadingHeader({ date, onBack, prayer = false }: {
 	onBack?: () => void;
 	prayer?: boolean;
 }) {
+	const wide = useWide();
 	function back() {
 		if (onBack) onBack();
 		else if (router.canGoBack()) router.back();
@@ -19,7 +22,8 @@ export function ReadingHeader({ date, onBack, prayer = false }: {
 	}
 	return (
 		<>
-			<View className="mx-auto w-full max-w-[1320px] flex-row items-center justify-between px-3 py-2">
+			<View className={cn(headerRow(wide), 'flex-row items-center justify-between')}>
+				{date && <DayRibbon date={date} />}
 				<Pressable role="button" accessibilityLabel={prayer ? 'All Prayers' : 'Back to Today'} onPress={back}
 					className="min-h-11 flex-row items-center rounded border border-transparent focus:border-ring">
 					<PixelIcon name="left" className="bg-rubric" />

@@ -47,3 +47,6 @@ if (existsSync(audioSrc)) {
 }
 
 writeFileSync(join(pub, 'chant.json'), JSON.stringify({ ...chantCatalog(tracks), rosary: availableRosaries() }));
+// The voices with their files, for the Expo site; the app itself leaves out any that repeat a public recording.
+const voices = join(audioSrc, 'rosary.json');
+writeFileSync(join(pub, 'rosary-audio.json'), existsSync(voices) ? readFileSync(voices) : 'null');

@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 const site = 'https://traditionathome.com';
 const endpoint = new URL(process.env.PLAUSIBLE_EVENT_URL || 'https://analytics.invalid/event').href;
 test.use({ serviceWorkers: 'block' });
+// A picture may still be on its way when a test is over.
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }));
 
 // Serve the release under its real origin without contacting the live site, GitHub or Plausible.
 async function capture(page: Page) {
@@ -61,8 +63,8 @@ test('one visit per Oremus load, even with deep links, prayer navigation and ins
 	const { events, errors } = await capture(page);
 	await page.goto(site + '/oremus/?date=2026-12-05');
 	await expect.poll(() => events.length).toBe(1);
-	await page.getByRole('navigation', { name: /tomorrow/i }).getByRole('link', { name: /Rosary|Mysteries/ }).click();
-	await expect(page.getByRole('navigation', { name: 'The order of the Rosary' })).toBeVisible();
+	await page.getByRole('link', { name: 'Rosary', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toContainText('Mysteries');
 	await page.evaluate(() => window.dispatchEvent(new Event('appinstalled')));
 	await expect.poll(() => events.map(e => e.n)).toEqual(['pageview', 'Oremus web install']);
 	await page.goto(site + '/oremus/office/?date=2026-12-10&hour=compline#private', { referer: site + '/oremus/rosary/' });

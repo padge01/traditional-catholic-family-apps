@@ -7,15 +7,16 @@ RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/oremus/content/package.json apps/oremus/content/package.json
 COPY apps/oremus/web/package.json apps/oremus/web/package.json
+COPY apps/oremus/tv/package.json apps/oremus/tv/package.json
 
-RUN pnpm install --frozen-lockfile --ignore-scripts --filter @oremus/web...
+RUN pnpm install --frozen-lockfile --ignore-scripts --filter @oremus/web... --filter @oremus/tv...
 
 COPY apps/oremus/content/src apps/oremus/content/src
 COPY apps/oremus/content/media apps/oremus/content/media
 COPY apps/oremus/web apps/oremus/web
+COPY apps/oremus/tv apps/oremus/tv
 
-ENV OREMUS_MEDIA=/nonexistent
-RUN pnpm --filter @oremus/web build
+RUN pnpm --filter @oremus/tv export:web
 
 # The chant list's writer, with its one package, outside node_modules so Node runs its TypeScript as it is.
 RUN mkdir -p /opt/oremus/apps/oremus/content/node_modules /opt/oremus/apps/oremus/web/scripts /opt/oremus/apps/oremus/web/node_modules/@oremus \
@@ -29,7 +30,7 @@ FROM node:24-alpine AS runner
 RUN apk add --no-cache nginx \
     && mkdir -p /srv/oremus /run/nginx
 
-COPY --from=build /app/apps/oremus/web/build/client /srv/oremus
+COPY --from=build /app/apps/oremus/tv/dist/web /srv/oremus
 COPY --from=build /opt/oremus /opt/oremus
 COPY apps/oremus/web/docker/nginx.conf /etc/nginx/http.d/default.conf
 COPY apps/oremus/web/docker/entrypoint.sh /usr/local/bin/oremus-entrypoint

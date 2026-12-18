@@ -21,9 +21,10 @@ the Divine Office, prayers, the Jesse Tree and the calendar. Inherits all repo-w
 
 ```
 apps/oremus/content/   @oremus/content: Valibot schema, SSPX calendar, Divinum Officium Mass and Office, prayers, pictures
-apps/oremus/web/       @oremus/web: the live website, React Router 8 (static, prerendered), shadcn/ui on Base UI, Tailwind 4
 apps/oremus/tv/        @oremus/tv: one Expo Router app for TV, phone and web; `.tv.tsx` screens are the TV's (EXPO_TV=1).
-                       It replaces the website once Expo web matches it. See tv/README.md
+                       Its web export is the website (tv/dist/web). See tv/README.md
+apps/oremus/web/       @oremus/web: the books and icons, the site's scripts and every browser test. `app/` is the former
+                       React Router website: no build uses it, and it goes once the Expo site is accepted
 apps/oremus/roku/      Native Roku SceneGraph app; offline prayer books, connected Mass, Office and recordings
 apps/oremus/store/     Local submission checklist, draft listings and privacy policy
 ```
@@ -41,7 +42,7 @@ pnpm oremus:test       # unit tests (Vitest) for web/app/lib and content/src
 pnpm oremus:e2e        # browser tests (Playwright, in Chrome; use --workers 2 if CPU is busy)
 pnpm --filter @oremus/web exec playwright test -c playwright.today.config.ts   # Expo phone and web screens
 pnpm --filter @oremus/web e2e:tv   # Expo TV screens in the browser, driven with arrows, Enter and Escape
-pnpm oremus:build
+pnpm oremus:build      # the website, from the Expo app, in apps/oremus/tv/dist/web
 pnpm oremus:release    # web and TV types and tests, website, Expo and TV browser checks, verified public web build;
                        # no deployment
 pnpm pages:build       # the GitHub Pages site in build/pages; no deployment

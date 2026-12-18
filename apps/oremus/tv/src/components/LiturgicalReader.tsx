@@ -8,11 +8,12 @@ import { Pressable, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { dayMediaUri, todayIso, validIso } from '../content';
 import { readingDayQuery } from '../data';
+import { inLanguage } from '../lib/language';
 import { WIDE } from '../lib/layout';
 import { cn } from '../lib/utils';
 import { openDate } from '../local-day';
 import { DateBar } from './DateBar';
-import { DayLine } from './DayLine';
+import { DayLine, DayRibbon, headerRow } from './DayLine';
 import { Frame } from './Frame';
 import { LiturgicalOrder } from './LiturgicalOrder';
 import { LiturgicalText, type Language } from './LiturgicalText';
@@ -96,7 +97,8 @@ export function LiturgicalReader({ book, reader, title, subtitle, parts, active,
 		<PaperBackground>
 			<SafeAreaView className="flex-1">
 				<StatusBar style={dark ? 'light' : 'dark'} />
-				<View className={cn('mx-auto w-full max-w-[1320px] gap-2 py-2', wide ? 'flex-row items-center justify-between px-8' : 'px-3')}>
+				<View className={cn(headerRow(wide), 'gap-2', wide && 'flex-row items-center justify-between')}>
+					<DayRibbon date={date} />
 					<View className={cn('flex-row items-center justify-between', wide && 'flex-1')}>
 						<Pressable role="button" accessibilityLabel="Back to Today" onPress={back}
 							className="min-h-11 flex-row items-center rounded border border-transparent focus:border-ring">
@@ -117,7 +119,7 @@ export function LiturgicalReader({ book, reader, title, subtitle, parts, active,
 								<View className="gap-1">
 									<Text className="text-[17px] text-rubric">{book === 'Office' ? 'Divine Office · Roman calendar' : 'Mass of the day'}</Text>
 									<Text role="heading" aria-level={1} className="font-heading text-[38px] leading-[42px]">{title}</Text>
-									{subtitle && <Text accessibilityLanguage="la" className="text-[17px] leading-6 text-muted-foreground">{subtitle}</Text>}
+									{subtitle && <Text {...inLanguage('la')} className="text-[17px] leading-6 text-muted-foreground">{subtitle}</Text>}
 								</View>
 								<View className="flex-row flex-wrap gap-3">
 									{children}

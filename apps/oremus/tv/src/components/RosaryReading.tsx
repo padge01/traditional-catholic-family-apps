@@ -16,6 +16,7 @@ import {
 	type Litany,
 	type RosarySetId
 } from '@oremus/content/rosary';
+import { inLanguage } from '../lib/language';
 import { cn } from '../lib/utils';
 import { LITANY_TYPE, closingType, litanyColumns, paginateLitany } from '../pagination';
 import type { RosaryStep } from '../rosary-steps';
@@ -44,7 +45,7 @@ function PrayerParagraphs({
 	}
 
 	return (
-		<View className="gap-2.5">
+		<View className="gap-2.5" {...inLanguage(lines[0]?.language ?? 'en')}>
 			{paras.map((p, i) => {
 				if (dropCap && i === 0) {
 					if (p.role === 'all') return <DropCapText key={i} text={p.text} className={sizeClass} size={48} />;
@@ -68,7 +69,7 @@ function PrayerParagraphs({
 
 function AfterPageView({ blocks, lang }: { blocks: Block[]; lang: Lang }) {
 	return (
-		<View className="gap-3">
+		<View className="gap-3" {...inLanguage(lang)}>
 			{blocks.map((block, idx) => {
 				if (block.kind === 'lines') {
 					return (
@@ -110,7 +111,7 @@ function LitanyPageView({ litany, pageIndex, lang, responsive }: { responsive: b
 	if (page.kind === 'closing') {
 		const type = closingType(litany, lang).text;
 		return (
-			<View className="gap-3.5">
+			<View className="gap-3.5" {...inLanguage(lang)}>
 				<View className="gap-1.5">
 					{LAMB_OF_GOD.resps.map((resp, i) => (
 						<Text key={i} className={cn('text-foreground', type)}>
@@ -141,7 +142,7 @@ function LitanyPageView({ litany, pageIndex, lang, responsive }: { responsive: b
 	const cols = responsive ? [rows] : litanyColumns(rows, page.columns, lang);
 
 	return (
-		<View className="flex-row gap-4">
+		<View className="flex-row gap-4" {...inLanguage(lang)}>
 			{cols.map((col, ci) => (
 				<View key={ci} className="flex-1 gap-1">
 					{col.map((r, ri) => (

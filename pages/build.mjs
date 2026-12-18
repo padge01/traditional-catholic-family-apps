@@ -52,7 +52,7 @@ export function sizeOf(path) {
 }
 
 function buildOremus(endpoint) {
-	run('pnpm', ['--filter', '@oremus/web', 'build'], { OREMUS_BASE_PATH: `${BASE}oremus/`, OREMUS_MEDIA: '/nonexistent', VITE_PLAUSIBLE_EVENT_URL: endpoint });
+	run('pnpm', ['--filter', '@oremus/tv', 'export:web'], { OREMUS_BASE_PATH: `${BASE}oremus/`, PLAUSIBLE_EVENT_URL: endpoint });
 	const exported = run('pnpm', ['--filter', '@oremus/tv', 'export-content'], { OREMUS_INCLUDE_LOCAL_AUDIO: '', OREMUS_CONTENT_URL: '' }, true);
 	const version = exported.match(/Verified export: .*\/([a-f0-9]{16})\s*$/m)?.[1];
 	if (!version) throw new Error('The TV content export printed no version');
@@ -88,7 +88,7 @@ export async function buildPages({ release = false } = {}) {
 	mkdirSync(join(output, 'assets'), { recursive: true });
 	for (const [to, from] of Object.entries(SHARED)) cpSync(join(repository, from), join(output, to));
 	writeFileSync(join(output, '.nojekyll'), '');
-	cpSync(join(oremus, 'web/build/client'), join(output, 'oremus'), { recursive: true });
+	cpSync(join(oremus, 'tv/dist/web'), join(output, 'oremus'), { recursive: true });
 	const editions = assembleEditions(join(output, 'oremus'), snapshot(join(oremus, 'tv/dist'), version));
 	if (release && !readEditions(PUBLISHED).has(version)) {
 		throw new Error(`Edition ${version} is not recorded. On the release commit run \`pnpm --filter @oremus/tv prepare-update ${version} ${version} 1\` ` +
