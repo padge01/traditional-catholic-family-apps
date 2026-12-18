@@ -1,8 +1,10 @@
 // One Expo Router app. TV builds (EXPO_TV=1) keep the released TV identity, landscape lock and native plugins.
 // Phone and web builds use a separate identity, so they never replace an installed TV app.
+const tvBuild = require('./tv-build');
+
 module.exports = ({ config }) => {
-	if (process.env.EXPO_TV === '1') {
-		return { ...config, scheme: 'oremus', plugins: ['expo-router', ...config.plugins] };
+	if (tvBuild) {
+		return { ...config, scheme: 'oremus', plugins: ['expo-router', ...config.plugins, './plugins/with-tv-bundle'] };
 	}
 	const baseUrl = (process.env.OREMUS_BASE_PATH || '/').replace(/\/+$/, '');
 	return {

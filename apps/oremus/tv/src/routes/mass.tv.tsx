@@ -1,10 +1,9 @@
-import { useState } from 'react';
 import { ReadingScreen } from '../screens/ReadingScreen';
-import { backToToday, goToSection, takePreview, useTV } from '../tv/state';
+import { backToToday, goToSection, useOpeningParams, useTV } from '../tv/state';
 
 export default function TVMass() {
 	const tv = useTV();
-	const [preview] = useState(() => takePreview('Mass'));
+	const preview = useOpeningParams();
 	return (
 		<ReadingScreen
 			active="Mass"

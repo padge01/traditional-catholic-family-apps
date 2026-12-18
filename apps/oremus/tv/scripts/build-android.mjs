@@ -17,8 +17,9 @@ const usage = 'Usage: node scripts/build-android.mjs <play|fire|home> [--unsigne
 
 export function buildPlan(args, env) {
 	const [target, ...options] = args;
-	const abi = options.find((option) => option.startsWith('--abi='))?.slice(6);
-	if (!['play', 'fire', 'home'].includes(target) || new Set(options).size !== options.length ||
+	const abis = options.filter((option) => option.startsWith('--abi='));
+	const abi = abis[0]?.slice(6);
+	if (!['play', 'fire', 'home'].includes(target) || new Set(options).size !== options.length || abis.length > 1 ||
 		options.some((option) => option !== '--unsigned' && !/^--abi=(armeabi-v7a|arm64-v8a)$/.test(option)) || (abi && target === 'play')) {
 		throw new Error(usage);
 	}

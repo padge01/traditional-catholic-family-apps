@@ -1,7 +1,7 @@
 import '../../global.css';
 
 import { PortalHost } from '@rn-primitives/portal';
-import { Stack, usePathname } from 'expo-router';
+import { Stack, useGlobalSearchParams, usePathname } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { colorScheme } from 'nativewind';
@@ -19,7 +19,7 @@ import { configureTVRemote, emitRemoteAction, type RemoteAction } from '../lib/r
 import { cn } from '../lib/utils';
 import { openDate, watchLocalDay } from '../local-day';
 import { FONTS, PREVIEW_FRAME, type Mode } from '../theme';
-import { TVStateContext, previewParams, routeOfPath, type TVState } from '../tv/state';
+import { TVStateContext, routeOfPath, type TVState } from '../tv/state';
 
 configureTVRemote();
 
@@ -30,7 +30,7 @@ const TV_WIDTH = 1280;
 const TV_HEIGHT = 720;
 
 export default function TVLayout() {
-	const [fontsLoaded] = useFonts({
+	const [fontsLoaded, fontError] = useFonts({
 		[FONTS.heading]: require('../../assets/Jacquard24.ttf'),
 		[FONTS.sans]: require('../../assets/AlagardLectern.ttf')
 	});
@@ -42,7 +42,9 @@ export default function TVLayout() {
 	}, []);
 	const route = routeOfPath(usePathname());
 	const [today, setToday] = useState(todayIso);
-	const [selectedDate, setSelectedDate] = useState(() => validIso(previewParams?.get('date')));
+	// The browser preview can open on a date (`?date=2026-12-25`); the TV always opens on today.
+	const opening = useGlobalSearchParams<{ date?: string }>();
+	const [selectedDate, setSelectedDate] = useState(() => validIso(opening.date));
 	const date = openDate(selectedDate, today);
 	useEffect(() => watchLocalDay(route, setToday), [route]);
 	// The open day's liturgical colour and season, for screens that do not load the day themselves.
@@ -102,7 +104,8 @@ export default function TVLayout() {
 
 	const { width: winW, height: winH } = useWindowDimensions();
 
-	if (!fontsLoaded || !deliveryReady) {
+	// A font that fails to load falls back to the system font rather than leaving the TV blank.
+	if (!(fontsLoaded || fontError) || !deliveryReady) {
 		return <View className={cn(mode === 'dark' && 'dark', 'flex-1 bg-background')} />;
 	}
 

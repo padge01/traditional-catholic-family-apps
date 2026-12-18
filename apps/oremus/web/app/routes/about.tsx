@@ -65,6 +65,7 @@ export default function About() {
 			<section>
 				<h3><a href={licence('Oremus.txt')}>Oremus licence</a></h3>
 			</section>
+			<p className="text-center text-[0.875rem] text-muted-foreground">Build {import.meta.env.OREMUS_BUILD}</p>
 		</main>
 	);
 }

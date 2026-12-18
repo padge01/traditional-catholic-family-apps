@@ -11,7 +11,8 @@
     "typecheck": "react-router typegen && tsc",
     "test": "vitest run",
     "e2e": "playwright test",
-    "test:release": "playwright test --config playwright.release.config.ts"
+    "test:release": "playwright test --config playwright.release.config.ts",
+    "e2e:tv": "playwright test --config playwright.tv.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

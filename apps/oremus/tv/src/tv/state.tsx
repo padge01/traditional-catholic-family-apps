@@ -1,6 +1,5 @@
-import { router } from 'expo-router';
-import { createContext, useContext } from 'react';
-import { Platform } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { createContext, useContext, useState } from 'react';
 import type { Day } from '@oremus/content/schema';
 import type { TVRoute } from '../components/TVHeader';
 import type { RosarySetId } from '@oremus/content/rosary';
@@ -56,16 +55,16 @@ export function goToSection(from: TVRoute, to: TVRoute) {
 
 export const backToToday = () => router.dismissTo(HREF.Today);
 
-/** The web preview's address options (`?date=`, and reader positions such as `?hour=vespers`). */
-export const previewParams =
-	Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : undefined;
-
-const firstPath = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.pathname : '/';
-let previewTaken = false;
-
-/** Reader positions from the address apply once, to the section the preview opened on, never on later visits. */
-export function takePreview(route: TVRoute): URLSearchParams | undefined {
-	if (previewTaken || !firstPath.endsWith(HREF[route])) return undefined;
-	previewTaken = true;
-	return previewParams;
+/**
+ * Reader positions from the address (`?hour=vespers`, `?page=2`), read once when a section opens. Only the browser
+ * preview has them; a section opened from the header has none.
+ */
+export function useOpeningParams(): URLSearchParams {
+	const params = useLocalSearchParams();
+	const [opening] = useState(() => {
+		const search = new URLSearchParams();
+		for (const [key, value] of Object.entries(params)) if (typeof value === 'string') search.set(key, value);
+		return search;
+	});
+	return opening;
 }

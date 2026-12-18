@@ -92,7 +92,7 @@ export function configureTVRemote() {
 }
 
 /** Dispatches a Back/Menu event to the most recently registered handler (dialog first, then navigator). */
-export function dispatchBack(): boolean {
+function dispatchBack(): boolean {
 	const list = [...backListeners];
 	for (let i = list.length - 1; i >= 0; i--) {
 		if (list[i]()) return true;

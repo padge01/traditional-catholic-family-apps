@@ -95,8 +95,8 @@ pnpm check-assets:public
 - **Play and Fire OS:** follow [Android releases](ANDROID.md). Use the same URL for streaming staging, checks
   and builds. Run `pnpm build:play --unsigned` and `pnpm build:fire --unsigned` sequentially for local checks.
   They restage content and run prebuild. Do not submit these files. See the [submission checklist](../store/README.md).
-- **Apple TV** (macOS, Xcode and CocoaPods): run `EXPO_TV=1 pnpm exec expo prebuild --platform ios`, open the
-  generated workspace and verify the tvOS target, artwork and signing before archiving.
+- **Apple TV** (macOS, Xcode and CocoaPods): run `EXPO_TV=1 pnpm exec expo prebuild --platform ios`. It writes
+  `EXPO_TV=1` into `ios/.xcode.env`, so Xcode bundles the TV screens. Open the generated workspace and verify the tvOS target, artwork and signing before archiving.
 - Inspect `oremus/` assets: 2026–2040 calendars, 180 Office months, the 13 books they share, full Mass index and
   dictionary pages, notices, no `audio/` directory and seventeen tracks in `chant.json`. Expect twenty-two `.m4a`
   recordings and pictures of at most 1280 px offline, or only the bells, 400 px previews and a twenty-one-track

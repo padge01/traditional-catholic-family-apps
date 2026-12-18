@@ -13,13 +13,7 @@ export const LITURGICAL_SWATCH: Record<Day['color'], { bg: string; ink: string; 
 };
 
 /** The browser preview's frame around the TV stage: always dark, whatever pages are open on the TV. */
-export const PREVIEW_FRAME = {
-	page: '#0e0911',
-	key: '#1c1220',
-	edge: '#3a2b42',
-	ink: '#eadfc8',
-	muted: '#b9a88c'
-} as const;
+export { default as PREVIEW_FRAME } from './preview-frame.json';
 
 export const FONTS = {
 	heading: 'Jacquard',
