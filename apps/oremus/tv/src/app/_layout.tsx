@@ -1,7 +1,10 @@
 import '../../global.css';
 import { Literata_400Regular } from '@expo-google-fonts/literata/400Regular';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { setAudioModeAsync } from 'expo-audio';
 import { useFonts } from 'expo-font';
+import { PortalHost } from '@rn-primitives/portal';
+import { ChantProvider } from '../components/ChantContext';
 import { Slot } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { initializeDelivery } from '../lib/bundled-assets';
@@ -16,13 +19,19 @@ export default function Layout() {
 		Literata: Literata_400Regular
 	});
 	useEffect(() => {
+		void setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
 		initializeDelivery().catch(() => undefined).finally(() => setReady(true));
 	}, []);
 	if (error) throw error;
 	if (!loaded || !ready) return null;
 	return (
 		<QueryClientProvider client={client}>
-			<ReadingPreferences><Slot /></ReadingPreferences>
+			<ReadingPreferences>
+				<ChantProvider>
+					<Slot />
+					<PortalHost />
+				</ChantProvider>
+			</ReadingPreferences>
 		</QueryClientProvider>
 	);
 }

@@ -1,9 +1,8 @@
-import { COLORS, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
+import { COLORS, mysteriesFor, RANKS, feastName, plain, seasonLabel } from '@oremus/content/liturgy';
 import { collectOf, gospelOf } from '@oremus/content/readings';
 import type { Picture } from '@oremus/content/schema';
-import * as Toggle from '@rn-primitives/toggle-group';
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
@@ -14,7 +13,7 @@ import { MissalBlock } from '../components/MissalBlock';
 import { PaperBackground } from '../components/Paper';
 import { PixelIcon } from '../components/PixelIcon';
 import { ReadingText, useReadingPreferences } from '../components/ReadingPreferences';
-import { buttonVariants } from '../components/ui/button';
+import { action, ReadingChoices, ReadingControls } from '../components/ReadingControls';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { FIRST_ISO, LAST_ISO, dayMediaUri, formatLongDate, loadDay, loadMass, loadPicture, loadStory, shiftIso, todayIso, validIso } from '../content';
@@ -39,8 +38,6 @@ function Painting({ art, wide }: { art: Picture; wide: boolean }) {
 		</View>
 	);
 }
-
-const action = cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'min-h-11 min-w-11 px-2.5 focus:border-ring focus:bg-focus-bg active:bg-secondary');
 
 function DayArrow({ before, date, onChange }: { before?: boolean; date: string; onChange: (date: string) => void }) {
 	const disabled = date === (before ? FIRST_ISO : LAST_ISO);
@@ -72,15 +69,7 @@ function Reading({ data, wide }: { data: Page; wide: boolean }) {
 				{day.title ? <Text className="text-[18px] text-muted-foreground">{day.title}</Text> : null}
 			</View>
 			{!wide && art && <Painting art={art} wide={false} />}
-			<Toggle.Root type="single" accessibilityLabel="Reading" value={tab} onValueChange={v => { if (v) setTab(v); }}
-				className="flex-row self-start rounded-md border border-border bg-card p-1">
-				{['Story', 'Gospel'].map(value => (
-					<Toggle.Item key={value} value={value} accessibilityLabel={value}
-						className={cn('min-h-11 min-w-24 items-center justify-center rounded border-2 border-transparent focus:border-ring', value === tab && 'bg-primary')}>
-						<Text className={cn('text-[18px]', value === tab && 'text-primary-foreground')}>{value}</Text>
-					</Toggle.Item>
-				))}
-			</Toggle.Root>
+			<ReadingChoices label="Reading" options={['Story', 'Gospel'].map(value => ({ value, label: value }))} value={tab} onChange={setTab} />
 			<ReadingText>
 				{tab === 'Story' ? (
 					<>
@@ -113,11 +102,12 @@ function Reading({ data, wide }: { data: Page; wide: boolean }) {
 }
 
 export default function Today() {
-	const { dark, toggleTheme, literata, toggleFont } = useReadingPreferences();
+	const { dark } = useReadingPreferences();
 	const { width } = useWindowDimensions();
 	const wide = width >= 950;
 	const params = useLocalSearchParams<{ date?: string }>();
-	const [pinned, setPinned] = useState(() => validIso(params.date));
+	const pinned = validIso(params.date);
+	const setPinned = (date: string | null) => router.setParams({ date: date ?? undefined });
 	const [today, setToday] = useState(todayIso);
 	useEffect(() => watchLocalDay('Today', setToday), []);
 	const date = openDate(pinned, today);
@@ -131,14 +121,7 @@ export default function Today() {
 				<View className={cn('mx-auto w-full max-w-[1320px] gap-2 py-2', wide ? 'flex-row items-center justify-between px-8' : 'px-3')}>
 					<View className={cn('flex-row items-center justify-between', wide && 'flex-1')}>
 						<Text className="font-heading text-[38px] leading-[46px] text-rubric">Oremus</Text>
-						<View className="flex-row items-center gap-2">
-							<Pressable role="button" className={cn(action, 'min-w-28')} accessibilityLabel="Literata reading font" aria-pressed={literata} onPress={toggleFont}>
-								<Text className="text-[17px]">Aa · {literata ? 'Literata' : 'Original'}</Text>
-							</Pressable>
-							<Pressable role="button" className={action} accessibilityLabel={dark ? 'Day' : 'Evening'} onPress={toggleTheme}>
-								<PixelIcon name={dark ? 'sun' : 'moon'} />
-							</Pressable>
-						</View>
+						<ReadingControls />
 					</View>
 					<View className={cn('flex-row items-center gap-2', wide && 'ml-8')}>
 						<DayArrow before date={date} onChange={setPinned} />
@@ -164,6 +147,17 @@ export default function Today() {
 						{isError && <Pressable role="button" className={action} onPress={() => void refetch()}><Text>Try again</Text></Pressable>}
 					</View>
 				)}
+				<GoldRule />
+				<View className="items-center px-4 py-2">
+					<Link href={{ pathname: '/rosary', params: { date } }} asChild>
+						<Pressable accessibilityLabel="Rosary" className={cn(action, 'w-full max-w-[420px] gap-3')}>
+							<PixelIcon name="beads" className="bg-rubric" />
+							<Text className="text-[19px]">Rosary</Text>
+							<Text className="text-[16px] text-muted-foreground">{data && mysteriesFor(date, data.day.season).name}</Text>
+							<PixelIcon name="right" scale={1} />
+						</Pressable>
+					</Link>
+				</View>
 			</SafeAreaView>
 		</PaperBackground>
 	);

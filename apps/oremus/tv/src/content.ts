@@ -91,3 +91,6 @@ export const dayMediaUri = (file: string) => bundledAssetUri(`media/${file}`);
 export const rosaryMediaUri = (art: string) => bundledAssetUri(`media/rosary/${art}`);
 export const jesseMediaUri = (art: string) => bundledAssetUri(`media/jesse-tree/${art}`);
 export const prayerMediaUri = (art: string) => bundledAssetUri(`media/${art}`);
+
+export const eastertide = (season: string, feast: string) =>
+	['paschatis', 'ascensionis', 'pentecostes'].includes(season) || feast === 'Holy Saturday';

@@ -1,10 +1,12 @@
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { View } from 'react-native';
-import type { RosarySetId } from '@oremus/content/rosary';
+import { Platform, Pressable, View } from 'react-native';
+import { ROSARY_SETS, type RosarySetId } from '@oremus/content/rosary';
 import { audioTrackUri, formatAudioTime, type RosaryVoice } from '../audio';
 import { usePlaybackError } from '../lib/use-playback-error';
 import { useChant } from './ChantContext';
+import { cn } from '../lib/utils';
+import { action as control } from './ReadingControls';
 import { PixelIcon } from './PixelIcon';
 import { Button } from './ui/button';
 import { Text } from './ui/text';
@@ -19,6 +21,8 @@ export interface RosaryAudioBarProps {
 	setId: RosarySetId;
 	isActive: boolean;
 	synced?: boolean;
+	responsive?: boolean;
+	initialTime?: number;
 	extraLabel?: string | null;
 	onTimeUpdate?: (currentTime: number, playing: boolean) => void;
 	onFirstPlay: () => void;
@@ -31,15 +35,15 @@ export interface RosaryAudioBarProps {
  * - Reports live playback position so cued recordings auto-advance beads and paintings hands-free.
  */
 export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>(function RosaryAudioBar(
-	{ voice, setId, isActive, synced = false, extraLabel = null, onTimeUpdate, onFirstPlay, onOpenVoiceMenu },
+	{ voice, setId, isActive, responsive, initialTime = 0, synced = false, extraLabel = null, onTimeUpdate, onFirstPlay, onOpenVoiceMenu },
 	ref
 ) {
 	const player = useAudioPlayer(null, { updateInterval: 500 });
 	const status = useAudioPlayerStatus(player);
 	const { failed, clearError } = usePlaybackError(player);
 	const started = useRef(false);
-	const [pending, setPending] = useState<number | null>(null);
-	const lastPosition = useRef(0);
+	const [pending, setPending] = useState<number | null>(initialTime || null);
+	const lastPosition = useRef(initialTime);
 	const chant = useChant();
 	const seek = useCallback((seconds: number) => {
 		const target = Math.max(0, seconds);
@@ -71,7 +75,7 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 	const pct = duration > 0 ? Math.min(100, (current / duration) * 100) : 0;
 
 	useEffect(() => {
-		if (pending !== null && status.isLoaded && !failed) {
+		if (pending !== null && started.current && status.isLoaded && !failed) {
 			void player.seekTo(pending);
 			setPending(null);
 			return;
@@ -91,7 +95,20 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 				player.replace({ uri: audioTrackUri(voice, setId) });
 				if (!started.current) onFirstPlay();
 				else setPending(lastPosition.current);
+				// Set the initial web position inside the user gesture, before audio can sound.
+				if (Platform.OS === 'web' && lastPosition.current) {
+					void player.seekTo(lastPosition.current);
+					setPending(null);
+				}
 				started.current = true;
+			}
+			if (responsive) {
+				player.setActiveForLockScreen(true, {
+					title: ROSARY_SETS[setId].name, artist: voice.label, albumTitle: 'Oremus'
+				}, {
+					showSeekForward: true, showSeekBackward: true,
+					seekForwardIntervalSeconds: 15, seekBackwardIntervalSeconds: 15
+				});
 			}
 			player.play();
 		}
@@ -102,6 +119,31 @@ export const RosaryAudioBar = forwardRef<RosaryAudioHandle, RosaryAudioBarProps>
 		seek(target);
 	};
 	const action = failed ? 'Retry' : status.playing ? 'Pause' : 'Play';
+
+	if (responsive) {
+		return (
+			<View className="flex-row items-center gap-2">
+				<Pressable role="button" className={cn(control, 'w-[82px]')} onPress={togglePlay} accessibilityLabel={`${action} ${voice.label}`}>
+					<PixelIcon name={status.playing ? 'pause' : 'play'} scale={1} />
+					<Text className="text-[17px]">{action}</Text>
+				</Pressable>
+				<Pressable role="button" accessibilityLabel="Change Rosary recording" onPress={onOpenVoiceMenu}
+					className="min-h-11 flex-1 justify-center rounded border border-transparent focus:border-ring">
+					<Text numberOfLines={1} className="text-[16px]">{voice.label}</Text>
+					<Text numberOfLines={1} className="text-[14px] text-muted-foreground">
+						{failed ? 'Audio unavailable' : extraLabel || [formatAudioTime(current), duration ? formatAudioTime(duration) : voice.detail].filter(Boolean).join(' · ')}
+					</Text>
+					<View className="mt-1 h-[3px] bg-secondary"><View className="h-full bg-gold" style={{ width: `${pct}%` }} /></View>
+				</Pressable>
+				{[-15, 15].map(delta => (
+					<Pressable key={delta} role="button" className={cn(control, 'px-1')} onPress={() => seekBy(delta)}
+						accessibilityLabel={delta < 0 ? 'Rewind 15 seconds' : 'Forward 15 seconds'}>
+						<Text className="text-[16px]">{delta < 0 ? '−15s' : '+15s'}</Text>
+					</Pressable>
+				))}
+			</View>
+		);
+	}
 
 	return (
 		<View className="w-full flex-row items-center gap-3 border-t border-border pt-2.5">

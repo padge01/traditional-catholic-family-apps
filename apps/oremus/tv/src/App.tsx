@@ -16,7 +16,7 @@ import { ChantDialog } from './components/ChantDialog';
 import type { TVRoute } from './components/TVHeader';
 import { StagePortalContext } from './components/ui/dialog';
 import { Text } from './components/ui/text';
-import { loadDay, todayIso, validIso } from './content';
+import { eastertide, loadDay, todayIso, validIso } from './content';
 import { initializeDelivery } from './lib/bundled-assets';
 import { configureTVRemote, emitRemoteAction, type RemoteAction } from './lib/remote';
 import { cn } from './lib/utils';
@@ -33,9 +33,6 @@ configureTVRemote();
 
 const TV_WIDTH = 1280;
 const TV_HEIGHT = 720;
-
-const eastertide = (season: string, feast: string) =>
-	['paschatis', 'ascensionis', 'pentecostes'].includes(season) || feast === 'Holy Saturday';
 
 const preview = Platform.OS === 'web' && typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : undefined;
 

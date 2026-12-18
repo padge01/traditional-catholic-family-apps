@@ -1,0 +1,45 @@
+import * as Toggle from '@rn-primitives/toggle-group';
+import { Pressable, View } from 'react-native';
+import { cn } from '../lib/utils';
+import { PixelIcon } from './PixelIcon';
+import { useReadingPreferences } from './ReadingPreferences';
+import { buttonVariants } from './ui/button';
+import { Text } from './ui/text';
+
+export const action = cn(buttonVariants({ variant: 'outline', size: 'sm' }),
+	'min-h-11 min-w-11 px-2.5 focus:border-ring focus:bg-focus-bg active:bg-secondary');
+
+export function ReadingControls() {
+	const { dark, toggleTheme, literata, toggleFont } = useReadingPreferences();
+	return (
+		<View className="flex-row items-center gap-2">
+			<Pressable role="button" className={cn(action, 'min-w-28')} accessibilityLabel="Literata reading font" aria-pressed={literata} onPress={toggleFont}>
+				<Text className="text-[17px]">Aa · {literata ? 'Literata' : 'Original'}</Text>
+			</Pressable>
+			<Pressable role="button" className={action} accessibilityLabel={dark ? 'Day' : 'Evening'} onPress={toggleTheme}>
+				<PixelIcon name={dark ? 'sun' : 'moon'} />
+			</Pressable>
+		</View>
+	);
+}
+
+export function ReadingChoices<T extends string>({ label, options, value, onChange, compact }: {
+	label: string;
+	options: { value: T; label: string }[];
+	value: T;
+	onChange: (value: T) => void;
+	compact?: boolean;
+}) {
+	return (
+		<Toggle.Root type="single" accessibilityLabel={label} value={value} onValueChange={v => { if (v) onChange(v as T); }}
+			className="flex-row flex-wrap self-start rounded-md border border-border bg-card p-1">
+			{options.map(option => (
+				<Toggle.Item key={option.value} value={option.value} accessibilityLabel={option.label}
+					className={cn('min-h-11 items-center justify-center rounded border-2 border-transparent focus:border-ring',
+						compact ? 'px-2' : 'min-w-24', option.value === value && 'bg-primary')}>
+					<Text className={cn(compact ? 'text-[17px]' : 'text-[18px]', option.value === value && 'text-primary-foreground')}>{option.label}</Text>
+				</Toggle.Item>
+			))}
+		</Toggle.Root>
+	);
+}
