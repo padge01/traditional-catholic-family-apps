@@ -165,48 +165,9 @@ importers:
 
   apps/oremus/web:
     dependencies:
-      '@base-ui/react':
-        specifier: ^1.9.0
-        version: 1.9.0(@date-fns/tz@1.5.0)(@types/react@19.3.3)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@plausible-analytics/tracker':
         specifier: 0.4.7
         version: 0.4.7
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      cn:
-        specifier: ^0.5.2
-        version: 0.5.2
-      date-fns:
-        specifier: ^4.4.0
-        version: 4.4.0
-      lucide-react:
-        specifier: ^1.84.0
-        version: 1.85.0(@types/react@19.3.3)(react@19.3.1)
-      media-chrome:
-        specifier: ^4.19.5
-        version: 4.19.5(react@19.3.1)
-      react:
-        specifier: ^19.3.1
-        version: 19.3.1
-      react-day-picker:
-        specifier: ^10.0.2
-        version: 10.0.2(@types/react@19.3.3)(react@19.3.1)
-      react-dom:
-        specifier: ^19.3.1
-        version: 19.3.1(react@19.3.1)
-      react-router:
-        specifier: ^8.5.3
-        version: 8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      shadcn:
-        specifier: ^4.23.1
-        version: 4.23.1
-      tw-animate-css:
-        specifier: ^1.4.0
-        version: 1.4.0
-      valibot:
-        specifier: ^1.5.0
-        version: 1.5.0(typescript@5.9.3)
     devDependencies:
       '@oremus/content':
         specifier: workspace:*
@@ -214,42 +175,21 @@ importers:
       '@playwright/test':
         specifier: ^1.65.1
         version: 1.65.2
-      '@react-router/dev':
-        specifier: ^8.5.3
-        version: 8.5.3(react-router@8.5.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(typescript@5.9.3)(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4))
-      '@tailwindcss/vite':
-        specifier: ^4.2.2
-        version: 4.3.5(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4))
       '@types/node':
         specifier: ^22
         version: 22.20.7
-      '@types/react':
-        specifier: ^19.3.0
-        version: 19.3.3
-      '@types/react-dom':
-        specifier: ^19.3.0
-        version: 19.3.0(@types/react@19.3.3)
-      tailwindcss:
-        specifier: ^4.2.2
-        version: 4.3.5
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
       vite:
         specifier: ^8.0.3
         version: 8.4.0(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4)
-      vite-plugin-pwa:
-        specifier: 2.0.0
-        version: 2.0.0(@vite-pwa/assets-generator@2.0.0(@types/node@22.20.7))(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4))(workbox-build@7.4.1(@types/babel__core@7.20.5))(workbox-window@7.4.1)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.20.7)(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0)(terser@5.51.4))
       workbox-build:
         specifier: 7.4.1
         version: 7.4.1(@types/babel__core@7.20.5)
-      workbox-window:
-        specifier: ^7.4.1
-        version: 7.4.1
 
   apps/storybook/content:
     dependencies:
@@ -3293,11 +3233,6 @@ packages:
   caniuse-lite@1.0.30001829:
     resolution: {integrity: sha512-FeVvlaVr3r+cdHIYXyZhtVkqroSYjYaoNxItxQNjusurUE+IqODawDsbzk02HJgi2RdKiaGGFm+EKbXku+yITg==}
 
-  ce-la-react@0.3.2:
-    resolution: {integrity: sha512-QJ6k4lOD/btI08xG8jBPxRCGXvCnusGGkTsiXk0u3NqUu/W+BXRnFD4PYjwtqh8AWmGa5LDbGk0fLQsqr0nSMA==}
-    peerDependencies:
-      react: '>=17.0.0'
-
   chai@6.3.0:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
@@ -4747,9 +4682,6 @@ packages:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
     engines: {node: '>= 0.4'}
 
-  media-chrome@4.19.5:
-    resolution: {integrity: sha512-iMn1PJsQrgkgBoKLkxVKiaO9c57y84rVqQzN84IXpPvVR9t62bgqVB1nKhuDND1Y1POKhSJLHXfH2+ESX0C1yg==}
-
   memoize-one@5.2.1:
     resolution: {integrity: sha512-zYiwtZUcYyXKo/np96AGZAckk+FWWsUdJ3cHGGmld7+AhvcWmQyGCYUh1hc4Q/pkOhb65dQR/pqCyK0cOaHz4Q==}
 
@@ -5308,16 +5240,6 @@ packages:
   range-parser@1.2.1:
     resolution: {integrity: sha512-Hrgsx+orqoygnmhFbKaHE6c296J+HTAQXoxEF6gNupROmmGJRoyzfG3ccAveqCBrwr/2yxQ5BVd/GTl5agOwSg==}
     engines: {node: '>= 0.6'}
-
-  react-day-picker@10.0.2:
-    resolution: {integrity: sha512-QetiKtZWE9Uaw/pM/SYNv6WPYOTRnSJ2puL0GgwkmUFMIwiY0dtjH1W4B7DOVXVNQM0ZOClGpH/heOfBSzWeiA==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      '@types/react': '>=16.8.0'
-      react: '>=16.8.0'
-    peerDependenciesMeta:
-      '@types/react':
-        optional: true
 
   react-devtools-core@6.1.5:
     resolution: {integrity: sha512-ePrwPfxAnB+7hgnEr8vpKxL9cmnp7F322t8oqcPshbIQQhDKgFDW4tjhF2wjVbdXF9O/nyuy3sQWd9JGpiLPvA==}
@@ -7398,7 +7320,8 @@ snapshots:
   '@canvas/image-data@1.1.0':
     optional: true
 
-  '@date-fns/tz@1.5.0': {}
+  '@date-fns/tz@1.5.0':
+    optional: true
 
   '@dotenvx/dotenvx@1.75.1':
     dependencies:
@@ -9664,10 +9587,6 @@ snapshots:
 
   caniuse-lite@1.0.30001829: {}
 
-  ce-la-react@0.3.2(react@19.3.1):
-    dependencies:
-      react: 19.3.1
-
   chai@6.3.0: {}
 
   chalk@2.4.2:
@@ -11051,12 +10970,6 @@ snapshots:
 
   math-intrinsics@1.1.0: {}
 
-  media-chrome@4.19.5(react@19.3.1):
-    dependencies:
-      ce-la-react: 0.3.2(react@19.3.1)
-    transitivePeerDependencies:
-      - react
-
   memoize-one@5.2.1: {}
 
   memoize-one@6.0.0: {}
@@ -11790,14 +11703,6 @@ snapshots:
   queue-microtask@1.2.3: {}
 
   range-parser@1.2.1: {}
-
-  react-day-picker@10.0.2(@types/react@19.3.3)(react@19.3.1):
-    dependencies:
-      '@date-fns/tz': 1.5.0
-      date-fns: 4.4.0
-      react: 19.3.1
-    optionalDependencies:
-      '@types/react': 19.3.3
 
   react-devtools-core@6.1.5:
     dependencies:

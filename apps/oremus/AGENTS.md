@@ -23,8 +23,7 @@ the Divine Office, prayers, the Jesse Tree and the calendar. Inherits all repo-w
 apps/oremus/content/   @oremus/content: Valibot schema, SSPX calendar, Divinum Officium Mass and Office, prayers, pictures
 apps/oremus/tv/        @oremus/tv: one Expo Router app for TV, phone and web; `.tv.tsx` screens are the TV's (EXPO_TV=1).
                        Its web export is the website (tv/dist/web). See tv/README.md
-apps/oremus/web/       @oremus/web: the books and icons, the site's scripts and every browser test. `app/` is the former
-                       React Router website: no build uses it, and it goes once the Expo site is accepted
+apps/oremus/web/       @oremus/web: the books and icons, the site's scripts, Docker build and every browser test
 apps/oremus/roku/      Native Roku SceneGraph app; offline prayer books, connected Mass, Office and recordings
 apps/oremus/store/     Local submission checklist, draft listings and privacy policy
 ```
@@ -36,14 +35,13 @@ pnpm install
 pnpm oremus:content    # rebuild web/public/content, which is in git (YEARS=2026-2040; SSPX answers cached in
                        # content/data/ordo); needs git and perl: clones Divinum Officium into content/.cache on
                        # first run. Pictures stay in content/media; the site links them as media/.
-pnpm oremus:dev        # website on http://localhost:5173
+pnpm oremus:dev        # phone and web preview on http://localhost:5295
 pnpm oremus:typecheck
-pnpm oremus:test       # unit tests (Vitest) for web/app/lib and content/src
-pnpm oremus:e2e        # browser tests (Playwright, in Chrome; use --workers 2 if CPU is busy)
-pnpm --filter @oremus/web exec playwright test -c playwright.today.config.ts   # Expo phone and web screens
+pnpm oremus:test       # unit tests (Vitest) for web/scripts and content/src
+pnpm oremus:e2e        # Expo phone and web browser tests (Playwright, in Chrome)
 pnpm --filter @oremus/web e2e:tv   # Expo TV screens in the browser, driven with arrows, Enter and Escape
 pnpm oremus:build      # the website, from the Expo app, in apps/oremus/tv/dist/web
-pnpm oremus:release    # web and TV types and tests, website, Expo and TV browser checks, verified public web build;
+pnpm oremus:release    # web and TV types and tests, Expo phone/web and TV browser checks, verified public web build;
                        # no deployment
 pnpm pages:build       # the GitHub Pages site in build/pages; no deployment
 pnpm pages:check       # that site as Pages serves it: TV and Roku files by SHA-256, then browser checks

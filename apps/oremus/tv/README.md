@@ -137,7 +137,7 @@ From the repository root, the following commands test the phone and web screens 
 website and check that build: offline use, deep links, recordings, and every page at phone and computer widths.
 
 ```sh
-pnpm --filter @oremus/web exec playwright test --config playwright.today.config.ts
+pnpm oremus:e2e
 pnpm oremus:build
 pnpm --filter @oremus/web test:release
 ```

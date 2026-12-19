@@ -3,7 +3,7 @@ import { init, track } from '@plausible-analytics/tracker';
 const domain = 'traditionathome.com';
 const origin = 'https://' + domain;
 
-// A document load counts once. React Router navigation and prayer progress stay on the device.
+// A document load counts once. In-app navigation and prayer progress stay on the device.
 function countVisit() {
 	if (location.origin !== origin || window.top !== window || !navigator.onLine ||
 		navigator.doNotTrack === '1' || ('globalPrivacyControl' in navigator && navigator.globalPrivacyControl)) return;

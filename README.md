@@ -14,7 +14,7 @@ You need [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io) 10.
 
 ```bash
 pnpm install
-pnpm oremus:dev        # Oremus at http://localhost:5173
+pnpm oremus:dev        # Oremus at http://localhost:5295
 pnpm oremus:build      # a static site in apps/oremus/tv/dist/web, to put on any web server
 ```
 
@@ -47,7 +47,7 @@ To reproduce the dashboard, register the domain in Plausible and create the foll
 The dashboard also has pageview goals for `/oremus/` and `/install/oremus/`.
 Use the Pages report for `/`, `/install/oremus/` and `/oremus/`. Each fresh Oremus web load counts once
 under `/oremus/`, including deep links. Prayer navigation, dates and reading positions stay out of the report.
-The [client module](apps/oremus/web/app/lib/visits.ts) uses the official npm tracker without a dashboard key.
+The [client module](apps/oremus/web/scripts/visits.ts) uses the official npm tracker without a dashboard key.
 The TV apps and local copies send no events. `pnpm pages:check` intercepts the analytics requests locally.
 
 ## Contributing

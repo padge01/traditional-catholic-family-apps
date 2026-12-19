@@ -27,7 +27,7 @@ From the repository's root, with Node.js 24 and pnpm 10:
 
 ```bash
 pnpm install
-pnpm oremus:dev        # http://localhost:5173
+pnpm oremus:dev        # http://localhost:5295
 pnpm oremus:build      # a static site in tv/dist/web
 ```
 

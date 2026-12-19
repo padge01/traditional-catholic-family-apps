@@ -26,11 +26,11 @@ const report = join(repository, 'build/pages-report.json');
 const oremus = join(repository, 'apps/oremus');
 /** The suite's pages wear Oremus's fonts, paper and gilt: copied from the apps here, so they are never kept twice. */
 const SHARED = {
-	'assets/Jacquard24.ttf': 'apps/oremus/web/app/assets/Jacquard24.ttf',
+	'assets/Jacquard24.ttf': 'apps/oremus/tv/assets/Jacquard24.ttf',
 	'assets/Jacquard24.txt': 'apps/oremus/web/public/licenses/Jacquard24.txt',
-	'assets/AlagardLectern.ttf': 'apps/oremus/web/app/assets/AlagardLectern.ttf',
+	'assets/AlagardLectern.ttf': 'apps/oremus/tv/assets/AlagardLectern.ttf',
 	'assets/Alagard.txt': 'apps/oremus/web/public/licenses/Alagard.txt',
-	'assets/grain.png': 'apps/oremus/web/app/assets/grain.png',
+	'assets/grain.png': 'apps/oremus/tv/assets/grain.png',
 	'assets/annunciation.jpg': 'apps/oremus/content/media/day/105.jpg',
 	'assets/storybook.png': 'apps/storybook/web/public/icon-192.png'
 };

@@ -10,7 +10,6 @@ test('public builds isolate local audio and reject unexpected or linked files', 
 	const root = mkdtempSync(join(tmpdir(), 'oremus-site-'));
 	try {
 		const web = join(root, 'web');
-		const stage = join(web, '.release-public');
 		const media = join(root, 'content/media');
 		const source = join(web, 'public');
 		writeBookFixture(join(source, 'content'));
@@ -25,22 +24,18 @@ test('public builds isolate local audio and reject unexpected or linked files', 
 		cpSync(join(import.meta.dirname, '../public/licenses'), join(source, 'licenses'), { recursive: true });
 		cpSync(join(import.meta.dirname, 'public-site.mjs'), join(web, 'scripts/public-site.mjs'));
 		cpSync(join(import.meta.dirname, '../base-path.ts'), join(web, 'base-path.ts'));
-		const run = (mode = 'stage') => spawnSync(process.execPath, [join(web, 'scripts/public-site.mjs'), mode], { encoding: 'utf8', env: { ...process.env, OREMUS_MEDIA: root } });
-		const staged = run();
-		expect(staged.status, staged.stderr).toBe(0);
-		expect(existsSync(join(stage, 'audio'))).toBe(false);
-		expect(JSON.parse(readFileSync(join(stage, 'chant.json'), 'utf8'))).toEqual(PUBLIC_CHANT);
-		expect(readFileSync(join(source, 'audio/test.mp3'), 'utf8')).toBe('private');
 		const fonts = join(root, 'tv/node_modules/@expo-google-fonts/literata');
 		mkdirSync(fonts, { recursive: true });
 		writeFileSync(join(fonts, 'LICENSE_FONT'), 'OFL');
 		const expo = join(root, 'tv/dist/web-assets');
-		const stagedExpo = run('stage-expo');
-		expect(stagedExpo.status, stagedExpo.stderr).toBe(0);
+		const run = () => spawnSync(process.execPath, [join(web, 'scripts/public-site.mjs'), 'stage-expo'], { encoding: 'utf8', env: { ...process.env, OREMUS_MEDIA: root } });
+		const staged = run();
+		expect(staged.status, staged.stderr).toBe(0);
 		expect(existsSync(join(expo, 'audio'))).toBe(false);
 		expect(readFileSync(join(expo, 'rosary-audio.json'), 'utf8')).toBe('null');
 		expect(JSON.parse(readFileSync(join(expo, 'chant.json'), 'utf8'))).toEqual(PUBLIC_CHANT);
 		expect(readFileSync(join(expo, 'licenses/Literata.txt'), 'utf8')).toBe('OFL');
+		expect(readFileSync(join(source, 'audio/test.mp3'), 'utf8')).toBe('private');
 		writeFileSync(join(media, 'test.mp3'), 'private');
 		expect(run().stderr).toContain('Unexpected public file');
 		rmSync(join(media, 'test.mp3'));

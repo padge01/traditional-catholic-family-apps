@@ -7,7 +7,7 @@
 @font-face { font-family: 'Alagard'; src: url('/assets/AlagardLectern.ttf') format('truetype'); font-display: block; }
 
 :root {
-	/* Oremus's vellum and ink by day, with the rubric red of a missal and gilt (apps/oremus/web/app/app.css). */
+	/* Oremus's vellum and ink by day, with the rubric red of a missal and gilt (apps/oremus/tv/global.css). */
 	--paper: #efe4c8;
 	--ink: #3a2a1c;
 	--muted: #63503b;

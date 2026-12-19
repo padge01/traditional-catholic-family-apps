@@ -10,7 +10,7 @@ export async function buildVisits(outDir, endpoint) {
 		build: {
 			outDir,
 			emptyOutDir: false,
-			lib: { entry: resolve(import.meta.dirname, '../app/lib/visits.ts'), formats: ['es'], fileName: () => 'visits-[hash].js' }
+			lib: { entry: resolve(import.meta.dirname, 'visits.ts'), formats: ['es'], fileName: () => 'visits-[hash].js' }
 		}
 	});
 	return output[0].fileName;
