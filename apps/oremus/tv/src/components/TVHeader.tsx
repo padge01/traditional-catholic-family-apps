@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react';
 import { Image, View } from 'react-native';
-import { SpatialNavigationView } from 'react-tv-space-navigation';
+import { SpatialNavigationNode, type SpatialNavigationNodeRef } from 'react-tv-space-navigation';
 import type { Day } from '@oremus/content/schema';
 import { cn } from '../lib/utils';
 import type { Mode } from '../theme';
@@ -45,11 +46,25 @@ export interface TVHeaderProps {
  */
 export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }: TVHeaderProps) {
 	const chant = useChant();
+	const activeBtnRef = useRef<SpatialNavigationNodeRef>(null);
+	const enteredRef = useRef(false);
+	useEffect(() => {
+		enteredRef.current = false;
+	}, [active]);
+
 	return (
 		<>
 			<Ribbon color={ribbonColor} />
 
-			<SpatialNavigationView direction="horizontal">
+			<SpatialNavigationNode
+				orientation="horizontal"
+				onActive={() => {
+					if (!enteredRef.current && active) {
+						enteredRef.current = true;
+						activeBtnRef.current?.focus();
+					}
+				}}
+			>
 				<View className="w-full flex-row items-center py-2.5 pl-[76px] pr-9">
 					{/* The name, a calm mark: not a button. */}
 					<View className="flex-1 items-start">
@@ -65,6 +80,7 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 							return (
 								<Button
 									key={s.id}
+									focusRef={here ? activeBtnRef : undefined}
 									variant="ghost"
 									size="sm"
 									className="px-1"
@@ -122,7 +138,7 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 						</Button>
 					</View>
 				</View>
-			</SpatialNavigationView>
+			</SpatialNavigationNode>
 
 			<GoldRule />
 		</>

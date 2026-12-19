@@ -51,23 +51,29 @@ export function ToggleGroup<T extends string>({
 									focusable={false}
 									accessibilityLabel={opt.label}
 									className={cn(
-										'flex-row items-center gap-1.5 rounded-[4px] border-2',
-										compact ? 'px-3 py-1' : 'px-3.5 py-1.5',
-										selected ? 'bg-primary' : isFocused ? 'bg-focus-bg' : 'bg-transparent',
+										'rounded-[6px] border-2 p-[2px]',
 										isFocused ? 'border-ring' : 'border-transparent'
 									)}
 								>
-									<View className={cn('h-1.5 w-1.5 rounded-full bg-primary-foreground', !selected && 'opacity-0')} />
-									<Text
+									<View
 										className={cn(
-											compact ? 'text-[17px]' : 'text-[18px]',
-											selected ? 'text-primary-foreground' : isFocused ? 'text-foreground' : 'text-muted-foreground'
+											'flex-row items-center gap-1.5 rounded-[3px]',
+											compact ? 'px-2.5 py-0.5' : 'px-3 py-1',
+											selected ? 'bg-primary' : isFocused ? 'bg-focus-bg' : 'bg-transparent'
 										)}
 									>
-										{opt.label}
-									</Text>
-									{/* The dot's space again on the right, so the label sits centred in the focus ring. */}
-									<View className="h-1.5 w-1.5" />
+										<View className={cn('h-1.5 w-1.5 rounded-full bg-primary-foreground', !selected && 'opacity-0')} />
+										<Text
+											className={cn(
+												compact ? 'text-[17px]' : 'text-[18px]',
+												selected ? 'text-primary-foreground' : isFocused ? 'text-foreground' : 'text-muted-foreground'
+											)}
+										>
+											{opt.label}
+										</Text>
+										{/* The dot's space again on the right, so the label sits centred in the focus ring. */}
+										<View className="h-1.5 w-1.5" />
+									</View>
 								</ToggleGroupPrimitive.Item>
 							)}
 						</SpatialNavigationNode>

@@ -213,9 +213,9 @@ export function PrayersScreen({ season, dayColor, onBack, onNavigate, mode, onTo
 							onToggleMode={onToggleMode}
 						/>
 
-						{/* Category bar + page switcher on one calm row, indented past the hanging ribbon (pl-[76px]) */}
+						{/* Category bar + page switcher on one calm row, indented well clear of the hanging ribbon */}
 						<SpatialNavigationView direction="horizontal">
-							<View className="w-full flex-row items-center justify-between gap-4 pl-[76px] pr-11 pt-3 pb-2">
+							<View className="w-full flex-row items-center justify-between gap-4 pl-[84px] pr-11 pt-3 pb-2">
 								<ToggleGroup
 									compact
 									options={CATEGORY_OPTIONS}

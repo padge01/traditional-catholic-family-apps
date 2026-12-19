@@ -49,10 +49,10 @@ export function fit(width: number, height: number, room: { w: number; h: number 
  */
 export function Frame({ uri, width, height, title, subtitle, faded = false, onPress, defaultFocus = false }: FrameProps) {
 	const [box, setBox] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
-	const image = fit(width, height, { w: box.w - 28, h: box.h - 28 });
+	const image = fit(width, height, { w: box.w - 38, h: box.h - 38 });
 
 	const renderFrame = (isFocused: boolean) => (
-		<View className={cn('rounded-[2px] border-2 p-[2px]', isFocused ? 'border-ring' : 'border-transparent')}>
+		<View className={cn('rounded-[6px] border-[4px] p-[4px]', isFocused ? 'border-ring bg-focus-bg' : 'border-transparent')}>
 			<GildedPicture uri={uri} {...image} title={title} faded={faded} />
 		</View>
 	);

@@ -1,8 +1,8 @@
 import { useScreenFocus } from '../components/ChantContext';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { SpatialNavigationRoot, SpatialNavigationView } from 'react-tv-space-navigation';
+import { SpatialNavigationRoot, SpatialNavigationView, type SpatialNavigationNodeRef } from 'react-tv-space-navigation';
 import { jesseDayForDate } from '@oremus/content/jesse-tree';
 import { COLORS, RANKS, feastName, mysteriesFor, plain, seasonLabel } from '@oremus/content/liturgy';
 import { DropCapText } from '../components/DropCapText';
@@ -60,6 +60,9 @@ export function TodayScreen({
 	const [tab, setTab] = useState<'story' | 'gospel'>('story');
 	const [gospelPage, setGospelPage] = useState(0);
 	const [artOpen, setArtOpen] = useState(false);
+	const primaryCtaRef = useRef<SpatialNavigationNodeRef>(null);
+	const lastFocusedDateRef = useRef(requestedDate);
+	const wasScreenFocusedRef = useRef(isScreenFocused);
 
 	// A new day opens on its story, from the first page.
 	useEffect(() => {
@@ -67,6 +70,16 @@ export function TodayScreen({
 		setGospelPage(0);
 		setArtOpen(false);
 	}, [requestedDate]);
+
+	// Returning to Today after picking another date (e.g. from Calendar) puts focus back on the main CTA.
+	useEffect(() => {
+		const returning = !wasScreenFocusedRef.current && isScreenFocused;
+		wasScreenFocusedRef.current = isScreenFocused;
+		if (returning && lastFocusedDateRef.current !== requestedDate) {
+			primaryCtaRef.current?.focus();
+		}
+		if (isScreenFocused) lastFocusedDateRef.current = requestedDate;
+	}, [isScreenFocused, requestedDate]);
 
 	useEffect(() => {
 		if (!isScreenFocused) return;
@@ -253,6 +266,7 @@ export function TodayScreen({
 													size="sm"
 													label="Previous page"
 													disabled={clampedGospelPage === 0}
+													skipFocusWhenDisabled
 													onPress={() => setGospelPage((p) => Math.max(0, p - 1))}
 												/>
 												<Button
@@ -260,6 +274,7 @@ export function TodayScreen({
 													size="sm"
 													label="Next page"
 													disabled={clampedGospelPage >= gospelPages.length - 1}
+													skipFocusWhenDisabled
 													onPress={() => setGospelPage((p) => Math.min(gospelPages.length - 1, p + 1))}
 												/>
 											</View>
@@ -285,7 +300,7 @@ export function TodayScreen({
 							</View>
 
 							<View className="shrink-0">
-								<Button variant="default" defaultFocus onPress={onOpenRosary} accessibilityLabel={`Pray ${mysteries.name}`}>
+								<Button variant="default" defaultFocus focusRef={primaryCtaRef} onPress={onOpenRosary} accessibilityLabel={`Pray ${mysteries.name}`}>
 									<PixelIcon name="beads" className="bg-primary-foreground" scale={2} />
 									<Text className="text-[20px] text-primary-foreground">
 										Pray the {mysteries.name.replace(/^The /, '')}
