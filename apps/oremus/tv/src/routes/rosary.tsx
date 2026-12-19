@@ -2,7 +2,7 @@ import { mysteriesFor } from '@oremus/content/liturgy';
 import { PRAYER_LANGUAGES } from '@oremus/content/prayers';
 import { type RosaryLanguage, type RosarySetId } from '@oremus/content/rosary';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -42,7 +42,10 @@ async function loadSession(date: string, requestedSet?: string, requestedPart?: 
 		const starts = buildRosaryPlan(month, easter).partStartIndex;
 		if (Object.hasOwn(starts, requestedPart)) initialPositions[initialSet] = starts[requestedPart];
 	}
-	return { date, daySet, initialSet, month, eastertide: easter, initialPositions, initialLanguage, recordings };
+	return {
+		key: JSON.stringify([date, requestedSet, requestedPart]),
+		date, daySet, initialSet, month, eastertide: easter, initialPositions, initialLanguage, recordings
+	};
 }
 
 function backToToday(date: string) {
@@ -52,17 +55,17 @@ function backToToday(date: string) {
 
 const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth'];
 
-function PrayerRoom({ session }: { session: Awaited<ReturnType<typeof loadSession>> }) {
+function PrayerRoom({ date, session }: { date: string; session: Awaited<ReturnType<typeof loadSession>> }) {
 	const { width, sideways, full, columns } = useLayout();
 	const focused = useIsFocused();
-	const { date, daySet } = session;
-	const rosary = useRosary({ ...session, onBackToToday: () => backToToday(date) });
+	const { date: sessionDate, daySet } = session;
+	const rosary = useRosary({ ...session, sessionKey: session.key, onBackToToday: () => backToToday(date) });
 	const { step, set, setId, plan, positions, language, painting, pastDecades, activeVoice, clampedStepIndex, setCues, audioCatalog, voiceId } = rosary;
 	const first = clampedStepIndex === 0;
 	const final = clampedStepIndex === plan.steps.length - 1;
 	const after = step.kind === 'after-page';
 
-	useEffect(() => { saveRosary(date, { set: setId, positions }); }, [date, setId, positions]);
+	useEffect(() => { saveRosary(sessionDate, { set: setId, positions }); }, [sessionDate, setId, positions]);
 	useEffect(() => { void AsyncStorage.setItem(LANGUAGE, language).catch(() => undefined); }, [language]);
 
 	const { title, line } = rosaryHeading(step, language, setId);
@@ -107,10 +110,10 @@ function PrayerRoom({ session }: { session: Awaited<ReturnType<typeof loadSessio
 	</>;
 
 	return (
-		<RosaryPlayer ref={rosary.audioRef} voice={activeVoice} setId={setId} isActive={focused && !after} lockScreen
+		<RosaryPlayer ref={rosary.audioRef} voice={activeVoice} setId={setId} isActive={focused && !after} lockScreen resetKey={session.key}
 			initialTime={audioTimeForStep(step, setCues) ?? 0} knownDuration={setCues?.duration} extraLabel={rosary.extraLabel}
 			followTo={rosary.followTo} onTimeUpdate={rosary.handleAudioTimeUpdate} onFirstPlay={() => { if (activeVoice) rosary.setLang(activeVoice.lang); }}>
-			<ReadingPage date={date} foot={foot} artLast menuOnly place={setId + step.kind + step.partId + ('pageIndex' in step ? step.pageIndex : '')}
+			<ReadingPage date={date} foot={foot} artLast menuOnly place={sessionDate + setId + step.kind + step.partId + ('pageIndex' in step ? step.pageIndex : '')}
 				art={{ uri: rosaryMediaUri(painting.art), w: painting.w, h: painting.h, title: painting.title, by: painting.artCredit, faded: pastDecades }}
 				aside={<OrderList {...order} columns />}
 				head={<>
@@ -139,7 +142,7 @@ function PrayerRoom({ session }: { session: Awaited<ReturnType<typeof loadSessio
 					{!sideways && bead && strand}
 				</>}>
 				<ReadingText>
-					<RosaryReading text={columns ? 'text-reading-lg' : 'text-reading'} date={date} step={step} language={language} setId={setId} />
+					<RosaryReading text={columns ? 'text-reading-lg' : 'text-reading'} date={sessionDate} step={step} language={language} setId={setId} />
 				</ReadingText>
 			</ReadingPage>
 		</RosaryPlayer>
@@ -152,8 +155,8 @@ export default function Rosary() {
 	const date = openDate(validIso(params.date), today);
 	const { data, isError, refetch } = useQuery({
 		queryKey: ['rosary', date, params.set, params.step], queryFn: () => loadSession(date, params.set, params.step),
-		gcTime: 0, staleTime: Infinity, retry: 1
+		placeholderData: keepPreviousData, gcTime: 0, staleTime: Infinity, retry: 1
 	});
-	if (data) return <PrayerRoom key={JSON.stringify([date, params.set, params.step])} session={data} />;
+	if (data && !isError) return <PrayerRoom date={date} session={data} />;
 	return <Page date={date}><Waiting error={isError && 'This day could not be loaded.'} retry={refetch} /></Page>;
 }

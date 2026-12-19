@@ -10,6 +10,7 @@ for (const width of [390, 820, 1024, 1440]) {
 		await expect(story).toContainText('St. Paul says');
 		const art = page.getByRole('img', { name: 'The Spirit of God Moving upon the Waters' });
 		await expect(art).toBeVisible();
+		if (onPhone(page)) await expect(page.getByRole('group', { name: 'Reading' })).toBeInViewport({ ratio: 1 });
 		const before = await art.boundingBox();
 		await readIn(page, 'Literata');
 		await expect(story).toHaveCSS('font-family', /Literata/);

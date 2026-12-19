@@ -23,7 +23,7 @@ export const SET_OPTIONS: { value: RosarySetId; label: string }[] = [
 
 export type Positions = Partial<Record<RosarySetId, number>>;
 
-export function useRosary({ initialSet, month, eastertide, onBackToToday, initialPositions = {}, initialLanguage = 'en', recordings }: {
+export function useRosary({ initialSet, month, eastertide, onBackToToday, initialPositions = {}, initialLanguage = 'en', recordings, sessionKey }: {
 	initialSet: RosarySetId;
 	month: number;
 	eastertide: boolean;
@@ -32,16 +32,26 @@ export function useRosary({ initialSet, month, eastertide, onBackToToday, initia
 	initialLanguage?: RosaryLanguage;
 	/** The recordings, where the page has loaded them already; otherwise they are loaded here. */
 	recordings?: Awaited<ReturnType<typeof loadRecordings>>;
+	/** When this changes (a new day or deep link), the session resets in place without unmounting the page. */
+	sessionKey?: string;
 }) {
+	const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
 	const [userSetId, setUserSetId] = useState<RosarySetId | null>(null);
-	const setId = userSetId ?? initialSet;
 	const [language, setLang] = useState<RosaryLanguage>(initialLanguage);
 	const [positions, setPositions] = useState<Positions>(initialPositions);
+	const [menuOpen, setMenuOpen] = useState(false);
+	if (sessionKey !== prevSessionKey) {
+		setPrevSessionKey(sessionKey);
+		setUserSetId(null);
+		setPositions(initialPositions);
+		setLang(initialLanguage);
+		setMenuOpen(false);
+	}
+	const setId = userSetId ?? initialSet;
 	const stepIndex = positions[setId] ?? 0;
 	const setStepIndex = useCallback((index: number) => {
 		setPositions(prev => prev[setId] === index ? prev : { ...prev, [setId]: index });
 	}, [setId]);
-	const [menuOpen, setMenuOpen] = useState(false);
 	const [audioCatalog, setAudioCatalog] = useState<RosaryAudioCatalog | null>(recordings?.catalog ?? null);
 	const [voiceId, setVoiceId] = useState<string>(recordings?.voiceId ?? 'off');
 	const [voiceCues, setVoiceCues] = useState<VoiceCues | null | undefined>(recordings?.cues);

@@ -12,6 +12,8 @@ export type RangeProps = {
 	onChange: (value: number) => void;
 	/** The handle has been let go. */
 	onDone?: (value: number) => void;
+	/** A drag was cancelled without choosing a new value. */
+	onCancel?: () => void;
 };
 
 /** A handle to drag along a line. */

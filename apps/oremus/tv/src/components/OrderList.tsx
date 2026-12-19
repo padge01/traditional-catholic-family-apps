@@ -28,12 +28,12 @@ export function OrderList({ label, items, active, onSelect, columns }: OrderList
 	}, [height, active]);
 	useEffect(reveal, [reveal]);
 	const { width } = useLayout();
-	const three = items.length > 14 && width >= 1200;
+	const three = !!columns && items.length > 14 && width >= 1024;
 	const rows = columns ? Math.ceil(items.length / (three ? 3 : 2)) : items.length;
 
 	return (
 		<ScrollView ref={list} role="navigation" accessibilityLabel={label} className="shrink"
-			onLayout={e => setHeight(e.nativeEvent.layout.height)} contentContainerClassName={columns ? 'flex-row gap-3 p-0.5' : 'p-3'}>
+			onLayout={e => setHeight(e.nativeEvent.layout.height)} contentContainerClassName={columns ? cn('flex-row p-0.5', three ? 'gap-2' : 'gap-3') : 'p-3'}>
 			{Array.from({ length: Math.ceil(items.length / rows) }, (_, c) => items.slice(c * rows, (c + 1) * rows)).map((column, c) => (
 				<View key={c} className="flex-1">
 					{column.map((item, row) => {
@@ -47,9 +47,9 @@ export function OrderList({ label, items, active, onSelect, columns }: OrderList
 									if (here) reveal();
 								}}
 								className={cn('flex-row items-center gap-1.5 rounded border border-transparent px-1 hover:bg-muted active:bg-secondary', FOCUS,
-									!columns ? 'min-h-12' : three ? 'min-h-7' : 'min-h-8', here && 'bg-secondary')}>
+									!columns ? 'min-h-12' : rows >= 6 ? 'min-h-7' : 'min-h-8', here && 'bg-secondary')}>
 								<View className="w-3">{here && <PixelIcon name="right" scale={1} className="bg-rubric" />}</View>
-								<Text className={cn('shrink text-label', columns && !here && 'text-muted-foreground')}>{item}</Text>
+								<Text numberOfLines={three ? 1 : undefined} className={cn('shrink text-label', columns && !here && 'text-muted-foreground')}>{item}</Text>
 							</Pressable>
 						);
 					})}

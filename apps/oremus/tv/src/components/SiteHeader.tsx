@@ -224,7 +224,7 @@ export function SiteHeader({ date, ribbon = true }: { date: string | null; ribbo
 				{date && <DayNav date={date} long={columns} className={cn('shrink-0', !columns && 'w-[220px]')} />}
 				{day && <>
 					<Text role={section === '/' ? 'heading' : undefined} aria-level={section === '/' ? 1 : undefined} numberOfLines={2}
-						className={cn('flex-1 text-center font-heading', long ? 'text-[19px] leading-[20px]' : 'text-section')}>
+						className={cn('flex-1 text-center font-heading', long ? 'text-lead leading-[20px]' : 'text-section')}>
 						{name}
 					</Text>
 					<DayRubric day={day} short={!columns} className={cn('shrink-0 flex-nowrap justify-end', width >= 1200 && 'min-w-[372px]')} />

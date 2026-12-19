@@ -54,7 +54,8 @@ export function Position() {
 				<View className="h-6 justify-center">
 					<Range label="Place in the recording" max={Math.max(1, Math.round(duration))} value={Math.round(at)} disabled={!duration}
 						text={`${formatAudioTime(at)} of ${formatAudioTime(duration)}`} onChange={setDragged}
-						onDone={seconds => { if (dragged !== null) { seek(seconds); followTo(seconds); } setDragged(null); }} />
+						onDone={seconds => { setDragged(null); seek(seconds); followTo(seconds); }}
+						onCancel={() => setDragged(null)} />
 				</View>
 				<Text numberOfLines={1} className="text-fine text-muted-foreground">
 					{failed ? 'Audio unavailable' : [duration ? `${formatAudioTime(at)} of ${formatAudioTime(duration)}` : formatAudioTime(at), extraLabel].filter(Boolean).join(' · ')}

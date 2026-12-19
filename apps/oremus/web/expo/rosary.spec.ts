@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { button, choose, expect, fitsAcross, goTo, main, onComputer, onPhone, pagesFor, readIn, start, test } from './controls';
+import { button, choose, chooser, expect, fitsAcross, goTo, main, onComputer, onPhone, pagesFor, readIn, start, test } from './controls';
 
 /** The order and, on a phone, the choices: behind one button, except where a computer keeps them in view. */
 const options = (page: Page) => page.getByRole('button', { name: onPhone(page) ? 'Options' : 'Order', exact: true });
@@ -155,6 +155,17 @@ for (const width of [390, 1280]) {
 		await page.mouse.up();
 		await expect.poll(() => position(page)).toBeGreaterThan(max * 0.55);
 		expect(await position(page)).toBeLessThan(max * 0.65);
+		// Single-clicking the bar jumps straight there without needing a drag.
+		await page.mouse.click(x + across * 0.25, y + height / 2);
+		await expect.poll(() => position(page)).toBeGreaterThan(max * 0.18);
+		expect(await position(page)).toBeLessThan(max * 0.35);
+		// Dragging and letting go outside the bar still commits the seek.
+		await page.mouse.move(x + across * 0.25, y + height / 2);
+		await page.mouse.down();
+		await page.mouse.move(x + across * 0.72, Math.max(4, y - 40), { steps: 4 });
+		await page.mouse.up();
+		await expect.poll(() => position(page)).toBeGreaterThan(max * 0.65);
+		expect(await position(page)).toBeLessThan(max * 0.8);
 		if (onPhone(page)) await button(page, 'Close').click();
 		await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('The Agony in the Garden');
 		// The keyboard moves it too.
@@ -164,3 +175,15 @@ for (const width of [390, 1280]) {
 		await expect.poll(() => position(page)).toBeLessThan(at / 2);
 	});
 }
+
+test('turning the day on Rosary keeps keyboard focus on the header arrow', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await page.goto('/rosary?date=2026-12-08');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('The opening prayers', start);
+	await expect(chooser(page, 'Mysteries', 'Sorrowful')).toBeVisible();
+	await button(page, 'Next day').focus();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/rosary\?date=2026-12-09$/);
+	await expect(chooser(page, 'Mysteries', 'Glorious')).toBeVisible();
+	await expect(button(page, 'Next day')).toBeFocused();
+});

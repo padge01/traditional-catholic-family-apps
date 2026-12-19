@@ -118,7 +118,8 @@ export function ReadingPage({ date, foot, art, aside, head, children, waiting, a
 		</Page>
 	);
 	const column = Math.min(width, 680) - 32;
-	const painting = art && <Painting art={art} room={{ w: column, h: Math.round(height * 0.62) }} />;
+	const artHeight = Math.round(height * (width < 600 && !artLast ? 0.44 : 0.62));
+	const painting = art && <Painting art={art} room={{ w: column, h: artHeight }} />;
 	return (
 		<Page date={date} foot={foot}>
 			<PageScroll key={place} place={place} {...scroll} className="flex-1" contentContainerClassName="mx-auto w-full max-w-[680px] gap-5 px-4 pb-10 pt-4">

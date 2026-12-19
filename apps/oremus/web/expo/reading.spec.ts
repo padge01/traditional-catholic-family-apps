@@ -118,16 +118,18 @@ test('unavailable books offer alternatives and recover after a retry', async ({ 
 });
 
 test('the whole order of the Mass, the Office and the Rosary is in view on a small computer', async ({ page }) => {
-	await page.setViewportSize({ width: 1280, height: 720 });
-	for (const [address, label] of [
-		['/mass?date=2026-12-25&view=full', 'The order of the Mass'], ['/mass?date=2026-12-16', 'The order of the Mass'],
-		['/office?date=2026-12-24&hour=matins', 'The order of the Office'], ['/office?date=2026-12-24&hour=vespers', 'The order of the Office'], ['/rosary?date=2026-10-07', 'The order of the Rosary']
-	]) {
-		await page.goto(address);
-		const parts = page.getByRole('navigation', { name: label }).getByRole('button');
-		await expect(parts.first()).toBeVisible(start);
-		for (const part of await parts.all()) await expect(part, address).toBeInViewport({ ratio: 1 });
-		await expect(page.getByRole('navigation', { name: label }).locator('[aria-current=step]')).toHaveCount(1);
+	for (const width of [1024, 1280]) {
+		await page.setViewportSize({ width, height: 720 });
+		for (const [address, label] of [
+			['/mass?date=2026-12-25&view=full', 'The order of the Mass'], ['/mass?date=2026-12-16', 'The order of the Mass'],
+			['/office?date=2026-12-24&hour=matins', 'The order of the Office'], ['/office?date=2026-12-24&hour=vespers', 'The order of the Office'], ['/rosary?date=2026-10-07', 'The order of the Rosary']
+		]) {
+			await page.goto(address);
+			const parts = page.getByRole('navigation', { name: label }).getByRole('button');
+			await expect(parts.first()).toBeVisible(start);
+			for (const part of await parts.all()) await expect(part, `${address} at ${width}px`).toBeInViewport({ ratio: 1 });
+			await expect(page.getByRole('navigation', { name: label }).locator('[aria-current=step]')).toHaveCount(1);
+		}
 	}
 });
 

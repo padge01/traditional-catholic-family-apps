@@ -44,6 +44,9 @@ export default function About() {
 					<Line>The calendar follows the US <Source href="https://ordo.fsspx.org/">SSPX Ordo</Source> for the 1962 Missal, from 2026 to 2040.</Line>
 					<Line>Mass and the Divine Office come from <Source href={`${licenses}Divinum-Officium.txt`}>Divinum Officium</Source>. The Office follows the 1960 rubrics and can differ from the Ordo.</Line>
 				</Section>
+				<Section title="Offline">
+					<Line>Works without internet once opened; today, tomorrow and the prayer book stay on the device.</Line>
+				</Section>
 				<Section title="Recordings">
 					<Line>The sung Rosary and chant sets were arranged from recordings by <Source href="https://www.verbumgloriae.es/">Verbum Gloriae</Source> under the same <Source href="https://www.verbumgloriae.es/licencia-copyleft/">copyleft licence</Source>.</Line>
 					<Line><Source href="https://commons.wikimedia.org/wiki/Vesperae_de_Confessore_non_Pontifice">Gregorian chants</Source> by the Schola Gregoriana of the Pallottine Seminary, Ołtarzew, under Fr Dariusz Smolarek. Converted to AAC under <Source href={bySa}>CC BY-SA 3.0</Source>.</Line>

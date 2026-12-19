@@ -21,6 +21,8 @@ export interface RosaryAudioOptions {
 	knownDuration?: number;
 	/** Shows the recording and its controls on a phone's lock screen. */
 	lockScreen?: boolean;
+	/** Changes when a new day or link opens, pausing and resetting to `initialTime` even for the same voice and set. */
+	resetKey?: string;
 	onTimeUpdate?: (currentTime: number, playing: boolean) => void;
 	onFirstPlay: () => void;
 }
@@ -30,7 +32,7 @@ export interface RosaryAudioOptions {
  * starts, and reports its position so that a cued recording turns the beads and paintings by itself.
  */
 export function useRosaryAudio(ref: Ref<RosaryAudioHandle>, {
-	voice, setId, isActive, initialTime = 0, knownDuration = 0, lockScreen, onTimeUpdate, onFirstPlay
+	voice, setId, isActive, initialTime = 0, knownDuration = 0, lockScreen, resetKey = '', onTimeUpdate, onFirstPlay
 }: RosaryAudioOptions) {
 	const player = useAudioPlayer(null, { updateInterval: 500 });
 	const status = useAudioPlayerStatus(player);
@@ -46,8 +48,8 @@ export function useRosaryAudio(ref: Ref<RosaryAudioHandle>, {
 		else setPending(target);
 	}, [failed, player, status.isLoaded]);
 
-	// Another recording, or the same voice on other mysteries, waits at the open prayer until it is played.
-	const recording = voice && voice.id + setId;
+	// Another recording, day, or the same voice on other mysteries waits at the open prayer until it is played.
+	const recording = voice && `${voice.id}:${setId}:${resetKey}`;
 	const opened = useRef(recording);
 	useEffect(() => {
 		if (opened.current === recording) return;
