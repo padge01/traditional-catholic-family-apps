@@ -154,4 +154,4 @@ Its connected edition loads Mass and Office texts on demand, requests larger pic
   and Alagard by Pix3M (Hewett Tsoi) under [CC BY 3.0](web/public/licenses/Alagard.txt), adapted for Oremus. The site also includes
   the [Divinum Officium](web/public/licenses/Divinum-Officium.txt) and [Oremus](web/public/licenses/Oremus.txt) licences.
 - **The children's stories**, the "Look closely" notes and the captions were written for Oremus, under the repository's
-  MIT licence. They are never presented as the Church's own text.
+  MIT + NO CLAUDE (`MITNC-1.0`) licence. They are never presented as the Church's own text.

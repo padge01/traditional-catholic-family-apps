@@ -58,5 +58,5 @@ address. `AGENTS.md` holds the rules the code is written to.
 
 ## Licence
 
-The code and the text written for these apps are under the [MIT licence](LICENSE). Material from others (the
+The code and the text written for these apps are under the [MIT + NO CLAUDE licence (`MITNC-1.0`)](LICENSE). Material from others (the
 calendar, the Missal's texts, the pictures, the fonts) keeps its own terms, set out in each app's README.
