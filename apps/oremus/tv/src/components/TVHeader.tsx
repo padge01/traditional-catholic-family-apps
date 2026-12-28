@@ -2,12 +2,14 @@ import { useEffect, useRef } from 'react';
 import { Image, View } from 'react-native';
 import { SpatialNavigationNode, type SpatialNavigationNodeRef } from 'react-tv-space-navigation';
 import type { Day } from '@oremus/content/schema';
+import { focusOnEntry } from '../lib/focus';
 import { cn } from '../lib/utils';
 import type { Mode } from '../theme';
 import { useChant } from './ChantContext';
 import { PixelIcon } from './PixelIcon';
 import { Ribbon } from './Ribbon';
 import { Button } from './ui/button';
+import { FocusSlot } from './ui/focus-slot';
 import { GoldRule } from './ui/separator';
 import { Text } from './ui/text';
 
@@ -42,7 +44,7 @@ export interface TVHeaderProps {
  *
  * The open section is marked three ways, never by colour alone: the ✠ beside its name, its name in full ink, and a gold
  * line under it. Every section keeps the ✠'s space and the line's space, so no name shifts when another is open.
- * All buttons stay mounted in one horizontal row, so Left and Right always walk them in the order they are drawn.
+ * Every button keeps its place in one horizontal row, so Left and Right always walk them in the order they are drawn.
  */
 export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }: TVHeaderProps) {
 	const chant = useChant();
@@ -61,7 +63,7 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 				onActive={() => {
 					if (!enteredRef.current && active) {
 						enteredRef.current = true;
-						activeBtnRef.current?.focus();
+						focusOnEntry(activeBtnRef);
 					}
 				}}
 			>
@@ -106,26 +108,28 @@ export function TVHeader({ active, ribbonColor, onNavigate, mode, onToggleMode }
 					</View>
 
 					<View className="flex-1 flex-row items-center justify-end gap-1.5">
-						{chant.tracks.length > 0 && (
-							<Button
-								variant={chant.playing ? 'outline' : 'ghost'}
-								size="sm"
-								className="px-1"
-								onPress={chant.openDialog}
-								accessibilityLabel={
-									chant.playing && chant.activeTrack
-										? `Sacred chant playing: ${chant.activeTrack.label}. Open chant menu`
-										: 'Sacred chant and polyphony'
-								}
-							>
-								<PixelIcon
-									name={chant.playing ? 'volume' : 'music'}
-									className={chant.playing ? 'bg-rubric' : 'bg-foreground'}
-									scale={2}
-								/>
-								<Text className="text-[17px] text-foreground">{chant.playing ? 'Playing' : 'Chant'}</Text>
-							</Button>
-						)}
+						<FocusSlot>
+							{chant.tracks.length > 0 && (
+								<Button
+									variant={chant.playing ? 'outline' : 'ghost'}
+									size="sm"
+									className="px-1"
+									onPress={chant.openDialog}
+									accessibilityLabel={
+										chant.playing && chant.activeTrack
+											? `Sacred chant playing: ${chant.activeTrack.label}. Open chant menu`
+											: 'Sacred chant and polyphony'
+									}
+								>
+									<PixelIcon
+										name={chant.playing ? 'volume' : 'music'}
+										className={chant.playing ? 'bg-rubric' : 'bg-foreground'}
+										scale={2}
+									/>
+									<Text className="text-[17px] text-foreground">{chant.playing ? 'Playing' : 'Chant'}</Text>
+								</Button>
+							)}
+						</FocusSlot>
 						<Button
 							variant="ghost"
 							size="sm"

@@ -14,6 +14,7 @@ import { PixelIcon } from '../components/PixelIcon';
 import { ReadingIndex } from '../components/ReadingIndex';
 import { TVHeader, type TVHeaderProps } from '../components/TVHeader';
 import { Button } from '../components/ui/button';
+import { FocusSlot } from '../components/ui/focus-slot';
 import { GoldRule, Separator } from '../components/ui/separator';
 import { Text } from '../components/ui/text';
 import { ToggleGroup, type ToggleOption } from '../components/ui/toggle-group';
@@ -164,19 +165,25 @@ export function ReadingScreen({ date, onChangeDate, onBack, preview, ...header }
 						<View className="flex-1 gap-3 pt-1">
 							<SpatialNavigationView direction="horizontal">
 								<View className="h-[48px] w-full flex-row items-center justify-between gap-2">
-									{isOffice ? (
-										<Button variant="outline" size="sm" label={`Hour: ${hourLabel}`} accessibilityLabel={`Choose hour: ${hourLabel}`} onPress={() => setMenu('hour')} />
-									) : book?.full && book.propers ? (
-										<ToggleGroup compact options={views} value={view} accessibilityLabel="Mass text" onValueChange={changeView} />
-									) : (
-										<Text className="text-[18px] text-rubric">{book?.propers ? 'Mass propers only' : book?.full ? 'Full Mass' : 'Mass'}</Text>
-									)}
-									{selected && formLabels.length > 1 && (
-										<Button variant="outline" size="sm" label={formLabels[selected.index]} accessibilityLabel={`Choose Mass: ${formLabels[selected.index]}`} onPress={() => setMenu('form')} />
-									)}
-									{(isOffice || book !== undefined) && (
-										<ToggleGroup compact options={languages} value={language} accessibilityLabel="Language" onValueChange={changeLanguage} />
-									)}
+									<FocusSlot>
+										{isOffice ? (
+											<Button variant="outline" size="sm" label={`Hour: ${hourLabel}`} accessibilityLabel={`Choose hour: ${hourLabel}`} onPress={() => setMenu('hour')} />
+										) : book?.full && book.propers ? (
+											<ToggleGroup compact options={views} value={view} accessibilityLabel="Mass text" onValueChange={changeView} />
+										) : (
+											<Text className="text-[18px] text-rubric">{book?.propers ? 'Mass propers only' : book?.full ? 'Full Mass' : 'Mass'}</Text>
+										)}
+									</FocusSlot>
+									<FocusSlot>
+										{selected && formLabels.length > 1 && (
+											<Button variant="outline" size="sm" label={formLabels[selected.index]} accessibilityLabel={`Choose Mass: ${formLabels[selected.index]}`} onPress={() => setMenu('form')} />
+										)}
+									</FocusSlot>
+									<FocusSlot>
+										{(isOffice || book !== undefined) && (
+											<ToggleGroup compact options={languages} value={language} accessibilityLabel="Language" onValueChange={changeLanguage} />
+										)}
+									</FocusSlot>
 								</View>
 							</SpatialNavigationView>
 							<Separator />

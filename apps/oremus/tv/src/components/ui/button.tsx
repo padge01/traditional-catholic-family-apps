@@ -50,8 +50,6 @@ export interface ButtonProps extends VariantProps<typeof buttonVariants> {
 	children?: ReactNode;
 	onPress: () => void;
 	disabled?: boolean;
-	/** Omit from D-pad focus when disabled (useful for 2-button pagers so Down lands straight on the active button). */
-	skipFocusWhenDisabled?: boolean;
 	defaultFocus?: boolean;
 	focusRef?: Ref<SpatialNavigationNodeRef>;
 	className?: string;
@@ -61,8 +59,9 @@ export interface ButtonProps extends VariantProps<typeof buttonVariants> {
 
 /**
  * React Native Reusables Button wired directly to `react-tv-space-navigation`:
- * - By default keeps its `SpatialNavigationFocusableView` mounted (even when disabled, acting as a no-op) so LRUD
- *   never reorders sibling focus slots or bounces focus unexpectedly when a control disables on the last page.
+ * - Always keeps its `SpatialNavigationFocusableView` mounted (even when disabled, acting as a no-op) so LRUD never
+ *   reorders sibling focus slots or throws focus elsewhere when a control disables on the last page.
+ * - A button that comes and goes inside a row needs a `FocusSlot` around it, or it returns at the end of the row.
  * - Focused buttons wear a crisp 2px outer focus ring + subtle surface lift with zero layout shift.
  */
 export function Button({
@@ -72,7 +71,6 @@ export function Button({
 	variant = 'ghost',
 	size = 'default',
 	disabled = false,
-	skipFocusWhenDisabled = false,
 	defaultFocus = false,
 	focusRef,
 	className,
@@ -83,8 +81,7 @@ export function Button({
 		<View
 			className={cn(
 				'rounded-[7px] border-2 p-[2px]',
-				isFocused ? 'border-ring' : 'border-transparent',
-				disabled && 'opacity-45'
+				isFocused ? 'border-ring' : 'border-transparent'
 			)}
 		>
 			<TextClassContext.Provider value={cn(buttonTextVariants({ variant, size }), textClassName)}>
@@ -92,6 +89,7 @@ export function Button({
 					className={cn(
 						buttonVariants({ variant, size }),
 						isFocused && !disabled && variant !== 'default' && 'border-transparent bg-focus-bg',
+						disabled && 'opacity-45',
 						className
 					)}
 				>
@@ -100,14 +98,6 @@ export function Button({
 			</TextClassContext.Provider>
 		</View>
 	);
-
-	if (disabled && skipFocusWhenDisabled) {
-		return (
-			<View accessibilityLabel={accessibilityLabel ?? label} aria-disabled accessibilityState={{ disabled }}>
-				{renderVisual(false)}
-			</View>
-		);
-	}
 
 	const node = (
 		<SpatialNavigationFocusableView

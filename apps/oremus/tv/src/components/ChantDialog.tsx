@@ -8,6 +8,7 @@ import { PixelIcon } from './PixelIcon';
 import { useSaveAudio } from './SaveAudio';
 import { Button } from './ui/button';
 import { TVDialog } from './ui/dialog';
+import { FocusSlot } from './ui/focus-slot';
 import { GoldRule } from './ui/separator';
 import { Text } from './ui/text';
 
@@ -181,23 +182,25 @@ export function ChantDialog({ season }: { season: string }) {
 						</>
 					)}
 					{saveAudioButton}
-					{activeTrack && (
-						<Button
-							variant={playing ? 'default' : 'outline'}
-							size="sm"
-							onPress={togglePlayPause}
-							accessibilityLabel={`${action} ${activeTrack.label}`}
-						>
-							<PixelIcon
-								name={playing ? 'pause' : 'play'}
-								className={playing ? 'bg-primary-foreground' : 'bg-foreground'}
-								scale={1}
-							/>
-							<Text className={playing ? 'text-[17px] text-primary-foreground' : 'text-[17px] text-foreground'}>
-								{action}
-							</Text>
-						</Button>
-					)}
+					<FocusSlot>
+						{activeTrack && (
+							<Button
+								variant={playing ? 'default' : 'outline'}
+								size="sm"
+								onPress={togglePlayPause}
+								accessibilityLabel={`${action} ${activeTrack.label}`}
+							>
+								<PixelIcon
+									name={playing ? 'pause' : 'play'}
+									className={playing ? 'bg-primary-foreground' : 'bg-foreground'}
+									scale={1}
+								/>
+								<Text className={playing ? 'text-[17px] text-primary-foreground' : 'text-[17px] text-foreground'}>
+									{action}
+								</Text>
+							</Button>
+						)}
+					</FocusSlot>
 					<Button variant="outline" size="sm" label="Close" onPress={closeDialog} />
 				</View>
 			}

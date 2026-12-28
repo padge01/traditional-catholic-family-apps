@@ -2,7 +2,7 @@ import { useScreenFocus } from '../components/ChantContext';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { SpatialNavigationRoot, SpatialNavigationView, type SpatialNavigationNodeRef } from 'react-tv-space-navigation';
+import { SpatialNavigationNode, SpatialNavigationRoot, SpatialNavigationView, type SpatialNavigationNodeRef } from 'react-tv-space-navigation';
 import { jesseDayForDate } from '@oremus/content/jesse-tree';
 import { COLORS, RANKS, feastName, mysteriesFor, plain, seasonLabel } from '@oremus/content/liturgy';
 import { DropCapText } from '../components/DropCapText';
@@ -25,6 +25,7 @@ import {
 	formatLongDate,
 	shiftIso
 } from '../content';
+import { focusOnEntry } from '../lib/focus';
 import { subscribeBack } from '../lib/remote';
 import { paginateMissalLines } from '../pagination';
 import { LITURGICAL_SWATCH, type Mode } from '../theme';
@@ -61,6 +62,10 @@ export function TodayScreen({
 	const [gospelPage, setGospelPage] = useState(0);
 	const [artOpen, setArtOpen] = useState(false);
 	const primaryCtaRef = useRef<SpatialNavigationNodeRef>(null);
+	const prevPageRef = useRef<SpatialNavigationNodeRef>(null);
+	const nextPageRef = useRef<SpatialNavigationNodeRef>(null);
+	const readingRowRef = useRef<SpatialNavigationNodeRef>(null);
+	const inPagerRef = useRef(false);
 	const lastFocusedDateRef = useRef(requestedDate);
 	const wasScreenFocusedRef = useRef(isScreenFocused);
 
@@ -86,6 +91,8 @@ export function TodayScreen({
 		return subscribeBack(() => {
 			if (artOpen) return false;
 			if (tab === 'gospel') {
+				// The page buttons go with the Gospel, so focus goes back up to the Story and Gospel buttons first.
+				if (inPagerRef.current) readingRowRef.current?.focus();
 				setTab('story');
 				return true;
 			}
@@ -104,6 +111,7 @@ export function TodayScreen({
 	const season = seasonLabel(day);
 	const gospelPages = gospel ? paginateMissalLines(gospel.lines, 500) : [];
 	const clampedGospelPage = Math.min(gospelPage, Math.max(0, gospelPages.length - 1));
+	const onLastGospelPage = clampedGospelPage >= gospelPages.length - 1;
 
 	const prevIso = shiftIso(date, -1);
 	const nextIso = shiftIso(date, 1);
@@ -181,7 +189,7 @@ export function TodayScreen({
 										) : null}
 									</View>
 
-									<SpatialNavigationView direction="horizontal">
+									<SpatialNavigationView ref={readingRowRef} direction="horizontal">
 										<View className="flex-row items-center justify-between gap-3">
 											<View className="flex-row items-center gap-3">
 												{gospel ? (
@@ -257,8 +265,18 @@ export function TodayScreen({
 										</View>
 									)}
 
-									{/* Permanently mounted pagination container right below the text so LRUD keeps exact top-to-bottom order */}
-									<SpatialNavigationView direction="horizontal">
+									{/* Permanently mounted pagination container right below the text so LRUD keeps exact top-to-bottom order.
+									    Coming into it lands on Next, or on Previous when there is no next page. */}
+									<SpatialNavigationNode
+										orientation="horizontal"
+										onActive={() => {
+											inPagerRef.current = true;
+											focusOnEntry(onLastGospelPage ? prevPageRef : nextPageRef);
+										}}
+										onInactive={() => {
+											inPagerRef.current = false;
+										}}
+									>
 										{tab === 'gospel' && gospelPages.length > 1 ? (
 											<View className="flex-row items-center gap-3 pt-1">
 												<Button
@@ -266,22 +284,22 @@ export function TodayScreen({
 													size="sm"
 													label="Previous page"
 													disabled={clampedGospelPage === 0}
-													skipFocusWhenDisabled
+													focusRef={prevPageRef}
 													onPress={() => setGospelPage((p) => Math.max(0, p - 1))}
 												/>
 												<Button
 													variant="outline"
 													size="sm"
 													label="Next page"
-													disabled={clampedGospelPage >= gospelPages.length - 1}
-													skipFocusWhenDisabled
+													disabled={onLastGospelPage}
+													focusRef={nextPageRef}
 													onPress={() => setGospelPage((p) => Math.min(gospelPages.length - 1, p + 1))}
 												/>
 											</View>
 										) : (
 											<View />
 										)}
-									</SpatialNavigationView>
+									</SpatialNavigationNode>
 								</View>
 							</SpatialNavigationView>
 						</View>
